@@ -7,12 +7,15 @@ import (
 )
 
 func DiscoverEnvironment(ctx context.Context) (*models.Environments, error) {
+	var allInterpreters []*models.Interpreter
+
 	// Inspect Python environments
 	pythonInspector := NewPythonInspector(ctx)
 	pythonInterpreters, err := pythonInspector.Inspect()
 	if err != nil {
 		return nil, err
 	}
+	allInterpreters = append(allInterpreters, pythonInterpreters...)
 
 	// Inspect R environments
 	rInspector := NewRInspector(ctx)
@@ -20,6 +23,7 @@ func DiscoverEnvironment(ctx context.Context) (*models.Environments, error) {
 	if err != nil {
 		return nil, err
 	}
+	allInterpreters = append(allInterpreters, rInterpreters...)
 
-	return models.NewEnvironments(pythonInterpreters, rInterpreters), nil
+	return models.NewEnvironments(allInterpreters), nil
 }

@@ -1608,7 +1608,9 @@ Error submitJob(
           if (getServerBoolOption(kLauncherSessionsAutoUpdate) &&
               containerInfo.supportsInitContainers &&
               (pJob->hasTag(auditedJobTag) ||
-               pJob->hasTag("pwb-needs-supervisor")))
+               pJob->hasTag("pwb-needs-supervisor") ||
+               // callers should use the pwb-needs-components flag if they want the init container to mount job components.
+               pJob->hasTag("pwb-needs-components")))
           {
              std::string sessionType = "adhoc";
              addInitContainer(pJob.get(), sessionType);

@@ -37,6 +37,9 @@ core::FilePath getServerPathOption(const std::string& name);
 
 std::string getServerStringOption(const std::string& name);
 
+std::vector<std::string> getServerStringsOption(const std::string& name,
+                                                const char delimiter = ',');
+
 bool getServerBoolOption(const std::string& name);
 
 int getServerIntOption(const std::string& name, int defaultValue);

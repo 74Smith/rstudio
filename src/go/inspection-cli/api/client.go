@@ -18,8 +18,9 @@ package api
 import (
 	"log/slog"
 	"os"
+	"strings"
 
-	"github.com/rstudio/rstudio-pro/src/go/runtime-cli/rpcsend"
+	"github.com/rstudio/rstudio-pro/src/go/inspection-cli/rpcsend"
 )
 
 // RuntimeClient is a client for interacting with the RStudio Server runtime API
@@ -72,14 +73,14 @@ func (c *RuntimeClient) AddRuntimes(runtimesJSON string) (string, error) {
 }
 
 // ListRuntimes lists runtimes from the server
-func (c *RuntimeClient) ListRuntimes(clusterName, resourceId string) (string, error) {
-	c.Logger.Debug("Listing runtimes with filters", "clusterName", clusterName, "resourceId", resourceId)
+func (c *RuntimeClient) ListRuntimes(cluster string, resourceId string) (string, error) {
+	c.Logger.Debug("Listing runtimes with filters", "cluster", cluster, "resourceId", resourceId)
 
 	params := []any{}
-	if clusterName != "" || resourceId != "" {
+	if cluster != "" || resourceId != "" {
 		paramsObj := map[string]any{}
-		if clusterName != "" {
-			paramsObj["clusterName"] = clusterName
+		if cluster != "" {
+			paramsObj["cluster"] = cluster
 		}
 		if resourceId != "" {
 			paramsObj["resourceId"] = resourceId
@@ -115,14 +116,14 @@ func (c *RuntimeClient) DeleteRuntimeByID(runtimeID string) (string, error) {
 }
 
 // DeleteRuntimesByResource deletes runtimes by resource information
-func (c *RuntimeClient) DeleteRuntimesByResource(clusterName string, resourceId string) (string, error) {
-	c.Logger.Debug("Deleting runtimes with resource information", "clusterName", clusterName, "resourceId", resourceId)
+func (c *RuntimeClient) DeleteRuntimesByResource(cluster string, resourceId string) (string, error) {
+	c.Logger.Debug("Deleting runtimes with resource information", "cluster", cluster, "resourceId", resourceId)
 
 	params := []any{}
-	if clusterName != "" || resourceId != "" {
+	if cluster != "" || resourceId != "" {
 		paramsObj := map[string]any{}
-		if clusterName != "" {
-			paramsObj["clusterName"] = clusterName
+		if cluster != "" {
+			paramsObj["cluster"] = cluster
 		}
 		if resourceId != "" {
 			paramsObj["resourceId"] = resourceId
@@ -131,6 +132,36 @@ func (c *RuntimeClient) DeleteRuntimesByResource(clusterName string, resourceId 
 	}
 
 	result, err := rpcsend.Call("/runtime_rpc/delete_runtimes", params, c.Logger, c.Verbosity)
+	if err != nil {
+		return "", err
+	}
+
+	return result, nil
+}
+
+// Inspect a cluster and resource
+func (c *RuntimeClient) Inspect(cluster string, image string, queue string, pythonPaths []string, rPaths []string) (string, error) {
+	c.Logger.Debug("Inspecting runtimes from ", "cluster", cluster, "image", image, "queue", queue)
+	paramsObj := map[string]any{}
+	if cluster != "" {
+		paramsObj["cluster"] = cluster
+	}
+	if image != "" {
+		paramsObj["image"] = image
+	}
+	if queue != "" {
+		paramsObj["queue"] = queue
+	}
+	if len(pythonPaths) > 0 {
+		paramsObj["pythonPaths"] = strings.Join(pythonPaths, ",")
+	}
+	if len(rPaths) > 0 {
+		paramsObj["rPaths"] = strings.Join(rPaths, ",")
+	}
+	paramsObj["verbosity"] = c.Verbosity
+	params := []any{paramsObj}
+
+	result, err := rpcsend.Call("/runtime_rpc/inspect_runtimes", params, c.Logger, c.Verbosity)
 	if err != nil {
 		return "", err
 	}

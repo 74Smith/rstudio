@@ -19,7 +19,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/rstudio/rstudio-pro/src/go/runtime-cli/api"
+	"github.com/rstudio/rstudio-pro/src/go/inspection-cli/api"
 	"github.com/urfave/cli/v3"
 )
 
@@ -31,18 +31,19 @@ var (
 // NewRootCommand creates the root command for the runtime CLI
 func NewRootCommand(version string) *cli.Command {
 	return &cli.Command{
-		Name:  "workbench-inspection-cli",
+		Name:  "inspection-cli",
 		Usage: "Manages RStudio Workbench environments",
 		Description: `This command-line tool manages runtime environments for RStudio Workbench.
 
 Note: sudo must be used to run this command, as it requires administrative privileges.
 
-sudo workbench-inspection-cli [command] [options]`,
+sudo rstudio-server runtimes [command] [options]`,
 		Version: version,
 		Commands: []*cli.Command{
 			newAddCommand(),
 			newListCommand(),
 			newDeleteCommand(),
+			newInspectCommand(),
 		},
 		Flags: []cli.Flag{
 			&cli.IntFlag{

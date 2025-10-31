@@ -43,7 +43,6 @@ void handleGetComputeEnvs(const std::string& username, boost::shared_ptr<core::h
 core::Error initialize();
 
 bool deleteStaleStreams();
-
 typedef boost::function<void(const std::string& username,
                              boost::shared_ptr<core::http::AsyncConnection> pConnection,
                              bool launched,
@@ -64,6 +63,12 @@ void submitJobFromApi(const std::string& username,
                       const core::json::Object& job,
                       bool applyConfigSettings,
                       bool isAudited);
+
+void submitInspectionJob(const std::string& username,
+                         boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                         const core::json::Object& job,
+                         const std::string clusterName,
+                         const boost::optional<std::string>& resourceId);
 
 void stopJobFromApi(const std::string& username,
                     const std::string& jobId,

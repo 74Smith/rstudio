@@ -683,9 +683,8 @@ Are you sure you want to delete node '$2' (y or n)? " yn
 
     runtimes)
         shift
-
-        # Pass all arguments directly to the workbench-inspection-cli CLI
-        ${CMAKE_INSTALL_PREFIX}/bin/workbench-inspection-cli "$@"
+        # Pass all arguments directly to the inspection-cli CLI
+        ${CMAKE_INSTALL_PREFIX}/bin/inspection-cli "$@"
         ;;
 
     *)
@@ -710,7 +709,7 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         echo "   API Tokens:"
         echo "      generate-api-token, list-api-tokens, revoke-api-token"
         echo "   Runtime management (see runtimes --help for more information):"
-        echo "      runtimes add, runtimes list, runtimes remove"
+        echo "      runtimes add, runtimes list, runtimes remove, runtimes inspect"
         echo ""
         echo "See the Posit Workbench Administration Guide or run 'man rstudio-server' for documentation on supported commands."
         exit 2

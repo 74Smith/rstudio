@@ -285,7 +285,19 @@ void Options::addOverlayOptions(
       "The URL to a Posit Package Manager instance, to be used for R package installation. When set, RStudio users will be able to install packages from the repositories made available by the linked PPM instance. This will end up being used as the base url for the repositories made available to the user.")
       (kPositPackageManagerApiKeyPath,
       value<std::string>(&overlayOptions_[kPositPackageManagerApiKeyPath])->default_value("/etc/rstudio/ppm-api-key"),
-      "If an API key is needed to access authorized repositories on the Posit Package Manager instance, this option can be used to specify the path to a file containing the API key.");
+      "If an API key is needed to access authorized repositories on the Posit Package Manager instance, this option can be used to specify the path to a file containing the API key.")
+      (kInspectionUser,
+      value<std::string>(&overlayOptions_[kInspectionUser])->default_value("rstudio-server"),
+      "Specifies the user account under which inspection jobs are run.")
+      (kInspectionPythonPaths,
+      value<std::string>(&overlayOptions_[kInspectionPythonPaths])->default_value("/opt/python"),
+      "Specifies the Python paths to be used for inspection jobs.")
+      (kInspectionRPaths,
+      value<std::string>(&overlayOptions_[kInspectionRPaths])->default_value("/opt/R"),
+      "Specifies the R paths to be used for inspection jobs.")
+      (kInspectionTimeout,
+      value<std::string>(&overlayOptions_[kInspectionTimeout])->default_value("300"),
+      "Specifies the maximum number of seconds to allow an inspection job to run before timing out.");
 
    pWww->add_options()
       (kSslEnabled,

@@ -164,6 +164,16 @@ FilePath getServerPathOption(const std::string& name)
    return pathOption;
 }
 
+std::vector<std::string> getServerStringsOption(const std::string& name,
+                                                const char delimiter)
+{
+   std::string optionValue = server::options().getOverlayOption(name);
+   std::vector<std::string> values;
+   boost::split(values, optionValue, boost::is_any_of(std::string(1, delimiter)));
+   for (std::string& value : values)
+      boost::algorithm::trim(value);
+   return values;
+}
 
 std::string getServerStringOption(const std::string& name)
 {

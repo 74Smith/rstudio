@@ -15,7 +15,7 @@ var cfg *config.Config
 
 // rootCmd represents the base command that directly discovers environments
 var rootCmd = &cobra.Command{
-	Use:   "pwb-inspector",
+	Use:   "inspector",
 	Short: "Environment Inspection Tool",
 	Long: `Environment Inspection Tool for discovering and inspecting
 development environments in your system using appropriate language-specific tools.

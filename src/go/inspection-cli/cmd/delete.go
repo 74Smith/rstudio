@@ -43,10 +43,10 @@ Examples:
   sudo rstudio-server runtimes delete --id=8f7e6d5c-4b3a-2d1c-9f8e-7d6c5b4a3f2e
 
   # Delete by cluster name (deletes ALL runtimes for this cluster)
-  sudo rstudio-server runtimes delete --cluster-name=test-cluster
+  sudo rstudio-server runtimes delete --cluster=test-cluster
 
   # Delete by cluster name and specific resource ID
-  sudo rstudio-server runtimes delete --cluster-name=test-cluster --resource-id=test-resource
+  sudo rstudio-server runtimes delete --cluster=test-cluster --resource-id=test-resource
 `,
 		Flags: []cli.Flag{
 			&cli.StringFlag{
@@ -55,7 +55,7 @@ Examples:
 				Destination: &runtimeID,
 			},
 			&cli.StringFlag{
-				Name:        "cluster-name",
+				Name:        "cluster",
 				Aliases:     []string{"n"},
 				Usage:       "Delete runtimes by cluster name",
 				Destination: &clusterName,
@@ -63,7 +63,7 @@ Examples:
 			&cli.StringFlag{
 				Name:        "resource-id",
 				Aliases:     []string{"r"},
-				Usage:       "Delete runtimes by resource ID (optional). If omitted when used with --cluster-name, deletes all runtimes for the cluster regardless of resource ID.",
+				Usage:       "Delete runtimes by resource ID (optional). If omitted when used with --cluster, deletes all runtimes for the cluster regardless of resource ID.",
 				Destination: &clusterResourceID,
 			},
 		},

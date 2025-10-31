@@ -1,0 +1,94 @@
+/*
+ * add.go
+ *
+ * Copyright (C) 2025 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+package cmd
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/urfave/cli/v3"
+)
+
+// newInspectCommand creates a new command for inspecting runtimes
+func newInspectCommand() *cli.Command {
+	var cluster string
+	var image string
+	var queue string
+	var pythonPaths []string
+	var rPaths []string
+
+	return &cli.Command{
+		Name:  "inspect",
+		Usage: "Inspect runtime environments",
+		Description: `Inspect available runtime environments in the cluster and resource specified.
+
+Examples:
+  # Inspect all runtimes in a cluster
+  sudo rstudio-server runtimes inspect --cluster=Local
+
+  # Inspect image in a cluster
+  sudo rstudio-server runtimes inspect --cluster=Kubernetes --image=rstudio/workbench-session:ubuntu2204-r4.4.3_4.3.3-py3.11.13_3.10.18
+
+  # Inspect queue in a cluster
+  sudo rstudio-server runtimes inspect --cluster=Slurm --queue=high-mem`,
+		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:        "cluster",
+				Aliases:     []string{"n"},
+				Usage:       "Inspect runtime by cluster name",
+				Destination: &cluster,
+			},
+			&cli.StringFlag{
+				Name:        "image",
+				Aliases:     []string{"i"},
+				Usage:       "Inspect runtimes in this cluster using this image.",
+				Destination: &image,
+			},
+			&cli.StringFlag{
+				Name:        "queue",
+				Aliases:     []string{"q"},
+				Usage:       "Inspect runtimes in this cluster using this queue.",
+				Destination: &queue,
+			},
+			&cli.StringSliceFlag{
+				Name:        "python-path",
+				Aliases:     []string{"p"},
+				Usage:       "Specify additional Python paths to include.",
+				Destination: &pythonPaths,
+			},
+			&cli.StringSliceFlag{
+				Name:        "r-path",
+				Aliases:     []string{"r"},
+				Usage:       "Specify additional R paths to include.",
+				Destination: &rPaths,
+			},
+		},
+		Action: func(ctx context.Context, cmd *cli.Command) error {
+			client := getClient()
+			result, err := client.Inspect(cluster, image, queue, pythonPaths, rPaths)
+			if err != nil {
+				client.Logger.Error("Error listing runtimes", "error", err)
+				return err
+			}
+
+			client.Logger.Info("Got runtime inspection result")
+
+			fmt.Println(string(result))
+
+			return nil
+		},
+	}
+}

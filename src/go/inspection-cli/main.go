@@ -17,13 +17,21 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"os"
 
-	"github.com/rstudio/rstudio-pro/src/go/runtime-cli/cmd"
+	"github.com/rstudio/rstudio-pro/src/go/inspection-cli/cmd"
 )
 
 func main() {
-	rootCmd := cmd.NewRootCommand("workbench-inspection-cli")
+	// Check if running as root
+	if os.Geteuid() != 0 {
+		fmt.Fprintln(os.Stderr, "Error: This command must be run as root (with sudo)")
+		fmt.Fprintln(os.Stderr, "Usage: sudo rstudio-server runtimes [command] [options]")
+		os.Exit(1)
+	}
+
+	rootCmd := cmd.NewRootCommand("inspection-cli")
 	if err := rootCmd.Run(context.Background(), os.Args); err != nil {
 		os.Exit(1)
 	}

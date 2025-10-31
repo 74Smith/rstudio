@@ -22,6 +22,11 @@ type RInspector struct {
 	commandTimeout int
 }
 
+type RPath struct {
+	Path   string
+	Source string
+}
+
 // NewRInspector creates a new R inspector.
 func NewRInspector(ctx context.Context) *RInspector {
 	cfg := config.FromContext(ctx)
@@ -34,7 +39,7 @@ func NewRInspector(ctx context.Context) *RInspector {
 }
 
 // Inspect discovers and inspects R environments
-func (ri *RInspector) Inspect() ([]*models.RInterpreter, error) {
+func (ri *RInspector) Inspect() ([]*models.Interpreter, error) {
 	paths, err := ri.collectAllRPaths()
 	if err != nil {
 		return nil, err
@@ -49,8 +54,8 @@ func (ri *RInspector) Inspect() ([]*models.RInterpreter, error) {
 }
 
 // collectAllRPaths collects all potential R executable paths
-func (ri *RInspector) collectAllRPaths() ([]string, error) {
-	pathSet := make(map[string]bool)
+func (ri *RInspector) collectAllRPaths() ([]RPath, error) {
+	pathSet := make(map[string]RPath)
 
 	for _, path := range ri.paths {
 		paths, err := ri.findRPathsInDirectory(path)
@@ -58,49 +63,59 @@ func (ri *RInspector) collectAllRPaths() ([]string, error) {
 			continue
 		}
 		for _, p := range paths {
-			pathSet[p] = true
+			pathSet[p] = RPath{Path: p, Source: "global"}
 		}
 	}
 
 	commonPaths, err := ri.findRPathsInCommonLocations()
 	if err == nil {
 		for _, p := range commonPaths {
-			pathSet[p] = true
+			pathSet[p] = RPath{Path: p, Source: "linuxglobal"}
 		}
 	}
 
-	result := make([]string, 0, len(pathSet))
+	result := make([]RPath, 0, len(pathSet))
 	for path := range pathSet {
-		result = append(result, path)
+		result = append(result, RPath{Path: path, Source: pathSet[path].Source})
 	}
 
 	return result, nil
 }
 
 // inspectRPaths inspects each R executable path and returns detailed information
-func (ri *RInspector) inspectRPaths(rExecutables []string) ([]*models.RInterpreter, error) {
-	interpreters := make([]*models.RInterpreter, 0, len(rExecutables))
+func (ri *RInspector) inspectRPaths(rExecutables []RPath) ([]*models.Interpreter, error) {
+	interpreters := make([]*models.Interpreter, 0, len(rExecutables))
 
 	for _, rExecutable := range rExecutables {
-		version, err := ri.getVersionWithR(rExecutable)
+		version, err := ri.getVersionWithR(rExecutable.Path)
 		if err != nil {
 			return nil, fmt.Errorf("failed to get R version for %s: %w", rExecutable, err)
 		}
 
-		executableDir := filepath.Dir(rExecutable)
+		executableDir := filepath.Dir(rExecutable.Path)
 		// If the path ends with "/bin", use its parent directory instead
 		rPath := executableDir
 		if filepath.Base(executableDir) == "bin" {
 			rPath = filepath.Dir(executableDir)
 		}
 
-		interpreter := models.RInterpreter{
-			Executable: rExecutable,
-			Path:       rPath,
-			Version:    version,
+		cfg := config.FromContext(ri.ctx)
+		resolvedPath, resolutionChain, err := utils.ResolveSymlink(rExecutable.Path, cfg.MaxSymlinkDepth)
+		if err != nil {
+			resolvedPath = rExecutable.Path
 		}
 
-		interpreters = append(interpreters, &interpreter)
+		interpreter := &models.Interpreter{
+			Type:            models.RType,
+			Executable:      rExecutable.Path,
+			RootExecutable:  resolvedPath,
+			ResolutionChain: resolutionChain,
+			Path:            rPath,
+			Version:         version,
+			Source:          rExecutable.Source,
+		}
+
+		interpreters = append(interpreters, interpreter)
 	}
 
 	return interpreters, nil
@@ -167,9 +182,6 @@ func (ri *RInspector) findRPathsInCommonLocations() ([]string, error) {
 	commonLocations := []string{
 		"/usr/bin/R",
 		"/usr/local/bin/R",
-		"/opt/R/bin/R",
-		"/opt/conda/bin/R",
-		"/opt/conda/envs/r-env/bin/R",
 	}
 
 	if rFromPath, err := exec.LookPath("R"); err == nil && rFromPath != "" {

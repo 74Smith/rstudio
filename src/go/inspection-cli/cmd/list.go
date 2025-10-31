@@ -41,13 +41,13 @@ Examples:
   sudo rstudio-server runtimes list
 
   # Filter by cluster name only (returns all runtimes for that cluster)
-  sudo rstudio-server runtimes list --cluster-name=test-cluster
+  sudo rstudio-server runtimes list --cluster=test-cluster
 
   # Filter by cluster name and specific resource ID
-  sudo rstudio-server runtimes list --cluster-name=test-cluster --resource-id=test-resource`,
+  sudo rstudio-server runtimes list --cluster=test-cluster --resource-id=test-resource`,
 		Flags: []cli.Flag{
 			&cli.StringFlag{
-				Name:        "cluster-name",
+				Name:        "cluster",
 				Aliases:     []string{"n"},
 				Usage:       "Filter by cluster name",
 				Destination: &clusterName,
@@ -55,7 +55,7 @@ Examples:
 			&cli.StringFlag{
 				Name:        "resource-id",
 				Aliases:     []string{"r"},
-				Usage:       "Filter by resource ID (optional). If omitted when used with --cluster-name, matches all runtimes for the cluster regardless of resource ID.",
+				Usage:       "Filter by resource ID (optional). If omitted when used with --cluster, matches all runtimes for the cluster regardless of resource ID.",
 				Destination: &resourceID,
 			},
 		},

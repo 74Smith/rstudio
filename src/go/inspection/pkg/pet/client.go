@@ -17,8 +17,8 @@ import (
 
 // IPetClient is an interface for interacting with Python Environment Tools
 type IPetClient interface {
-	DiscoverEnvironments() ([]*models.PythonInterpreter, error)
-	ResolveEnvironment(executable string) (*models.PythonInterpreter, error)
+	DiscoverEnvironments() ([]*models.Interpreter, error)
+	ResolveEnvironment(executable string) (*models.Interpreter, error)
 }
 
 // Client is a client for interacting with Python Environment Tools.
@@ -50,7 +50,7 @@ func NewClientWithContext(ctx context.Context) *Client {
 }
 
 // DiscoverEnvironments discovers Python environments using the PET CLI tool.
-func (c *Client) DiscoverEnvironments() ([]*models.PythonInterpreter, error) {
+func (c *Client) DiscoverEnvironments() ([]*models.Interpreter, error) {
 	execCtx, cancel := context.WithTimeout(c.ctx, time.Duration(c.commandTimeout)*time.Second)
 	defer cancel()
 
@@ -71,9 +71,9 @@ func (c *Client) DiscoverEnvironments() ([]*models.PythonInterpreter, error) {
 }
 
 // parseEnvironments parses the output from PET CLI to extract Python environments.
-func (c *Client) parseEnvironments(output []byte) ([]*models.PythonInterpreter, error) {
-	var environments []*models.PythonInterpreter
-	var currentEnv *models.PythonInterpreter
+func (c *Client) parseEnvironments(output []byte) ([]*models.Interpreter, error) {
+	var environments []*models.Interpreter
+	var currentEnv *models.Interpreter
 	inEnvironment := false
 
 	scanner := bufio.NewScanner(bytes.NewReader(output))
@@ -93,7 +93,8 @@ func (c *Client) parseEnvironments(output []byte) ([]*models.PythonInterpreter, 
 			if source == "unknown" {
 				source = "global"
 			}
-			currentEnv = &models.PythonInterpreter{
+			currentEnv = &models.Interpreter{
+				Type:   models.PythonType,
 				Source: source,
 			}
 			inEnvironment = true
@@ -141,7 +142,7 @@ func (c *Client) parseEnvironments(output []byte) ([]*models.PythonInterpreter, 
 }
 
 // ResolveEnvironment gets detailed information about a specific Python executable.
-func (c *Client) ResolveEnvironment(executable string) (*models.PythonInterpreter, error) {
+func (c *Client) ResolveEnvironment(executable string) (*models.Interpreter, error) {
 	execCtx, cancel := context.WithTimeout(c.ctx, time.Duration(c.commandTimeout)*time.Second)
 	defer cancel()
 

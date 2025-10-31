@@ -26,21 +26,21 @@ func NewPythonInspector(ctx context.Context) *PythonInspector {
 }
 
 // Inspect discovers and inspects Python environments.
-func (pi *PythonInspector) Inspect() ([]*models.PythonInterpreter, error) {
+func (pi *PythonInspector) Inspect() ([]*models.Interpreter, error) {
 	pythonEnvs, err := pi.petClient.DiscoverEnvironments()
 	if err != nil {
 		return nil, err
 	}
 
-	resolvedEnvs := make([]*models.PythonInterpreter, 0, len(pythonEnvs))
+	resolvedEnvs := make([]*models.Interpreter, 0, len(pythonEnvs))
 
 	for _, basicEnv := range pythonEnvs {
-		detailedPythonEnv, err := pi.petClient.ResolveEnvironment(basicEnv.Executable)
+		detailedEnv, err := pi.petClient.ResolveEnvironment(basicEnv.Executable)
 		if err != nil {
 			// TODO: log this error when we don't need stdout to be immutable
 			continue
 		}
-		resolvedEnvs = append(resolvedEnvs, detailedPythonEnv)
+		resolvedEnvs = append(resolvedEnvs, detailedEnv)
 	}
 
 	return resolvedEnvs, nil

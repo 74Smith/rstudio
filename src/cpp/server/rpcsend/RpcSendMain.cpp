@@ -134,7 +134,7 @@ int main(int argc, char * const argv[])
       return EXIT_FAILURE;
    }
 
-   if (!result.isObject())
+   if (!result.isObject() && !result.isArray())
    {
       LOG_ERROR_MESSAGE("Received invalid RPC response: " + result.write());
       return EXIT_FAILURE;

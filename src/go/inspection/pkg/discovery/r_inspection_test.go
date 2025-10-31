@@ -57,16 +57,16 @@ func TestNewRInspector(t *testing.T) {
 // mockRInspector is a test implementation of RInspector that allows us to mock collectAllRPaths
 type mockRInspector struct {
 	*RInspector
-	mockPaths []string
+	mockPaths []RPath
 }
 
 // collectAllRPaths returns mock paths for testing
-func (m *mockRInspector) collectAllRPaths() ([]string, error) {
+func (m *mockRInspector) collectAllRPaths() ([]RPath, error) {
 	return m.mockPaths, nil
 }
 
 // Inspect wraps the original Inspect but uses our mock collectAllRPaths
-func (m *mockRInspector) Inspect() ([]*models.RInterpreter, error) {
+func (m *mockRInspector) Inspect() ([]*models.Interpreter, error) {
 	paths, err := m.collectAllRPaths()
 	if err != nil {
 		return nil, err
@@ -103,7 +103,7 @@ func TestRInspector_Inspect(t *testing.T) {
 	// Create our mock inspector that wraps the base inspector
 	inspector := &mockRInspector{
 		RInspector: baseInspector,
-		mockPaths:  []string{"/path/to/R/R", "/usr/bin/R"},
+		mockPaths:  []RPath{{Path: "/path/to/R/R", Source: "test"}, {Path: "/usr/bin/R", Source: "test"}},
 	}
 
 	// Set up expectations for commands that will be executed
@@ -164,7 +164,7 @@ func TestRInspector_Inspect_Error(t *testing.T) {
 	// Create our mock inspector that wraps the base inspector
 	inspector := &mockRInspector{
 		RInspector: baseInspector,
-		mockPaths:  []string{"/path/to/R/R"},
+		mockPaths:  []RPath{{Path: "/path/to/R/R", Source: "test"}},
 	}
 
 	// Set up expectations for commands that will be executed
@@ -256,8 +256,8 @@ func TestRInspector_collectAllRPaths(t *testing.T) {
 	// Check that the paths include our test executables
 	// Convert paths to a map for easier checking
 	pathsMap := make(map[string]bool)
-	for _, path := range paths {
-		pathsMap[path] = true
+	for _, rPath := range paths {
+		pathsMap[rPath.Path] = true
 	}
 
 	assert.True(t, pathsMap[rExecutablePath], "Should include the R executable in the temp directory")
@@ -288,9 +288,9 @@ func TestRInspector_inspectRPaths(t *testing.T) {
 	}
 
 	// Create test R executables
-	rExecutables := []string{
-		"/path/to/R/R",
-		"/another/path/bin/R",
+	rExecutables := []RPath{
+		{Path: "/path/to/R/R", Source: "test"},
+		{Path: "/another/path/bin/R", Source: "test"},
 	}
 
 	// Set up expectations for commands that will be executed
@@ -298,13 +298,13 @@ func TestRInspector_inspectRPaths(t *testing.T) {
 	rVersionOutput1 := []byte(`R version 4.2.1 (2022-06-23) -- "Funny-Looking Kid"
 Copyright (C) 2022 The R Foundation for Statistical Computing
 Platform: x86_64-pc-linux-gnu (64-bit)`)
-	mockCmdRunner.On("Run", mock.Anything, rExecutables[0], "--version").Return(rVersionOutput1, nil)
+	mockCmdRunner.On("Run", mock.Anything, rExecutables[0].Path, "--version").Return(rVersionOutput1, nil)
 
 	// Mock the R version output for the second executable
 	rVersionOutput2 := []byte(`R version 3.6.3 (2020-02-29) -- "Holding the Windsock"
 Copyright (C) 2020 The R Foundation for Statistical Computing
 Platform: x86_64-pc-linux-gnu (64-bit)`)
-	mockCmdRunner.On("Run", mock.Anything, rExecutables[1], "--version").Return(rVersionOutput2, nil)
+	mockCmdRunner.On("Run", mock.Anything, rExecutables[1].Path, "--version").Return(rVersionOutput2, nil)
 
 	// Run the inspectRPaths method
 	result, err := inspector.inspectRPaths(rExecutables)
@@ -315,9 +315,9 @@ Platform: x86_64-pc-linux-gnu (64-bit)`)
 	assert.Len(t, result, 2)
 
 	// Check the first interpreter
-	assert.Equal(t, rExecutables[0], result[0].Executable)
+	assert.Equal(t, rExecutables[0].Path, result[0].Executable)
 	// Check if path is parent of bin directory
-	execDir0 := filepath.Dir(rExecutables[0])
+	execDir0 := filepath.Dir(rExecutables[0].Path)
 	expectedPath0 := execDir0
 	if filepath.Base(execDir0) == "bin" {
 		expectedPath0 = filepath.Dir(execDir0)
@@ -326,9 +326,9 @@ Platform: x86_64-pc-linux-gnu (64-bit)`)
 	assert.Equal(t, "4.2.1", result[0].Version)
 
 	// Check the second interpreter
-	assert.Equal(t, rExecutables[1], result[1].Executable)
+	assert.Equal(t, rExecutables[1].Path, result[1].Executable)
 	// Check if path is parent of bin directory
-	execDir := filepath.Dir(rExecutables[1])
+	execDir := filepath.Dir(rExecutables[1].Path)
 	expectedPath := execDir
 	if filepath.Base(execDir) == "bin" {
 		expectedPath = filepath.Dir(execDir)
@@ -359,9 +359,9 @@ func TestRInspector_inspectRPaths_Error(t *testing.T) {
 	}
 
 	// Create test R executables
-	rExecutables := []string{
-		"/path/to/R/R",
-		"/bad/path/R",
+	rExecutables := []RPath{
+		{Path: "/path/to/R/R", Source: "test"},
+		{Path: "/bad/path/R", Source: "test"},
 	}
 
 	// Set up expectations for commands that will be executed
@@ -369,10 +369,10 @@ func TestRInspector_inspectRPaths_Error(t *testing.T) {
 	rVersionOutput1 := []byte(`R version 4.2.1 (2022-06-23) -- "Funny-Looking Kid"
 Copyright (C) 2022 The R Foundation for Statistical Computing
 Platform: x86_64-pc-linux-gnu (64-bit)`)
-	mockCmdRunner.On("Run", mock.Anything, rExecutables[0], "--version").Return(rVersionOutput1, nil)
+	mockCmdRunner.On("Run", mock.Anything, rExecutables[0].Path, "--version").Return(rVersionOutput1, nil)
 
 	// Mock an error for the second executable
-	mockCmdRunner.On("Run", mock.Anything, rExecutables[1], "--version").Return(nil, errors.New("command failed"))
+	mockCmdRunner.On("Run", mock.Anything, rExecutables[1].Path, "--version").Return(nil, errors.New("command failed"))
 
 	// Run the inspectRPaths method
 	result, err := inspector.inspectRPaths(rExecutables)
@@ -381,7 +381,7 @@ Platform: x86_64-pc-linux-gnu (64-bit)`)
 	assert.Error(t, err)
 	assert.Nil(t, result)
 	assert.Contains(t, err.Error(), "failed to get R version")
-	assert.Contains(t, err.Error(), rExecutables[1])
+	assert.Contains(t, err.Error(), rExecutables[1].Path)
 
 	// Verify all expected calls were made
 	mockCmdRunner.AssertExpectations(t)

@@ -80,6 +80,11 @@
 #include "ServerRVersions.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "ppm/PPMClient.hpp"
+#include "runtimes/Runtime.hpp"
+#include "runtimes/RuntimeJson.hpp"
+#include "runtimes/RuntimesRpc.hpp"
+
+using namespace rstudio::server::runtimes;
 
 #define kRpcLauncherSessionBaseUri "job_launcher_session_rpc"
 
@@ -2104,7 +2109,9 @@ void submitJob(const std::string& username,
                const json::Object& job,
                bool applyConfigSettings,
                bool jsonRpcResponse,
-               bool isAudited = false)
+               bool isAudited = false,
+               rstudio::job_launcher::client::GetJobCompletionHandler jobCompletionHandler = rstudio::job_launcher::client::GetJobCompletionHandler()
+            )
 {
    http::ErrorHandler onError =
        boost::bind(onLauncherRpcError, pConnection, _1);
@@ -2147,6 +2154,12 @@ void submitJob(const std::string& username,
       {
          onError(
              systemError(boost::system::errc::protocol_error, ERROR_LOCATION));
+         return;
+      }
+
+      if (jobCompletionHandler)
+      {
+         jobCompletionHandler(pJob);
          return;
       }
 
@@ -2233,8 +2246,7 @@ void submitJob(const std::string& username,
    const auto onValidationSuccess =
        [=](const rstudio::job_launcher::impls::JobPtr pJob)
    {
-      Error error = job_launcher::submitJob(
-          username, pJob, applyConfigSettings, onComplete, onError);
+      Error error = job_launcher::submitJob(username, pJob, applyConfigSettings, onComplete, onError);
       if (error)
       {
          onError(error);
@@ -2269,7 +2281,8 @@ void submitJobRpc(const std::string& username,
              pConnection,
              job,
              true /*applyConfigSettings*/,
-             false /* jsonRpcResponse */);
+             false /* jsonRpcResponse */,
+             false /* isAudited */);
 }
 
 void submitAuditedJobRpc(
@@ -4130,6 +4143,173 @@ void submitJobFromApi(
     bool isAudited)
 {
    submitJob(username, pConnection, job, applyConfigSettings, true, isAudited);
+}
+
+void submitInspectionJob(
+      const std::string& username,
+      boost::shared_ptr<core::http::AsyncConnection> pConnection,
+      const json::Object& job, 
+      const std::string clusterName,
+      const boost::optional<std::string>& resourceId)
+{
+   std::string jobOutput;
+   boost::mutex completionMutex;
+   boost::condition_variable completionCV;
+   bool operationCompleted = false;
+   int timout = getServerIntOption(kInspectionTimeout, 300); // default to 5 minutes
+   auto timedOut = boost::make_shared<std::atomic<bool>>(false);
+
+   rstudio::job_launcher::client::GetJobCompletionHandler jobCompletionHandler =
+      [timedOut, &completionMutex, &completionCV, &operationCompleted, &jobOutput, username, pConnection]
+      (const rstudio::job_launcher::impls::JobPtr& pJob)
+   {
+      // start retrieving the job output
+      auto onJobOutput = [timedOut, &completionMutex, &completionCV, &operationCompleted, &jobOutput]
+      (const json::Object& jobOutputChunk)
+      {
+         // check for timeout - otherwise continue
+         if (timedOut->load()) {
+            return false;
+         }
+
+         LOG_DEBUG_MESSAGE("Inspection job output: " + jobOutputChunk.writeFormatted());
+         if (jobOutputChunk.isEmpty())
+         {        
+            boost::lock_guard<boost::mutex> lock(completionMutex);
+            operationCompleted = true;
+            completionCV.notify_one();
+            return false;
+         }
+
+         // Parse the output and outputType from the JSON object
+         std::string output;
+         std::string outputType;
+         Error parseError = json::readObject(jobOutputChunk, 
+                                             "output", output,
+                                             "outputType", outputType);
+
+         if (parseError) {
+            LOG_ERROR_MESSAGE("Could not parse inspection job output: " + jobOutputChunk.write());
+            boost::lock_guard<boost::mutex> lock(completionMutex);
+            operationCompleted = true;
+            completionCV.notify_one();
+            return false;
+         }
+         
+         jobOutput += output;
+         return true;
+      };
+
+      auto onError = [=](const Error& error)
+      {
+         onLauncherRpcError(pConnection, error);
+      };
+
+      rstudio::job_launcher::client::StreamHandlePtr pStreamHandle;
+      Error streamError = launcherClient()->getJobOutput(pJob->id, username, onJobOutput, onError, &pStreamHandle);
+      if (streamError)
+      {
+         onError(streamError);
+         return;
+      }
+   };
+
+   submitJob(username, pConnection, job, false, false, false, jobCompletionHandler);
+
+   // Wait for completion with timeout
+   boost::unique_lock<boost::mutex> lock(completionMutex);
+   bool success = completionCV.wait_for(lock, boost::chrono::seconds(timout), [&operationCompleted]{ return operationCompleted; });
+   
+   if (!success) {
+      *timedOut = true;
+      Error timeoutError = systemError(boost::system::errc::timed_out,
+                                       "Inspection job timed out",
+                                       ERROR_LOCATION);
+      onLauncherRpcError(pConnection, timeoutError);
+      return;
+   }
+
+   if (jobOutput.empty())
+   {
+      Error outputError = systemError(boost::system::errc::no_message,
+                                      "Inspection job returned no output, check logs for errors.",
+                                      ERROR_LOCATION);
+      onLauncherRpcError(pConnection, outputError);
+      return;
+   }
+
+   json::Object jobOutputObj;
+   Error parseError = jobOutputObj.parse(jobOutput);
+   if (parseError)
+   {
+      onLauncherRpcError(pConnection, parseError);
+      return;
+   }
+
+   json::Array runtimeCreatesArray;
+   json::Array interpreters;
+   if (json::readObject(jobOutputObj, "interpreters", interpreters) == Success())
+   {
+      for (size_t i = 0; i < interpreters.getSize(); i++)
+      {
+         json::Value interpreterValue = interpreters[i];
+         if (!interpreterValue.isObject())
+            continue;
+
+         json::Object interpreterObj = interpreterValue.getObject();
+
+         // Extract the common required fields
+         std::string type, executable, rootExecutable, version, source;
+         Error readError = json::readObject(interpreterObj,
+                                         "type", type,
+                                         "executable", executable,
+                                         "root_executable", rootExecutable,
+                                         "version", version,
+                                         "source", source);
+         if (readError)
+            continue;
+
+         RuntimeLanguage language;
+         std::string path;
+
+         if (type == "python")
+         {
+            language = RuntimeLanguage::Python;
+            path = rootExecutable;
+         }
+         else if (type == "r")
+         {
+            language = RuntimeLanguage::R;
+            if (json::readObject(interpreterObj, "path", path) != Success())
+            {
+               path = rootExecutable;
+            }
+         }
+         else {
+            LOG_WARNING_MESSAGE("Unknown interpreter type returned from inspection job: " + type);
+         }
+         
+
+         RuntimeCreate runtimeCreate;
+         runtimeCreate.clusterName = clusterName;
+         runtimeCreate.resourceId = resourceId;
+         runtimeCreate.language = language;
+         runtimeCreate.displayName = (language == RuntimeLanguage::Python ? "Python " : "R ") + version;
+         runtimeCreate.source = source;
+         runtimeCreate.path = path;
+         runtimeCreate.executable = executable;
+
+         core::Result<json::Object> runtimeJsonResult = runtimeCreateToJson(runtimeCreate);
+         if (runtimeJsonResult)
+            runtimeCreatesArray.push_back(runtimeJsonResult.value());
+      }
+   }
+
+   // Send the array directly in the response without JSON-RPC wrapper
+   pConnection->response().setNoCacheHeaders();
+   pConnection->response().setContentType(json::kJsonContentType);
+   pConnection->response().setBody(runtimeCreatesArray.write());
+   pConnection->writeResponse();
 }
 
 void stopJobFromApi(const std::string& username,

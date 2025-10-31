@@ -23,11 +23,23 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/AsyncConnection.hpp>
+#include <core/StringUtils.hpp>
+#include <core/system/System.hpp>
+#include <core/system/Process.hpp>
+
 #include <server/ServerUriHandlers.hpp>
 #include <server/session/ServerSessionRpc.hpp>
+#include <server/ServerOptions.hpp>
+#include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerOptionsOverlay.gen.hpp>
+
 #include <server_core/ServerDatabase.hpp>
 
+#include "../ServerJobLauncherRpc.hpp"
+
 using namespace rstudio::core;
+using namespace rstudio::server::job_launcher::rpc;
+
 
 namespace rstudio {
 namespace server {
@@ -106,19 +118,19 @@ core::Error addRuntimes(const std::string& runtimesJsonStr,
    return Success();
 }
 
-core::Error listRuntimes(const std::string& clusterName,
+core::Error listRuntimes(const std::string& cluster,
                          const boost::optional<std::string>& resourceId,
                        json::Array* pResultJson)
 {
    Result<std::vector<Runtime>> result;
 
-   if (clusterName.empty())
+   if (cluster.empty())
    {
       result = runtimeStore().listRuntimes();
    }
    else
    {
-      result = runtimeStore().listRuntimes(clusterName, resourceId);
+      result = runtimeStore().listRuntimes(cluster, resourceId);
    }
 
    if (!result)
@@ -152,16 +164,16 @@ core::Error deleteRuntimeById(const std::string& runtimeId,
    return Success();
 }
 
-core::Error deleteRuntimesByCluster(const std::string& clusterName,
+core::Error deleteRuntimesByCluster(const std::string& cluster,
                                     const boost::optional<std::string>& resourceId,
                                     json::Object* pResultJson)
 {
-   if (clusterName.empty())
+   if (cluster.empty())
       return Error(boost::system::errc::invalid_argument,
                    "Cluster name is required",
                    ERROR_LOCATION);
 
-   Error error = runtimeStore().deleteRuntimes(clusterName, resourceId);
+   Error error = runtimeStore().deleteRuntimes(cluster, resourceId);
    if (error)
       return error;
 
@@ -178,6 +190,7 @@ namespace {
 const char* const kRuntimesAddEndpoint = "/runtime_rpc/add_runtimes";
 const char* const kRuntimesListEndpoint = "/runtime_rpc/list_runtimes";
 const char* const kRuntimesDeleteEndpoint = "/runtime_rpc/delete_runtimes";
+const char* const kRuntimesInspectEndpoint = "/runtime_rpc/inspect_runtimes";
 
 void handleAddRuntimes(const std::string& username,
                        boost::shared_ptr<core::http::AsyncConnection> pConnection)
@@ -224,9 +237,10 @@ void handleAddRuntimes(const std::string& username,
       return;
    }
 
-   json::JsonRpcResponse response;
-   response.setResult(resultJson);
-   json::setJsonRpcResponse(response, &(pConnection->response()));
+   // Send the array directly in the response without JSON-RPC wrapper
+   pConnection->response().setNoCacheHeaders();
+   pConnection->response().setContentType(json::kJsonContentType);
+   pConnection->response().setBody(resultJson.write());
    pConnection->writeResponse();
 }
 
@@ -244,7 +258,7 @@ void handleListRuntimes(const std::string& username,
       return;
    }
 
-   std::string clusterName;
+   std::string cluster;
    boost::optional<std::string> resourceId = boost::none;
 
    if (rpcRequest.params.getSize() > 0)
@@ -253,8 +267,7 @@ void handleListRuntimes(const std::string& username,
       error = json::readParam(rpcRequest.params, 0, &paramsObj);
       if (!error)
       {
-         json::readObject(paramsObj, "clusterName", clusterName);
-
+         json::readObject(paramsObj, "cluster", cluster);
          // Only set resourceId if the field exists in the parameters
          if (paramsObj.hasMember("resourceId"))
          {
@@ -266,7 +279,7 @@ void handleListRuntimes(const std::string& username,
    }
 
    json::Array resultJson;
-   error = listRuntimes(clusterName, resourceId, &resultJson);
+   error = listRuntimes(cluster, resourceId, &resultJson);
    if (error)
    {
       LOG_ERROR(error);
@@ -275,9 +288,10 @@ void handleListRuntimes(const std::string& username,
       return;
    }
 
-   json::JsonRpcResponse response;
-   response.setResult(resultJson);
-   json::setJsonRpcResponse(response, &(pConnection->response()));
+   // Send the array directly in the response without JSON-RPC wrapper
+   pConnection->response().setNoCacheHeaders();
+   pConnection->response().setContentType(json::kJsonContentType);
+   pConnection->response().setBody(resultJson.write());
    pConnection->writeResponse();
 }
 
@@ -336,9 +350,9 @@ void handleDeleteRuntimes(const std::string& username,
    }
    else
    {
-      std::string clusterName;
+      std::string cluster;
       boost::optional<std::string> resourceId = boost::none;
-      error = json::readObject(paramsObj, "clusterName", clusterName);
+      error = json::readObject(paramsObj, "cluster", cluster);
       if (error)
       {
          LOG_ERROR(error);
@@ -355,7 +369,7 @@ void handleDeleteRuntimes(const std::string& username,
          resourceId = resourceIdStr;
       }
 
-      error = deleteRuntimesByCluster(clusterName, resourceId, &resultJson);
+      error = deleteRuntimesByCluster(cluster, resourceId, &resultJson);
    }
 
    if (error)
@@ -366,10 +380,139 @@ void handleDeleteRuntimes(const std::string& username,
       return;
    }
 
-   json::JsonRpcResponse response;
-   response.setResult(resultJson);
-   json::setJsonRpcResponse(response, &(pConnection->response()));
+   // Send the array directly in the response without JSON-RPC wrapper
+   pConnection->response().setNoCacheHeaders();
+   pConnection->response().setContentType(json::kJsonContentType);
+   pConnection->response().setBody(resultJson.write());
    pConnection->writeResponse();
+}
+
+void handleInspectRuntimes(const std::string& username,
+                           boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest rpcRequest;
+   const std::string& body = pConnection->request().body();
+   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
+   if (error)
+   {
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &(pConnection->response()));
+      pConnection->writeResponse();
+      return;
+   }
+
+   json::Object paramsObj;
+   error = json::readParam(rpcRequest.params, 0, &paramsObj);
+   if (error) {
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &(pConnection->response()));
+      pConnection->writeResponse();
+      return;
+   }
+
+   // unpack parameters
+   std::string cluster;
+   std::string jobUser = getServerStringOption(kInspectionUser);
+   std::vector<std::string> pythonPaths = getServerStringsOption(kInspectionPythonPaths);
+   std::vector<std::string> rPaths = getServerStringsOption(kInspectionRPaths);
+   boost::optional<std::string> image = boost::none;
+   boost::optional<std::string> queue = boost::none;
+   boost::optional<int> verbosity = boost::none;
+   boost::optional<std::string> maybeAdditionalPythonPaths = boost::none;
+   boost::optional<std::string> maybeAdditionalRPaths = boost::none;
+
+   error = json::readObject(paramsObj,
+       "cluster", cluster,
+       "image", image,
+       "queue", queue,
+       "verbosity", verbosity,
+       "pythonPaths", maybeAdditionalPythonPaths,
+       "rPaths", maybeAdditionalRPaths);
+   if (error)
+   {
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &(pConnection->response()));
+      pConnection->writeResponse();
+      return;
+   }
+
+   if (maybeAdditionalPythonPaths)
+   {
+      const std::string& additionalPythonPaths = maybeAdditionalPythonPaths.value();
+      std::vector<std::string> paths;
+      boost::split(paths, additionalPythonPaths, boost::is_any_of(","));
+      for (std::string& path : paths)
+      {
+         boost::algorithm::trim(path);
+         if (!path.empty())
+            pythonPaths.push_back(path);
+      }
+   }
+
+   if (maybeAdditionalRPaths)
+   {
+      const std::string& additionalRPaths = maybeAdditionalRPaths.value();
+      std::vector<std::string> paths;
+      boost::split(paths, additionalRPaths, boost::is_any_of(","));
+      for (std::string& path : paths)
+      {
+         boost::algorithm::trim(path);
+         if (!path.empty())
+            rPaths.push_back(path);
+      }
+   }
+
+   // Create a new job
+   json::Object jobJson;
+   jobJson["exe"] = "/usr/lib/rstudio-server/bin/pwb-inspector";
+   json::Array argsJson;
+   argsJson.push_back("inspect");
+
+   if (rPaths.size() > 0)
+   {
+      argsJson.push_back("--r-paths");
+      argsJson.push_back(boost::algorithm::join(rPaths, ","));
+   }
+
+   if (pythonPaths.size() > 0)
+   {
+      argsJson.push_back("--python-paths");
+      argsJson.push_back(boost::algorithm::join(pythonPaths, ","));
+   }
+
+   if (verbosity)
+   {
+      argsJson.push_back("--verbose");
+      argsJson.push_back(std::to_string(*verbosity));
+   }
+
+   jobJson["args"] = argsJson;
+   jobJson["cluster"] = cluster;
+
+   boost::optional<std::string> resourceId = boost::none;
+   if (image) {
+      json::Object containerObj;
+      containerObj["image"] = image.value();
+      jobJson["container"] = containerObj;
+      resourceId = image.value();
+   }
+   else if (queue) {
+      json::Array queuesArray;
+      queuesArray.push_back(queue.value());
+      jobJson["queues"] = queuesArray;
+      resourceId = queue.value();
+   }
+
+   jobJson["name"] = "Workbench Inspection";
+   jobJson["user"] = jobUser;
+   json::Array tags;
+   tags.push_back("pwb-inspection:true");
+   tags.push_back("pwb-needs-components");
+   jobJson["tags"] = tags;
+
+   LOG_DEBUG_MESSAGE("Submitting workbench inspection job for user " + jobUser + ": " + jobJson.write());
+
+   rstudio::server::job_launcher::rpc::submitInspectionJob(jobUser, pConnection, jobJson, cluster, resourceId);
 }
 
 } // anonymous namespace
@@ -380,6 +523,7 @@ core::Error initialize()
    session_rpc::addHttpProxyHandler(kRuntimesAddEndpoint, handleAddRuntimes);
    session_rpc::addHttpProxyHandler(kRuntimesListEndpoint, handleListRuntimes);
    session_rpc::addHttpProxyHandler(kRuntimesDeleteEndpoint, handleDeleteRuntimes);
+   session_rpc::addHttpProxyHandler(kRuntimesInspectEndpoint, handleInspectRuntimes);
    LOG_DEBUG_MESSAGE("Runtime RPC handlers registered");
 
    return Success();

@@ -624,6 +624,38 @@ If an API key is needed to access authorized repositories on the Posit Package M
 Type: string  
 Default: `/etc/rstudio/ppm-api-key  `
   
+#### **inspection-user** 
+{{< tier Workbench >}}
+  
+Specifies the user account under which inspection jobs are run.  
+  
+Type: string  
+Default: `rstudio-server  `
+  
+#### **inspection-python-paths** 
+{{< tier Workbench >}}
+  
+Specifies the Python paths to be used for inspection jobs.  
+  
+Type: string  
+Default: `/opt/python  `
+  
+#### **inspection-r-paths** 
+{{< tier Workbench >}}
+  
+Specifies the R paths to be used for inspection jobs.  
+  
+Type: string  
+Default: `/opt/R  `
+  
+#### **inspection-timeout** 
+{{< tier Workbench >}}
+  
+Specifies the maximum number of seconds to allow an inspection job to run before timing out.  
+  
+Type: int  
+Default: `300  `
+  
 
 ### *www* Settings
 
