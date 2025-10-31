@@ -59,7 +59,7 @@ RSTUDIO_NEWS_FILE_PATH_TEMPLATE="version/news/NEWS-{short_release}-{flower_name}
 RSTUDIO_NEWS_FILES = [RSTUDIO_RELEASE_NOTES_PATH]
 
 DOCS_VARS_PATH = "_variables.yml"
-DOCS_PREVIOUS_VERSIONS_PATH = "previous-versions/rstudio.md"
+DOCS_PREVIOUS_VERSIONS_PATH = "supported-versions/rstudio.md"
 DOCS_FILES = [DOCS_VARS_PATH, DOCS_PREVIOUS_VERSIONS_PATH]
 
 ADMIN_GUIDE_UPGRADE_PROCEDURES_PATH = "docs/server/admin/upgrade/upgrade.qmd"
@@ -110,16 +110,16 @@ RELEASE_NOTES_TEMPLATE = """
 {news}"""
 
 
-# docs.rstudio.com/docs/previous-versions/rstudio/
+# docs.rstudio.com/docs/supported-versions/rstudio.md
 PREVIOUS_VERSIONS_TEMPLATE = """
 ### {short_release}
 
 :::{{.callout-note}}
 ## Documentation
 - [RStudio Desktop Pro Admin Guide](https://docs.posit.co/ide/desktop-pro/{short_release}/)
-- [Posit Workbench Admin Guide](https://docs.posit.co/ide/server-pro/{short_release}/admin/)
-- [Workbench User Guide](https://docs.posit.co/ide/server-pro/{short_release}/user/)
+- [Posit Workbench Documentation](https://docs.posit.co/ide/server-pro/{short_release}/)
 - [IDE - User Guide](https://docs.posit.co/ide/user/{short_release}/)
+- [Release Notes](https://docs.posit.co/ide/news/#rstudio-{short_release})
 :::
 
 :::{{.callout-note appearance="simple" collapse="true"}}
