@@ -281,6 +281,31 @@ CREATE TABLE user_service_tokens(
    PRIMARY KEY (key)
 );
 
+
+/* Stores arbitrary OAuth2 clients */
+CREATE TABLE oauth2_clients(
+   /* The token issuer, which is a URL */
+   issuer TEXT NOT NULL,
+
+   /* The token endpoint for the issuer, which is also a URL */
+   token_url TEXT NOT NULL,
+
+   /* The OAuth2 access token */
+   client_id TEXT NOT NULL,
+
+   /* The OAuth2 scope for this access token */
+   client_secret TEXT NOT NULL,
+
+   /* The auth method for sending the client secret to the token endpoint, either "client-secret-post" or "client-secret-basic".
+      Default is 'client-secret-basic' to maintain backward compatibility with existing Snowflake and Databricks integrations. */
+   token_endpoint_auth_method TEXT NOT NULL DEFAULT 'client-secret-basic',
+
+   /* Unique identifier for this OAuth2 client */
+   uuid VARCHAR(36) UNIQUE DEFAULT NULL,
+
+   UNIQUE (issuer)
+);
+
 /* Stores arbitrary OAuth2 tokens on behalf of users */
 CREATE TABLE oauth2_tokens(
    /* The user this token belongs to */
@@ -309,33 +334,8 @@ CREATE TABLE oauth2_tokens(
    FOREIGN KEY (client_uuid) REFERENCES oauth2_clients(uuid) ON DELETE CASCADE
 );
 
-/* Stores arbitrary OAuth2 clients */
-CREATE TABLE oauth2_clients(
-   /* The token issuer, which is a URL */
-   issuer TEXT NOT NULL,
-
-   /* The token endpoint for the issuer, which is also a URL */
-   token_url TEXT NOT NULL,
-
-   /* The OAuth2 access token */
-   client_id TEXT NOT NULL,
-
-   /* The OAuth2 scope for this access token */
-   client_secret TEXT NOT NULL,
-
-   /* The auth method for sending the client secret to the token endpoint, either "client-secret-post" or "client-secret-basic".
-      Default is 'client-secret-basic' to maintain backward compatibility with existing Snowflake and Databricks integrations. */
-   token_endpoint_auth_method TEXT NOT NULL DEFAULT 'client-secret-basic',
-
-   /* Unique identifier for this OAuth2 client */
-   uuid VARCHAR(36) UNIQUE DEFAULT NULL,
-
-   UNIQUE (issuer)
-);
-
 /* Index linking oauth2_tokens to oauth2_clients */
 CREATE INDEX oauth2_tokens_client_uuid_index ON oauth2_tokens(client_uuid);
-
 
 /* Stores user roles for external applications */
 CREATE TABLE external_app_roles (
