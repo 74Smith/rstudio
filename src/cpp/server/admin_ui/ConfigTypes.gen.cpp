@@ -164,11 +164,11 @@ Error Section::parseFromJson(json::Object& jsonObject)
                return fieldTypeMismatchError(fieldName, "Section", "string", value.write());
             {
                auto strValue = value.getString();
-               if (strValue == "client-secret-post") {
-                  tokenEndpointAuthMethod = rstudio::server::openid_auth::TokenEndpointAuthMethod::ClientSecretPost;
-               }
                if (strValue == "client-secret-basic") {
                   tokenEndpointAuthMethod = rstudio::server::openid_auth::TokenEndpointAuthMethod::ClientSecretBasic;
+               }
+               if (strValue == "client-secret-post") {
+                  tokenEndpointAuthMethod = rstudio::server::openid_auth::TokenEndpointAuthMethod::ClientSecretPost;
                }
             }
          }

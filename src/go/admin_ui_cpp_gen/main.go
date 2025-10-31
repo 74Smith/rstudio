@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"regexp"
+	"sort"
 	"strings"
 	"text/template"
 
@@ -50,16 +51,9 @@ type EnumValue struct {
 	Value string
 }
 
-type EnumData struct {
-	Name        string
-	Values      []EnumValue
-	Description string
-}
-
 type NamespaceData struct {
 	Name            string
 	Classes         []ClassData
-	Enums           []EnumData
 	ExternalHeaders []string // Headers to include for external enums
 }
 
@@ -78,7 +72,6 @@ type ClassData struct {
 	ClassName    string
 	Members      []SectionMember
 	FieldMembers []FieldMember
-	Key          string
 	Description  string
 }
 
@@ -207,12 +200,12 @@ func processSchema(schema *schema.SectionSchema, namespaceData *[]NamespaceData,
 	for _, field := range schema.Fields {
 		// Build full field path for registry lookup
 		fieldPath := schemaPath + "." + field.Name
-		fieldTypeName, isEnum, enumValues, isExternal := fieldTypeWithEnum(field, &class, ns, fieldPath)
+		fieldTypeName, isEnum, enumValues, isExternal := fieldTypeWithEnum(field, ns, fieldPath)
 		member := FieldMember{
 			Name:         fieldMemberName(field.Name),
 			FieldName:    field.Name,
 			Type:         fieldTypeName,
-			DefaultValue: fieldDefaultValue(field, class.ClassName, isExternal, fieldPath),
+			DefaultValue: fieldDefaultValue(field, isExternal, fieldPath),
 			Description:  field.Description,
 			IsEnum:       isEnum,
 			EnumValues:   enumValues,
@@ -238,7 +231,7 @@ func fieldMemberName(fieldName string) string {
 	return strings.Join(parts, "")
 }
 
-func fieldDefaultValue(field schema.FieldSchema, className string, isExternal bool, fieldPath string) string {
+func fieldDefaultValue(field schema.FieldSchema, isExternal bool, fieldPath string) string {
 	if field.DefaultValue == nil || field.DefaultValue.String() == "" {
 		return ""
 	}
@@ -305,7 +298,7 @@ func fieldType(field schema.FieldSchema) string {
 	}
 }
 
-func fieldTypeWithEnum(field schema.FieldSchema, class *ClassData, ns *NamespaceData, fieldPath string) (string, bool, []EnumValue, bool) {
+func fieldTypeWithEnum(field schema.FieldSchema, ns *NamespaceData, fieldPath string) (string, bool, []EnumValue, bool) {
 	// Check if the field has a ListConstraint (inList)
 	if field.Constraints != nil {
 		if listConstraint, ok := field.Constraints.(schema.ListConstraint); ok && field.ValueType == schema.StringType {
@@ -348,6 +341,11 @@ func fieldTypeWithEnum(field schema.FieldSchema, class *ClassData, ns *Namespace
 					})
 				}
 
+
+				// Sort enum values by schema value for deterministic output
+				sort.Slice(enumValues, func(i, j int) bool {
+					return enumValues[i].Value < enumValues[j].Value
+				})
 				// Return the fully qualified external type
 				return registeredEnum.Type, true, enumValues, true
 			}
@@ -358,34 +356,6 @@ func fieldTypeWithEnum(field schema.FieldSchema, class *ClassData, ns *Namespace
 	}
 
 	return fieldType(field), false, nil, false
-}
-
-func generateEnumName(className string, fieldName string) string {
-	// Convert field-name to FieldName, then combine with ClassName
-	// e.g., "token-endpoint-auth-method" -> "TokenEndpointAuthMethod"
-	parts := strings.Split(fieldName, "-")
-	for i := 0; i < len(parts); i++ {
-		if len(parts[i]) > 0 {
-			parts[i] = strings.ToUpper(parts[i][:1]) + parts[i][1:]
-		}
-	}
-	if className == multiValueClassName {
-		className = ""
-	}
-	return className + strings.Join(parts, "")
-}
-
-func generateEnumValueName(value string) string {
-	// Convert "client_secret_post" -> "ClientSecretPost"
-	// Handle both underscores and hyphens
-	value = strings.ReplaceAll(value, "-", "_")
-	parts := strings.Split(value, "_")
-	for i := 0; i < len(parts); i++ {
-		if len(parts[i]) > 0 {
-			parts[i] = strings.ToUpper(parts[i][:1]) + parts[i][1:]
-		}
-	}
-	return strings.Join(parts, "")
 }
 
 func appendToNamespace(namespace string, className string) string {
