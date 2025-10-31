@@ -129,6 +129,8 @@ static constexpr const char* kProjectIdEnvVar = "PROJECT_ID";
 static constexpr const char* kSessionEditorEnvVar = "SESSION_EDITOR";
 static constexpr const char* kUserEnvVar = "USER";
 static constexpr const char* kHomeEnvVar = "HOME";
+static constexpr const char* kPositronEnforcedSettingsEnvVar =
+    "POSITRON_ENFORCED_SETTINGS";
 
 // regex
 static constexpr const char* kEnvironmentVariableRegex =
@@ -257,6 +259,7 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
                                                      kSessionHooksStopEnvVar,
                                                      kSessionIdEnvVar,
                                                      kProjectNameEnvVar,
+                                                     kPositronEnforcedSettingsEnvVar,
                                                      kSessionEditorEnvVar,
                                                      kUserEnvVar,
                                                      kHomeEnvVar};
