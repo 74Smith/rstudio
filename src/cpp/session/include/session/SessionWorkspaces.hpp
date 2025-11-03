@@ -532,18 +532,19 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
    // build return objects (lookup id for each project)
    BOOST_FOREACH(RecentProject project, projectMru)
    {
-      // convert .Rproj to directory
       FilePath projPath = FilePath::resolveAliasedPath(project.path, userHomePath);
-      if (!projPath.isDirectory())
-         projPath = projPath.getParent();
-      project.path = FilePath::createAliasedPath(projPath, userHomePath);
+      
+      // the rest of everything expects a directory for a project, not the .RProj file itself
+      auto projDir = projPath.getParent();
 
-      // The project's directory might not be in a filesystem mounted on the
+      project.path = FilePath::createAliasedPath(projDir, userHomePath);
+
+      // The project file might not be in a filesystem mounted on the
       // server node, in which case we can't verify that it exists or determine
       // the canonical path. However, we don't want to totally ignore the fact
-      // that we can't find the directory, because it's common for project
-      // directories to be moved or deleted. So we set a flag indicating whether
-      // the server "found" the directory that the frontend can make use of.
+      // that we can't find the file, because it's common for project
+      // parent dirs to be moved or deleted. So we set a flag indicating whether
+      // the server "found" the project file that the frontend can make use of.
       const bool exists = projPath.exists();
       std::string canonicalAliasedPath = project.path;
       if (exists)
@@ -564,7 +565,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
 
          // Determine the canonical (but aliased) path of the project directory.
          canonicalAliasedPath = FilePath::createAliasedPath(
-            FilePath(projPath.getCanonicalPath()), userHomePath);
+            FilePath(projDir.getCanonicalPath()), userHomePath);
       }
 
       core::r_util::ProjectId projectId = projectToProjectId(
