@@ -117,4 +117,4 @@ ENV CONTAINER_USER=${USERNAME}
 COPY --chown=${USERNAME}:${USERNAME} init-dev.sh /home/${USERNAME}/init-dev.sh
 RUN /home/${USERNAME}/init-dev.sh
 
-ENTRYPOINT [ "python3", "/pwb/run.py" ]
+ENTRYPOINT [ "tini", "--", "python3", "/pwb/run.py" ]

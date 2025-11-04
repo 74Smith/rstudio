@@ -33,9 +33,10 @@ apt_deps = [
     "vim",
     "sqlite3",
     "postgresql-client",
+    "tini",
 ]
-yum_deps = ["vim", "sqlite", "postgresql"]
-zypper_deps = ["vim", "sqlite3", "postgresql"]
+yum_deps = ["vim", "sqlite", "postgresql", "tini"]
+zypper_deps = ["vim", "sqlite3", "postgresql", "tini"]
 npm_deps = ["@anthropic-ai/claude-code", "vsce"]
 
 if apt is not None:
@@ -48,6 +49,8 @@ elif yum is not None:
 elif zypper is not None:
     if any(os in os_arch for os in zypper_os):
         os.system(f"sudo zypper install -y {' '.join(zypper_deps)}")
+    if os.path.exists("/tini") and not os.path.exists("/bin/tini"):
+        os.system("sudo ln -s /tini /bin/tini")
 
 if npm is not None:
     os.system(f"{npm} install -g {' '.join(npm_deps)}")
