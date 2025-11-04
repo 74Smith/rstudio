@@ -16,7 +16,7 @@ CREATE TABLE revoked_cookie(
       used for sorting purposes
    */
    expiration text NOT NULL,
-   
+
    /* The actual cookie data */
    cookie_data text NOT NULL,
 
@@ -114,6 +114,9 @@ CREATE TABLE licensed_users(
 
    /* Identifier that can be obtained without auth in order to refer back to user data that requires auth to obtained */
    guid VARCHAR(36) DEFAULT NULL
+
+   /* Tracks the migration status of user-specific data */
+   migration_version TEXT DEFAULT NULL,
 );
 
 /* Automatically set the created, last_modified, and version columns when a user
@@ -212,7 +215,7 @@ CREATE TABLE active_session_metadata(
    suspend_timestamp TEXT,
 
    PRIMARY KEY (session_id),
-   
+
    /* User entries should not be deleted, but if they are, remove all of that user's sessions */
    FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
 );
@@ -325,7 +328,7 @@ CREATE TABLE oauth2_tokens(
 
    /* An optional refresh token, for offline access */
    refresh_token TEXT,
-   
+
    /* The UUID of the OAuth2 client this token belongs to */
    client_uuid VARCHAR(36),
 
@@ -359,7 +362,7 @@ CREATE TABLE external_app_roles (
 
   /* Enforce uniqueness for each user, app, role, and instance id combination */
   UNIQUE (user_id, app_name, role_name, instance_identifier),
-  
+
   /* We don't currently delete users from the database, but once we support deleting users, we'll want to delete their associated roles */
   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
 );
@@ -368,7 +371,7 @@ CREATE TABLE external_app_roles (
 CREATE TABLE vscode_state(
    /* Auto incrementing ID for each user for internal FK relationships. */
    id integer PRIMARY KEY,
-   
+
    /* The ID of the row in licensed_users which corresponds to the user that owns this session */
    user_id integer NOT NULL,
 
@@ -398,7 +401,7 @@ CREATE TABLE vscode_session_state(
 
    /* The username of session owner */
    username TEXT,
-   
+
    PRIMARY KEY(session_id)
 );
 
@@ -423,7 +426,7 @@ CREATE TABLE positron_session_state(
 CREATE TABLE positron_state(
    /* Auto incrementing ID for each user for internal FK relationships. */
    id integer PRIMARY KEY,
-   
+
    /* The ID of the row in licensed_users which corresponds to the user that owns this session */
    user_id integer NOT NULL,
 
@@ -587,5 +590,43 @@ BEGIN
    SET
       updated_time = strftime('%Y-%m-%dT%H:%M:%fZ')
    WHERE ROWID = new.ROWID; END;
+
+-- Stores metadata about projects
+-- Unused in Apple Blossom, will be used in Globemaster Allium
+CREATE TABLE project_metadata (
+    project_id TEXT NOT NULL,
+    owner_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    canonical_path TEXT NOT NULL,
+    display_path TEXT, -- only used for the project owner
+    project_paths TEXT, -- JSON-formatted array
+    display_name TEXT,
+    editors TEXT, -- JSON-formatted
+    last_r_version TEXT,
+    last_python_version TEXT,
+    launch_parameters TEXT, -- JSON-formatted
+    created TEXT DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (project_id),
+    FOREIGN KEY (owner_id) REFERENCES licensed_users(id) ON DELETE CASCADE
+);
+
+-- Connects users to shared/recent projects and tracks visibility state
+-- Only used to track closed status in Apple Blossom, will be wiped and rebuilt in Globemaster Allium
+CREATE TABLE user_projects (
+    user_id INTEGER NOT NULL,
+    original_project_id TEXT NOT NULL,
+    project_id TEXT NOT NULL, -- for the project owner, this will always match original_project_id
+    share_time TEXT, -- null for project owner
+    last_session_id TEXT,
+    last_used TEXT, -- timestamp
+    last_editor TEXT,
+    is_closed BOOLEAN DEFAULT '0',
+
+    PRIMARY KEY (user_id, original_project_id),
+    UNIQUE (user_id, project_id),
+    FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE,
+    FOREIGN KEY (original_project_id) REFERENCES project_metadata(project_id) ON DELETE CASCADE
+);
 
 INSERT INTO schema_version (current_version, release_name) VALUES ('20251016210737930677325', 'Apple Blossom');
