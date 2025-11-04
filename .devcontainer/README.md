@@ -60,7 +60,7 @@ This will generate a `dev-*` folder for each of the platforms we build for. Each
 
 #### Pull Images from AWS ECR
 
-Before building the dev containers, you will need to pull the images from our AWS ECR registry. First login to the registry with the AWS cli. The preferred method to this is to [use SSO](https://positpbc.atlassian.net/wiki/spaces/ENG/pages/36343631/AWS+Single+Sign+On). 
+Before building the dev containers, you will need to pull the images from our AWS ECR registry. First login to the registry with the AWS cli. The preferred method to this is to [use SSO](https://positpbc.atlassian.net/wiki/spaces/ENG/pages/36343631/AWS+Single+Sign+On).
 
 Assuming you have set up a profile similar to this (may change depending on your given role):
 ```
@@ -159,6 +159,16 @@ The following table describes the available options for the `config.toml` file:
 | [`named-volumes`](#named-volumes)       | `path`                      | string   | -                | Path to mount the volume in container       |
 | [`named-volumes`](#named-volumes)       | `include_os_arch_in_name`   | bool     | `false`          | Whether to include OS-ARCH in volume name   |
 
+### Using dev containers outside of VS Code
+
+Run the script `.devcontainer/utils/install-devc.sh` to install some helper tools.
+
+By default, these tools are installed to `~/.local/bin` or `~/bin`. To install to a different location, pass a path to `install-devc.sh`.
+
+Two commands are installed: `devc` and `devcsh`. `devc` automatically handles logging into AWS and Docker and provides options to start, stop, and rebuild dev containers. `devcsh` runs a command (by default, a shell) in a running dev container.
+
+For more information, consult `devc --help`.
+
 
 ## Auth Service Integration
 
@@ -246,7 +256,7 @@ A test script which is helpful for viewing relevant variables in the IDE + workb
 # a flag that should be set if the test module is run
 print(Sys.getenv("TESTMODULE_ENABLED"))
 
-# the init script being run if modules-bin-path is set it should display your init file. If it's blank it's running ~/.bashrc the default. 
+# the init script being run if modules-bin-path is set it should display your init file. If it's blank it's running ~/.bashrc the default.
 print(Sys.getenv("RSTUDIO_R_MODULE_SCRIPT"))
 
 # the module that's loaded - note that the R version with the module must be selected when dispatching the job for this to show up.
@@ -256,13 +266,13 @@ print(Sys.getenv("RSTUDIO_R_MODULE"))
 If you need to debug module loading the following commands can be helpful,
 
 ``` bash
-# these commands load an initialize script provided by lmod as --rcfile this script is sourced prior to running any module 
+# these commands load an initialize script provided by lmod as --rcfile this script is sourced prior to running any module
 # commands in workbench
 
 # show availible modules
 /bin/bash --rcfile /usr/share/lmod/lmod/init/bash -l -c "module avail"
 
-# check the environment variable associated 
+# check the environment variable associated
 /bin/bash --rcfile /usr/share/lmod/lmod/init/bash -l -c "module load testmodule; env | grep TESTMODULE_ENABLED"
 
 # configure lmod to run for your current user
@@ -476,7 +486,7 @@ path = "../bar"
 
 This will result in a multi-root workspace with three folders: `Workbench` (`rstudio-pro`), which is always added by default, `Foo`, and `Bar`. The `name` field is used to set the name of the folder in the workspace. The `path` field is used to set the local machine path to the folder relative to the `rstudio-pro` folder.
 
-> [!IMPORTANT]  
+> [!IMPORTANT]
 > By default, the dev container will not open the workspace as multi-root. Once the dev container is running, you will need to open the command palette (`Ctrl+Shift+P`) and select `File: Open Workspace from File` and select `/workspace/.code-workspace` to open the workspace as multi-root. It may be possible to use the [Auto-Open Workspace](https://marketplace.visualstudio.com/items?itemName=zoma.vscode-auto-open-workspace) extension to automatically open the workspace.
 
 ### Named Volumes
