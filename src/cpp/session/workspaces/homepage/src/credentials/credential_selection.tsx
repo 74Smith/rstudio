@@ -198,6 +198,10 @@ function SelectButton({
   }, [provider, usingProvider])
 
   const onInput = (value: string) => {
+    // only set the value to something else if it exists
+    if (!provider.exists(value)) {
+      return
+    }
     provider.setActiveCredential(value)
   }
 
