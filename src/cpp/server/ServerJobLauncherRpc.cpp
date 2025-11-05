@@ -289,7 +289,7 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
                             ERROR_LOCATION);
       }
 
-      if (blockedlist.find(value) != blockedlist.end())
+      if (blockedlist.find(name) != blockedlist.end())
       {
          return core::Error(boost::system::errc::invalid_argument,
                             "Environment variable names must not match a "
