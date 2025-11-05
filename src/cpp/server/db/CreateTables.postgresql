@@ -718,4 +718,4 @@ CREATE TABLE user_projects (
     FOREIGN KEY (original_project_id) REFERENCES project_metadata(project_id) ON DELETE CASCADE
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20251016210737930677325', 'Apple Blossom');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20251031175531180842924', 'Apple Blossom');
