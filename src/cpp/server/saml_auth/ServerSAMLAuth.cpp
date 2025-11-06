@@ -12,6 +12,7 @@
 #include <core/http/URL.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/AsyncConnection.hpp>
+#include <core/http/ChunkProxy.hpp>
 
 #include <shared_core/Error.hpp>
 
@@ -158,6 +159,9 @@ void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection, co
                                                          ptrConnection->request(),
                                                          kAuthSamlSpBaseUri,
                                                          "/"));
+
+   const auto chunkProxy = boost::make_shared<http::ChunkProxy>(ptrConnection);
+   chunkProxy->proxy(pClient);
 
    // execute
    pClient->execute(
