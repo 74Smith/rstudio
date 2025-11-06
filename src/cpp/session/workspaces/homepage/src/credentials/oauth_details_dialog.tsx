@@ -26,7 +26,7 @@ export function OAuthDetailsDialog({
   className,
   ...props
 }: ZodOAuthIntegration & { scopes?: string[]; defaultOpen?: boolean; className?: string }) {
-  const [open, onOpenChange] = useState(defaultOpen)
+  const [open, onOpenChange] = useState(defaultOpen ?? false)
 
   const labelClass = "text-foreground/80"
   const rowClass = "grid col-span-full grid-cols-subgrid gap-x-6"

@@ -47,7 +47,10 @@ export function OAuthControl<T>({ title, provider, credentialId, details }: OAut
       setError(error)
     }
 
-    setError(details?.error?.message)
+    if (details?.error?.message) {
+      setError(details.error.message)
+    }
+
     setPending(provider.pending(credentialId))
     updateAuthenticated()
 

@@ -749,6 +749,12 @@ export const handlers: HttpHandler[] = [
         },
         {
           type: "custom",
+          /*
+          error: {
+            code: 1,
+            message: "test type-level error"
+          },
+          */
           integrations: [
             {
               type: "custom",
@@ -761,6 +767,12 @@ export const handlers: HttpHandler[] = [
               token_url: "https://github.com/login/oauth/access_token",
               authenticated: false,
               scopes: ["user"]
+              /*
+              error: {
+                code: 1,
+                message: "test integration-level error"
+              }
+              */
             }
           ]
         }
