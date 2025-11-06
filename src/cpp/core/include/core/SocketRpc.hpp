@@ -23,6 +23,7 @@
 
 #define kServerRpcSecretEnvVar        "RS_SESSION_SERVER_RPC_SECRET"
 #define kRstudioRpcCookieEnvVar       "RS_SESSION_RPC_COOKIE"
+#define kRstudioRefreshTokenEnvVar    "RS_SESSION_REFRESH_TOKEN"
 #define kServerRpcSocketPathEnvVar    "RS_SERVER_RPC_SOCKET_PATH"
 
 namespace rstudio {

@@ -62,6 +62,7 @@
 #include <server/ServerPasswordManager.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/api/AuthTokenStore.hpp>
 #include <server/code_server/CodeServer.hpp>
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/job_launcher/LauncherConfigValidator.hpp>
@@ -70,6 +71,7 @@
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
 #include <server/session/ServerSessionRpc.hpp>
+#include <server/session/SessionRefreshTokenManager.hpp>
 #include <server/vscode/VSCode.hpp>
 
 #include <session/SessionConstants.hpp>
@@ -1895,7 +1897,7 @@ Error setProfile(const std::string& sessionUrl,
       // set home so that the 'Go Home' button navigates back to RStudio's
       // homepage
       std::string homeUrl =
-          baseUrl + session::workspaces::workspacesHomeUrlPath();
+          baseUrl + rstudio::session::workspaces::workspacesHomeUrlPath();
       pProfile->config.environment.push_back({kHomeUrlEnvVar, homeUrl});
 
       if (!vscode::codeServerVersion().isPWBCodeServer())
@@ -2083,7 +2085,7 @@ Error setProfile(const std::string& sessionUrl,
       // set home so that the 'Go Home' button navigates back to RStudio's
       // homepage
       std::string homeUrl =
-          baseUrl + session::workspaces::workspacesHomeUrlPath();
+          baseUrl + rstudio::session::workspaces::workspacesHomeUrlPath();
       pProfile->config.environment.push_back({kHomeUrlEnvVar, homeUrl});
 
       // disable telemetry
@@ -2682,13 +2684,8 @@ void constructJob(const std::string& sessionUrl,
 
    // Some auth-related features write credential files into a "runtime"
    // directory.
-   if (!launchParams.awsRoleArn().empty() ||
-       !launchParams.databricksInstance().empty() ||
-       !launchParams.snowflakeAccount().empty())
-   {
-      pJob->args.push_back("--runtime-dir");
-      pJob->args.push_back("/tmp/" + user.getUsername() + "/posit-workbench");
-   }
+   pJob->args.push_back("--runtime-dir");
+   pJob->args.push_back("/tmp/" + user.getUsername() + "/posit-workbench");
 
    // forward the encryption version environment variables
    core::system::crypto::encryption::forwardEncryptionEnvVars(
@@ -2794,6 +2791,19 @@ Error launchSession(
             }
          }
 
+         // Insert the refresh token into the profile
+         // We store it in the database and associate it with this session
+         // Just before we submit it to the job launcher below
+         auto token = session::sessionRefreshTokenManager().allocateToken(profile.context.username, profile.context.scope.id());
+         if (!token)
+         {
+            error = token.error();
+            error.addProperty("description", "Failed to create session token for User: " + profile.context.username + " Session: " + profile.context.scope.id());
+            errorHandler(error);
+            return;
+         }
+         profile.config.environment.push_back(std::make_pair(kRstudioRefreshTokenEnvVar, token.value().key));
+
          // write the profile to a string, which will be written to the
          // launcher process via stdin
          std::string profileStr = r_util::sessionLaunchProfileToJson(profile).write();
@@ -2865,6 +2875,19 @@ Error launchSession(
                // This could occur when session-use-file-storage=0 and a row already exists from rworkspaces or another node getting there first
                LOG_DEBUG_MESSAGE("No rows were inserted from rserver when recording session launch for User: " + userName + " Session: " + sessionId);
             }
+
+            // Record session's token to database, with default expiry
+            auto tokenHash = session::sessionRefreshTokenManager().recordTokenForSession(token.value(), sessionId);
+            if (!tokenHash)
+            {
+               error = tokenHash.error();
+               error.addProperty("description", "Failed to create session token for User: " + userName + " Session: " + sessionId);
+               errorHandler(error);
+               return;
+            }
+
+            auto hashId = token.value().identity + "****************************";
+            LOG_DEBUG_MESSAGE("Allocated " + hashId + " for User: " + userName + " Session: " + sessionId);
          }
 
          const http::ResponseHandler handlerWrapper = [=](const http::Response& resp)

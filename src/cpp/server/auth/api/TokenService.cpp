@@ -238,7 +238,10 @@ std::vector<Token> getFilteredTokens(IAuthTokenStore& tokenStore)
    for (const auto& tokenPair : tokenStore.getTokens())
    {
       const auto& name = tokenPair.second.name;
-      if (name != user_service::nss::kNssAdminTokenName && name != user_service::nss::kNssUserTokenName)
+      const auto& type = tokenPair.second.apiTokenType;
+      if (name != user_service::nss::kNssAdminTokenName && 
+          name != user_service::nss::kNssUserTokenName && 
+          type != ApiTokenType::SESSION_REFRESH)
          tokens.push_back(tokenPair.second);
    }
    return tokens;

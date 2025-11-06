@@ -383,7 +383,7 @@ public:
     *
     * @return Success if the file could be created or it exists already; Error otherwise.
     */
-   Error ensureFile() const;
+   Error ensureFile(bool ensureParentDirectory = false) const;
 
    /**
     * @brief Checks whether this file path exists in the file system.

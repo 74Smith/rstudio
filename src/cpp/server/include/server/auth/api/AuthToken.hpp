@@ -63,7 +63,8 @@ enum class ApiTokenType
    USER_SERVICE = 0,    // Access user service API from SSO providers + internal nss service tokens identified by name
    SUPER_ADMIN_API = 1, // Ability to impersonate users
    ADMIN_API = 2,       // Perform admin functions, read-only (chronicle)
-   USER_API = 3         // Perform api calls with normal user privs
+   USER_API = 3,        // Perform api calls with normal user privs
+   SESSION_REFRESH = 4  // Session refresh token exchanged with Workbench for a new RPC cookie
 };
 
 inline std::string getNameFromTokenType(ApiTokenType type)
@@ -78,6 +79,8 @@ inline std::string getNameFromTokenType(ApiTokenType type)
           return "admin";
       case ApiTokenType::SUPER_ADMIN_API:
           return "super-admin";
+      case ApiTokenType::SESSION_REFRESH:
+          return "session-refresh";
    }
    return std::string();
 }
@@ -93,6 +96,8 @@ inline bool getTokenTypeFromName(const std::string& type, ApiTokenType* pResult)
       *pResult = ApiTokenType::ADMIN_API;
    else if (type == "super-admin")
       *pResult = ApiTokenType::SUPER_ADMIN_API;
+   else if (type == "session-refresh")
+      *pResult = ApiTokenType::SESSION_REFRESH;
    else
       return false;
    return true;

@@ -96,6 +96,7 @@ class AuthTokenStore : public IAuthTokenStore
    virtual const TokenMap& getTokens() override;
 
    virtual bool validateStoredToken(const std::string& plainTextToken, bool checkForUnhashed, Token* pToken) override;
+   static std::string getTokenIdentity(const std::string& token);
 
  private:
    enum class FindTokenBy
@@ -104,7 +105,6 @@ class AuthTokenStore : public IAuthTokenStore
       PlainTextToken
    };
 
-   static std::string getTokenIdentity(const std::string& token);
    boost::optional<Token&> findTokenByHashedKey(const std::string& hashedTokenText);
    boost::optional<Token&> findTokenByUnhashedKey(const std::string& unhashedTokenText);
    boost::optional<Token&> findTokenByName(const std::string& name);

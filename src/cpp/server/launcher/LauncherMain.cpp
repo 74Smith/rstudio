@@ -126,6 +126,44 @@ bool initServerRpcAuthCookie(r_util::SessionLaunchProfile& profile)
       return false;
    }
    core::system::setenv(kRstudioRpcCookieEnvVar, it->second);
+
+   it = std::find_if(profile.config.environment.begin(),
+                     profile.config.environment.end(),
+                     [](const core::system::Option& value)
+                     {
+                        return value.first == kRstudioRefreshTokenEnvVar;
+                     });
+   if (it == profile.config.environment.end())
+   {
+      LOG_ERROR_MESSAGE("Could not find the refresh token for user " + profile.context.username +
+                        " session " + profile.context.scope.id());
+
+      return false;
+   }
+   else
+   {
+      // Set the token in the runtime dir
+      // If these fail, we don't return false so that the session will still start,
+      // but it can create errors about missing refresh tokens in a more visible way
+      const FilePath runtimeDir = options().runtimeDir();
+      system::setenv(&profile.config.environment, "PWB_SESSION_RUNTIME_DIR",
+                     runtimeDir.getAbsolutePath());
+
+      const FilePath refreshTokenFile = runtimeDir.completePath(profile.context.scope.sessionId()).completePath("refresh");
+
+      Error error = refreshTokenFile.ensureFile(true);
+      if (error)
+         LOG_ERROR(error);
+
+      error = refreshTokenFile.changeFileMode(FileMode::USER_READ_WRITE);
+      if (error)
+         LOG_ERROR(error);
+
+      error = core::writeStringToFile(refreshTokenFile, it->second);
+      if (error)
+         LOG_ERROR(error);
+   }
+
    return true;
 }
 

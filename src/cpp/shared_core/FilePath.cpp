@@ -863,11 +863,19 @@ Error FilePath::ensureDirectory() const
       return Success();
 }
 
-Error FilePath::ensureFile() const
+Error FilePath::ensureFile(bool ensureParentDirectory) const
 {
    // nothing to do if the file already exists
    if (exists())
       return Success();
+   
+   // Ensure parent directory exists, if requested
+   if (ensureParentDirectory)
+   {
+      Error error = getParent().ensureDirectory();
+      if (error)
+         return error;
+   }
 
    // create output stream to ensure file creation
    std::shared_ptr<std::ostream> pStream;

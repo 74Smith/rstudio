@@ -2128,17 +2128,20 @@ void submitJob(const std::string& username,
       onError(error);
       return;
    }
-
+   
    // Add an auth cookie with a generously-long lifetime to the job so that it
    // can make RPC calls.
    addRpcEnvVars(username,
-                 boost::posix_time::time_duration(24 * 7, 0, 0, 0),
-                 pJob->environment);
+      boost::posix_time::time_duration(24 * 7, 0, 0, 0),
+      pJob->environment);
+      
+
+   // We need a UUID to tie the refresh token to the job, whether it's audited or not
+   std::string uuid = core::system::generateUuid();
 
    // to send back audit details the audited job needs to know it's job id - so
    // this is generated here, saved to the database below, and consulted late
    // wher.
-   std::string uuid = core::system::generateUuid();
    if (isAudited)
    {
       pJob->environment.push_back(std::make_pair("PWB_AUDITED_JOB_ID", uuid));
@@ -2148,6 +2151,7 @@ void submitJob(const std::string& username,
    else
    {
       pJob->tags.push_back(std::string(kAuditedJobTag) + ":false");
+      pJob->tags.push_back(std::string("pwb-job-uuid") + ":" + uuid);
    }
 
    rstudio::job_launcher::client::GetJobCompletionHandler onComplete =

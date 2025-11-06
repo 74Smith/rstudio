@@ -55,6 +55,7 @@ set(SERVER_SOURCE_FILES
    session/ServerSessionProxyOverlay.cpp
    session/ServerSessionRpc.cpp
    session/ServerSessionRpcOverlay.cpp
+   session/SessionRefreshTokenManager.cpp
    session/ServerSessionManager.cpp
    session/ServerSessionMetadataRpc.cpp
    session/ServerSessionMetadataRpcOverlay.cpp
@@ -547,6 +548,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      admin_ui/ConfigTypesTests.cpp
      admin_ui/ConfigValuesTests.cpp
      auth/ServerLoginStateStoreTests.cpp
+     session/SessionRefreshTokenManagerTests.cpp
      databricks/DatabricksConfigTests.cpp
      external_apps/AppRolesTests.cpp
      external_apps/AppRolesRpcTests.cpp

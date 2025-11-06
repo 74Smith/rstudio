@@ -718,4 +718,53 @@ CREATE TABLE user_projects (
     FOREIGN KEY (original_project_id) REFERENCES project_metadata(project_id) ON DELETE CASCADE
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20251031175531180842924', 'Apple Blossom');
+-- Table to map sessions/jobs to refresh tokens in user_service_tokens
+-- Plus additional metadata to track status and lifetime
+CREATE TABLE session_refresh_tokens(
+   /* The hashed refresh token key (FK to user_service_tokens.key) */
+   refresh_token_key TEXT NOT NULL,
+
+   /* The session this refresh token belongs to (nullable if token is for a job) */
+   session_id TEXT,
+
+   /* The UUID of the job this refresh token belongs to (nullable if token is for a session) */
+   job_uuid TEXT,
+
+   /* Status of this refresh token: 'active', 'revoked', etc. */
+   token_status TEXT NOT NULL DEFAULT 'active',
+
+   /* When this refresh token was revoked/deactivated, if applicable */
+   revoked_at TEXT,
+
+   /* Reason for revocation (session_end, manual, reuse_detected, etc.) */
+   revocation_reason TEXT,
+
+   PRIMARY KEY (refresh_token_key),
+
+   CONSTRAINT fk_session
+      FOREIGN KEY (session_id)
+         REFERENCES active_session_metadata(session_id)
+         ON DELETE CASCADE,
+
+   CONSTRAINT fk_token
+      FOREIGN KEY (refresh_token_key)
+         REFERENCES user_service_tokens(key)
+         ON DELETE CASCADE,
+
+   /* Ensure exactly one of session_id or job_uuid is set */
+   CONSTRAINT check_entity_type
+      CHECK ((session_id IS NOT NULL AND job_uuid IS NULL) OR 
+             (session_id IS NULL AND job_uuid IS NOT NULL))
+);
+
+-- Index for finding active token by session (fast lookup during token minting)
+CREATE INDEX session_refresh_tokens_session_status_index
+   ON session_refresh_tokens(session_id, token_status)
+   WHERE session_id IS NOT NULL;
+
+-- Index for finding active token by job (fast lookup during token minting)
+CREATE INDEX session_refresh_tokens_job_status_index
+   ON session_refresh_tokens(job_uuid, token_status)
+   WHERE job_uuid IS NOT NULL;
+
+INSERT INTO schema_version (current_version, release_name) VALUES ('20251106144841104519383', 'Apple Blossom');
