@@ -710,7 +710,7 @@ public class SessionInfo extends JavaScriptObject
    }-*/;
 
    public final native boolean getDatabricksEnabled() /*-{
-      return this.databricks_enabled;
+      return this.databricks_enabled || false;
    }-*/;
 
    public final native String getDatabricksInstance() /*-{

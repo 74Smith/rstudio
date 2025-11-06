@@ -285,6 +285,18 @@ public class PaneConfig extends UserPrefsAccessor.Panes
          ts1.set(ts1.length(), PaneManager.DATABRICKS_PANE);
       }
 
+      // if Databricks is disabled, remove it from all tabsets
+      // This is primarily to handle the case where the user has default pane/tab layout
+      // and the default coming from the prefs schema **always** includes Databricks and breaks
+      // the following validation check if we don't remove it here.
+      if (!RStudioGinjector.INSTANCE.getSession().getSessionInfo().getDatabricksEnabled())
+      {
+         removeTab(ts1, PaneManager.DATABRICKS_PANE);
+         removeTab(ts2, PaneManager.DATABRICKS_PANE);
+         removeTab(hidden, PaneManager.DATABRICKS_PANE);
+         removeTab(sidebar, PaneManager.DATABRICKS_PANE);
+      }
+
       // Check for any unknown tabs
       Set<String> allTabs = makeSet(getAllTabs());
       ArrayList<String> unknownTabs = new ArrayList<>();
@@ -321,6 +333,24 @@ public class PaneConfig extends UserPrefsAccessor.Panes
             return true;
       }
       return false;
+   }
+
+   private final native void spliceTab(JsArrayString tabs, int index) /*-{
+      tabs.splice(index, 1);
+   }-*/;
+
+   private final boolean removeTab(JsArrayString tabs, String tabToRemove)
+   {
+      boolean found = false;
+      for (int idx = tabs.length() - 1; idx >= 0; idx--)
+      {
+         if (tabs.get(idx).equals(tabToRemove))
+         {
+            spliceTab(tabs, idx);
+            found = true;
+         }
+      }
+      return found;
    }
 
    private static boolean isSubset(Set<String> set, Iterable<String> possibleSubset)
