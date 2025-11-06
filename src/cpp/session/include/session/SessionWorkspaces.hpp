@@ -532,10 +532,10 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
    // build return objects (lookup id for each project)
    BOOST_FOREACH(RecentProject project, projectMru)
    {
-      FilePath projPath = FilePath::resolveAliasedPath(project.path, userHomePath);
+      FilePath rProjFile = FilePath::resolveAliasedPath(project.path, userHomePath);
       
       // the rest of everything expects a directory for a project, not the .RProj file itself
-      auto projDir = projPath.getParent();
+      auto projDir = rProjFile.getParent();
 
       project.path = FilePath::createAliasedPath(projDir, userHomePath);
 
@@ -545,7 +545,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       // that we can't find the file, because it's common for project
       // parent dirs to be moved or deleted. So we set a flag indicating whether
       // the server "found" the project file that the frontend can make use of.
-      const bool exists = projPath.exists();
+      const bool exists = rProjFile.exists();
       std::string canonicalAliasedPath = project.path;
       if (exists)
       {
@@ -553,7 +553,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
          // file, because this usually means their access to a shared project
          // has been revoked.
          bool writeable = false;
-         Error error = projPath.isWriteable(writeable);
+         Error error = rProjFile.isWriteable(writeable);
          if (error)
          {
             LOG_ERROR(error);
@@ -573,7 +573,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
                                                  sharedStoragePath,
                                                  project.path);
       json::Object projectJson;
-      projectJson["name"] = projPath.getFilename();
+      projectJson["name"] = projDir.getFilename();
       projectJson["path"] = project.path;
       projectJson["display_name"] = project.displayName;
       projectJson["id"] = projectId.asString();
@@ -585,13 +585,13 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       json::Array editors = json::Array();
       editors.push_back("RStudio");
       projectJson["editors"] = editors;
-      FilePath rVersionPath = projPath.completeChildPath(".Rproj.user/shared/RVersion");
+      FilePath rVersionPath = projDir.completeChildPath(".Rproj.user/shared/RVersion");
       std::string rVersion;
       Error error = core::readStringFromFile(rVersionPath, &rVersion);
       if (!error && !rVersion.empty())
          projectJson["last_r_version"] = rVersion;
 
-      FilePath launchParametersPath = projPath.completeChildPath(".Rproj.user/shared/launch-parameters");
+      FilePath launchParametersPath = projDir.completeChildPath(".Rproj.user/shared/launch-parameters");
       std::string launchParametersJson;
       error = core::readStringFromFile(launchParametersPath, &launchParametersJson);
       if (!error && !launchParametersJson.empty())
@@ -604,7 +604,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
 
       if (!contextIdentifier.empty())
       {
-         FilePath persistentStatePath = projPath.completeChildPath(".Rproj.user/" +
+         FilePath persistentStatePath = projDir.completeChildPath(".Rproj.user/" +
                                  contextIdentifier + "/persistent-state");
          if (persistentStatePath.exists())
          {
@@ -612,7 +612,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
                                          persistentStatePath.getLastWriteTime());
          }
       }
-      projectJson["created"] = date_time::millisecondsSinceEpoch(projPath.getFileChangeTime());
+      projectJson["created"] = date_time::millisecondsSinceEpoch(rProjFile.getFileChangeTime());
 
       // check to see if this canonical path was already found
       // if it was, we only want to keep one of them, and its
