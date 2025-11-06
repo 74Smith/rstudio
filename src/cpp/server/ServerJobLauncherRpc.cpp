@@ -293,7 +293,7 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
       {
          return core::Error(boost::system::errc::invalid_argument,
                             "Environment variable names must not match a "
-                            "reservered environment variable name.",
+                            "reserved environment variable name.",
                             ERROR_LOCATION);
       }
 
