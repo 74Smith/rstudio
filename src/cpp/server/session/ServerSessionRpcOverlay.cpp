@@ -58,10 +58,19 @@ void validationLoginHandler(
       boost::shared_ptr<core::http::AsyncConnection> pConnection,
       auth::SecureAsyncUriHandlerFunction handler)
 {
+   const core::http::Request& request = pConnection->request();
+   if (request.containsHeader(kServerRpcSecretHeader))
+   {
+      // valid RPC requests should never contain both the RPC secret and the auth cookie
+      // so if we get here it is either a bug or possible malicious activity, so log as error
+      LOG_ERROR_MESSAGE("Request for " + request.uri() + " contains both RPC secret and auth cookie");
+      s_invalidRequestHandler(pConnection);
+      return;
+   }
+
    // validate CSRF token by comparing the header token with the cookie. since these RPCs are not
    // serviced by the session itself (which provides CSRF validation via the session's client ID),
    // we take this additional precaution
-   const core::http::Request& request = pConnection->request();
    std::string headerToken = core::http::getCSRFTokenHeader(request);
    std::string cookieToken = core::http::getCSRFTokenCookie(request);
    if (headerToken.empty())

@@ -540,29 +540,36 @@ bool validateLauncherRpcAuth(
     const std::string& username,
     const std::string& requestUsername)
 {
+   bool hasRpcSecret =
+       pConnection->request().containsHeader(kServerRpcSecretHeader);
    // ensure that the request username is the same as the actual username
    // otherwise, ensure that the real user is trusted to be able to send RPC
    // messages to the target session (via presence of rpc secret key)
-   if (username != requestUsername)
+   if (username != requestUsername && !hasRpcSecret)
    {
-      if (!pConnection->request().containsHeader(kServerRpcSecretHeader))
-      {
-         LOG_WARNING_MESSAGE("Job Launcher RPC " +
-                             pConnection->request().uri() +
+      LOG_WARNING_MESSAGE("Job Launcher RPC " +
+                          pConnection->request().uri() +
                              " received on behalf of a different user, "
                              "but lacked permission. Actual user: " +
                              username + ", request user: " + requestUsername);
 
-         pConnection->response().setError(http::status::Unauthorized,
-                                          "User mismatch");
-         pConnection->writeResponse();
-         return false;
-      }
+      pConnection->response().setError(http::status::Unauthorized,
+                                       "User mismatch");
+      pConnection->writeResponse();
+      return false;
    }
 
    LOG_DEBUG_MESSAGE("Start job launcher rpc request: " +
                      pConnection->request().debugInfo());
 
+   // If RPC secret is present, this is an internal RPC that was already validated
+   // Skip auth cookie refresh for internal RPCs
+   if (hasRpcSecret)
+   {
+      LOG_DEBUG_MESSAGE("Job Launcher RPC authenticated via secret - skipping auth cookie refresh for user: " + username);
+      return true;
+   }
+ 
    if (!auth::handler::refreshAuthCookies(
            username, pConnection->request(), &pConnection->response()))
    {
