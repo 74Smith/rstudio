@@ -263,6 +263,54 @@ core::Result<bool> SessionRefreshTokenManager::isTokenRevoked(const std::string&
    return (isActive == kTokenStatusRevoked);
 }
 
+core::Result<bool> SessionRefreshTokenManager::deleteTokenForSessionId(const std::string& sessionId, const std::string& username)
+{
+   const auto connection = getConnection_();
+   if (!connection)
+      return Unexpected(systemError(boost::system::errc::resource_unavailable_try_again,
+                        "Failed to get database connection",
+                        ERROR_LOCATION));
+
+   // First, get the token name for the session so we can revoke it from the token store
+   std::string tokenName;
+   Query selectQuery = connection->query(
+       "SELECT ust.name "
+       "FROM session_refresh_tokens srt "
+       "JOIN user_service_tokens ust ON srt.refresh_token_key = ust.key "
+       "WHERE srt.session_id = :session_id AND srt.token_status = 'active'")
+       .withInput(sessionId, "session_id")
+       .withOutput(tokenName);
+
+   Error error = connection->execute(selectQuery);
+   if (error)
+      return Unexpected(error);
+
+   // If no token found, consider it already deleted (success)
+   if (tokenName.empty())
+      return true;
+
+   // Delete from session_refresh_tokens table
+   Query deleteQuery = connection->query(
+       "DELETE FROM session_refresh_tokens "
+       "WHERE session_id = :session_id AND token_status = 'active'")
+       .withInput(sessionId, "session_id");
+
+   error = connection->execute(deleteQuery);
+   if (error)
+      return Unexpected(error);
+
+   // Also remove the token from the AuthTokenStore (user_service_tokens table)
+   bool revokeResult = getTokenStore_().revokeToken(tokenName);
+   if (!revokeResult)
+   {
+      LOG_WARNING_MESSAGE("Failed to revoke token from AuthTokenStore for session: " + sessionId);
+      // Don't return an error since we successfully deleted from session_refresh_tokens
+      // The token might have already been revoked or might not exist in the token store
+   }
+
+   return true;
+}
+
 SessionRefreshTokenManager& sessionRefreshTokenManager()
 {
    static const auto getConnection = []()

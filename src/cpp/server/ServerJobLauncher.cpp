@@ -2794,7 +2794,7 @@ Error launchSession(
          // Insert the refresh token into the profile
          // We store it in the database and associate it with this session
          // Just before we submit it to the job launcher below
-         auto token = session::sessionRefreshTokenManager().allocateToken(profile.context.username, profile.context.scope.id());
+         auto token = session::sessionRefreshTokenManager().allocateToken(profile.context.username, profile.context.scope.sessionId());
          if (!token)
          {
             error = token.error();

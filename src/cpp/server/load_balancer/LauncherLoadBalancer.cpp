@@ -34,6 +34,7 @@
 #include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
+#include <server/session/SessionRefreshTokenManager.hpp>
 
 #include <../audited_jobs/AuditDetailsStore.hpp>
 #include <../audited_jobs/ServerAuditedJobs.hpp>
@@ -82,6 +83,17 @@ void syncLoadBalancerState()
                                                 30,
                                                 syncState);
    pBackoff->next();
+}
+
+// Delete the token from all tables in the database. This is a quick fix to tie us over until
+//  "proper" token revocation gets implemented
+void removeSessionToken(const std::string& sessionId, const std::string& username)
+{
+   auto result = server::session::sessionRefreshTokenManager().deleteTokenForSessionId(sessionId, username);
+   if (!result)
+   {
+      LOG_ERROR_MESSAGE("Failed to delete refresh token for session " + sessionId + ": " + result.error().asString());
+   }
 }
 
 void handleAuditJobStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_launcher::impls::Job>& job)
@@ -484,6 +496,7 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    }
    else if ( rstudio::job_launcher::impls::Job::Status::isTerminal(job->status) )
    {
+      removeSessionToken(sessionId, username);
       recordTerminatedJob(job, sessionId);
    }
 }

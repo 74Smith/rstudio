@@ -140,6 +140,12 @@ public:
     */
    core::Result<bool> isTokenRevoked(const std::string& refreshTokenKey);
 
+   /**
+    * @brief Delete the token from all tables in the database. This is a quick fix to tie us over until
+    * "proper" token revocation gets implemented
+    */
+   core::Result<bool> deleteTokenForSessionId(const std::string& sessionId, const std::string& username);
+
 private:
    core::database::DatabaseConnectionFactory getConnection_;
    AuthTokenStoreFactory getTokenStore_;
