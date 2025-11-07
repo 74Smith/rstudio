@@ -145,11 +145,12 @@ bool initServerRpcAuthCookie(r_util::SessionLaunchProfile& profile)
       // Set the token in the runtime dir
       // If these fail, we don't return false so that the session will still start,
       // but it can create errors about missing refresh tokens in a more visible way
-      const FilePath runtimeDir = options().runtimeDir();
-      system::setenv(&profile.config.environment, "PWB_SESSION_RUNTIME_DIR",
-                     runtimeDir.getAbsolutePath());
+      const FilePath sessionRuntimeDir =
+          options().runtimeDir().completePath(profile.context.scope.sessionId());
+      system::setenv(
+          &profile.config.environment, "PWB_SESSION_RUNTIME_DIR", sessionRuntimeDir.getAbsolutePath());
 
-      const FilePath refreshTokenFile = runtimeDir.completePath(profile.context.scope.sessionId()).completePath("refresh");
+      const FilePath refreshTokenFile = sessionRuntimeDir.completePath("refresh");
 
       Error error = refreshTokenFile.ensureFile(true);
       if (error)
