@@ -182,7 +182,7 @@ echo "Version: $POSITRON_VERSION"
 # There are some environment variables that we want to ensure are not overwritten by the user, so
 # we capture them here and re-apply them when launching the positron process.
 OG_POSITRON_ENFORCED_SETTINGS=$POSITRON_ENFORCED_SETTINGS
-/bin/bash --login $POSITRON_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $(getDiagnosticSessionStrace) POSITRON_ENFORCED_SETTINGS='$OG_POSITRON_ENFORCED_SETTINGS' $POSITRON_EXEC_COMMAND $POSITRON_ARGS"
+/bin/bash --login $POSITRON_PROFILE_OPTIONS -c "POSITRON_ENFORCED_SETTINGS='$OG_POSITRON_ENFORCED_SETTINGS' $(getDiagnosticsPrintenv) $(getDiagnosticSessionStrace) $POSITRON_EXEC_COMMAND $POSITRON_ARGS"
 
 # store exit code of command
 EXIT_CODE=$?
