@@ -26,7 +26,7 @@ namespace rstudio {
 namespace server {
 namespace storage {
 
-class DBActiveSessionStorage : public core::r_util::IActiveSessionStorage 
+class DBActiveSessionStorage : public core::r_util::IActiveSessionStorage
 {
 public:
    explicit DBActiveSessionStorage(const std::string& sessionId, const core::system::User& user);
@@ -35,7 +35,7 @@ public:
       const core::system::User& user,
       boost::shared_ptr<core::database::IConnection> overrideConnection);
    ~DBActiveSessionStorage() = default;
-   core::Error readProperty(const std::string& name, std::string* pValue) override;   
+   core::Error readProperty(const std::string& name, std::string* pValue) override;
    core::Error readProperties(const std::set<std::string>& names, std::map<std::string, std::string>* pValues) override;
    core::Error readProperties(std::map<std::string, std::string>* pValues) override;
    core::Error writeProperty(const std::string& name, const std::string& value) override;
@@ -51,6 +51,8 @@ private:
 
    core::Error getConnectionOrOverride(boost::shared_ptr<core::database::IConnection>* connection);
 };
+
+core::Error closeProjectById(const std::string& username, const std::string& projectId);
 
 core::Error getConn(boost::shared_ptr<core::database::IConnection>* connection);
 

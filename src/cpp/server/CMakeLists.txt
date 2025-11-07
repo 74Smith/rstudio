@@ -209,6 +209,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    workbench-api/GetAuditedJobDetailsApi.cpp
    workbench-api/GetUsersApi.cpp
    workbench-api/ResumeSessionApi.cpp
+   workbench-api/CloseProjectApi.cpp
    workspaces/Workspaces.cpp
 )
 
@@ -472,11 +473,11 @@ if (UNIX AND NOT APPLE)
    set (RSERVER_POSITRON_USER_SETTINGS "${RSERVER_CONF_DIR}/positron-user-settings.json")
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_USER_SETTINGS}
            DESTINATION ${RSERVER_CONF_DIR})
-   
+
    set (RSERVER_POSITRON_CONFIG "${RSERVER_CONF_DIR}/positron.conf")
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_CONFIG}
            DESTINATION ${RSERVER_CONF_DIR})
-   
+
    # rstudio-server man page
    if(RSTUDIO_DEVELOPMENT_BUILD OR RSTUDIO_CONFIG_SESSION_ONLY)
       set(RSTUDIO_INSTALL_MANUALS FALSE)

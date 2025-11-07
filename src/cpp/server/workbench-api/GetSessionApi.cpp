@@ -61,7 +61,7 @@ json::Object getSpecificSession(json::Array& sessions, const std::string& sessio
       if (cId == sessionId)
          return session;
    }
-   
+
    return json::Object();
 }
 
@@ -95,7 +95,7 @@ json::Array fetchSessionInfo(json::Array& sessions, json::Array& fields)
    return result;
 }
 
-void handleSessionRpcResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, 
+void handleSessionRpcResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                               json::Array& fields, const std::string& sessionId, bool includeJobs,
                               const http::Response& response)
 {
@@ -164,12 +164,12 @@ void handleSessionRpcResponse(boost::shared_ptr<core::http::AsyncConnection> ptr
          }
       }
    }
-   
+
    json::Array result = fetchSessionInfo(activeSessions, fields);
 
    json::Object resultObj;
    resultObj["sessions"] = result;
-   
+
    json::JsonRpcResponse rpcResponse;
    if (includeJobs)
       resultObj["jobs"] = filteredJobs;

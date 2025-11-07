@@ -129,7 +129,7 @@ export function ProjectsPage({ resumeSession, projectId }: { resumeSession?: str
   return (
     <div className="flex w-full flex-col">
       <ProjectsActions data={rows} projects={projects} className="self-center" enabled={model !== undefined} />
-      <ProjectsTable data={rows} showRemoveProjects={!(model?.session_use_file_storage ?? true)} />
+      <ProjectsTable data={rows} showRemoveProjects={true} />
       {isPending && <ProjectsPageLoading className="self-center" />}
       {model && rows.length === 0 && <ProjectsPageEmpty />}
       <LauncherDialog launcherClient={launcherClient} trigger={null} />

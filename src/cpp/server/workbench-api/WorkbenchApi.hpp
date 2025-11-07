@@ -48,8 +48,9 @@ const std::string kMethodVersion = "version";
 const std::string kMethodGetComputeEnvs = "get_compute_envs";
 const std::string kMethodGetUsers = "get_users";
 const std::string kMethodResumeSession = "resume_session";
+const std::string kMethodCloseProject = "close_project";
 const std::string kApiPrefix = "/api/";
-  
+
 core::Error initialize();
 
 void sendRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
@@ -94,6 +95,7 @@ void handleGetAuditedJobOutputRequest(boost::shared_ptr<core::http::AsyncConnect
 void handleGetAuditedJobDetailsRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 void handleGetUsersRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 void handleResumeSessionRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
+void handleCloseProjectRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
 core::Error getJsonString(const core::json::Object &obj, const std::string& key, bool optional, std::string* pRes);
 

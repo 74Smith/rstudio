@@ -105,7 +105,7 @@ std::string getUpdateStringAndValues(const std::map<std::string, std::string>& s
       sourceMap.end(),
       columnName(firstPropName) + " = :" + columnName(firstPropName) + " ",
       [pNames, pValues](std::string a, std::pair<std::string, std::string> iter)
-      {         
+      {
          (*pNames).push_back(std::string(iter.first));
          (*pValues).push_back(std::string(iter.second));
          return a + ", " + columnName(iter.first) + " = " + ":" + columnName(iter.first) + " ";
@@ -117,7 +117,7 @@ std::string getColumnNameList(const std::set<std::string>& colNames)
 {
    std::string cols = std::accumulate(
       ++colNames.begin(),
-      colNames.end(), 
+      colNames.end(),
       columnName(*(colNames.begin())), [](std::string a, std::string b)
       {
          return a + ", " + columnName(b);
@@ -197,7 +197,7 @@ Error DBActiveSessionStorage::readProperty(const std::string& name, std::string*
    *pValue = "";
    boost::shared_ptr<database::IConnection> connection;
    Error error = getConnectionOrOverride(&connection);
-   
+
    if (error)
       return error;
 
@@ -249,7 +249,7 @@ Error DBActiveSessionStorage::readProperties(const std::set<std::string>& names,
 
    if (error)
       return error;
-   
+
    std::string namesString = getColumnNameList(names);
    database::Query query = connection->query("SELECT " + namesString + " FROM " + kTableName + " WHERE " + kSessionIdColumnName + "=:id")
       .withInput(sessionId_);
@@ -280,11 +280,11 @@ Error DBActiveSessionStorage::readProperties(const std::set<std::string>& names,
 
 Error DBActiveSessionStorage::readProperties(std::map<std::string, std::string>* pValues)
 {
-   // Normally we avoid using * in select lists to avoid unexpected names, 
+   // Normally we avoid using * in select lists to avoid unexpected names,
    // or orders of columns. However in this case we explicitly want all columns,
    // and our readProperties uses the populateMapWithRow which discovers the
    // column names, so new or unexpected column names will not cause issues.
-   
+
    std::set<std::string> all{"*"};
    return readProperties(all, pValues);
 }
@@ -329,7 +329,7 @@ Error DBActiveSessionStorage::writeProperties(const std::map<std::string, std::s
 
    if (error)
       return Error("DatabaseException", errc::DBError, "Error while checking for existing row for upsert [ session:" + sessionId_ + " properties:" + getKeyString(properties) + " ]", error, ERROR_LOCATION);
-   
+
 
    database::RowsetIterator iter = rowset.begin();
    if (iter != rowset.end())
@@ -351,7 +351,7 @@ Error DBActiveSessionStorage::writeProperties(const std::map<std::string, std::s
       for (unsigned int i = 0; i < propValues.size(); i++)
          updateQuery.withInput(propValues[i], propNames[i]);
       updateQuery.withInput(sessionId_, "session_id");
-      
+
       error = connection->execute(updateQuery);
 
       if (error)
@@ -406,7 +406,7 @@ Error DBActiveSessionStorage::destroy()
 
    if (!query.getAffectedRows())
       LOG_DEBUG_MESSAGE("Failed to delete active session from database - no rows removed for: " + sessionId_);
-      
+
    return error;
 }
 
@@ -431,6 +431,61 @@ Error DBActiveSessionStorage::isValid(bool* pValue)
    else
       if (count == 1)
          *pValue = true;
+   return Success();
+}
+
+core::Error closeProjectById(const std::string& username, const std::string& projectId)
+{
+   // The following implementation will be valid once the rest of the project metadata work has
+   // been done and the `project_metadata` and `user_projects` tables have been populated.
+#if 0
+   boost::shared_ptr<database::IConnection> connection;
+   Error error = getConn(&connection);
+   if (error) {
+      return error;
+   }
+
+   database::Rowset rowset;
+   database::Query query = connection->query(
+         "SELECT u.user_name, u.id "
+         "FROM user_projects p "
+         "INNER JOIN licensed_users u ON p.user_id=u.id "
+         "WHERE project_id = :project_id"
+      )
+      .withInput(projectId);
+   error = connection->execute(query, rowset);
+   if (error)
+   {
+      return error;
+   }
+
+   auto iter = rowset.begin();
+   int userId = -1;
+   do
+   {
+      std::string projectUser = iter->get<std::string>(0);
+      if (projectUser == username)
+      {
+         userId = iter->get<int>(1);
+      }
+   }
+   while (userId < 0 && ++iter != rowset.end());
+
+   if (userId < 0)
+      return core::Error(boost::system::errc::invalid_argument, "Project not found for user", ERROR_LOCATION);
+
+   query = connection->query(
+         "UPDATE user_projects "
+         "SET is_closed = 0 "
+         "WHERE project_id = :project_id AND user_id = :user_id"
+      )
+      .withInput(projectId)
+      .withInput(userId);
+   return connection->execute(query);
+#endif
+
+   // TODO: create an API on rworkspaces to create a "closed" marker in the filesystem and invoke it here
+
    return Success();
 }
 

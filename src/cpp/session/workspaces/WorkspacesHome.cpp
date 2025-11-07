@@ -203,7 +203,7 @@ bool hasProjectId(const std::string& projectId,
           ((*it).getValue().getString() == projectId);
 }
 
-json::Array filterJobsByUser(const std::string& username, const json::Array& jobs) 
+json::Array filterJobsByUser(const std::string& username, const json::Array& jobs)
 {
    json::Array result;
    for (auto it = jobs.begin(); it != jobs.end(); ++it)
@@ -211,7 +211,7 @@ json::Array filterJobsByUser(const std::string& username, const json::Array& job
       if (((*it).isObject()))
       {
          json::Object job = (*it).getObject();
-         if (job.hasMember("user") && job["user"].isString()) 
+         if (job.hasMember("user") && job["user"].isString())
          {
             const std::string& jobUser = job["user"].getString();
             if (jobUser == username)
@@ -855,7 +855,7 @@ private:
       else
       {
          json::Object error;
-         error["code"] = json::errc::ParseError; 
+         error["code"] = json::errc::ParseError;
          error["message"] = "Could not parse job list: " + response.body();
          error["error"] = json::Value();
          result["jobs_error"] = error;
@@ -967,7 +967,7 @@ private:
       for (const std::string& notebook : notebookMruList.contents())
       {
          FilePath notebookPath = options().userHomePath().completePath(notebook);
-         
+
          // if the notebook no longer exists, don't include it in the model
          if (!notebookPath.exists())
             continue;
@@ -1193,7 +1193,7 @@ void newSessionUrlRequestHandler(
    std::string path, name, workspace;
    json::Value launchParams;
 
-   // read session creation parameters if present 
+   // read session creation parameters if present
    json::Value params;
    if (!params.parse(request.body()) && params.isObject())
    {
@@ -1598,6 +1598,7 @@ void downloadSessionRequestHandler(const core::http::Request& request,
    pResponse->setContentType("application/x-rdp-rsp");
    pResponse->setBody(payload.write());
 }
+
 
 void initialize()
 {

@@ -111,7 +111,7 @@ export type ServerPaths = [
   "get_last_seen",
   "get_completed_audited_jobs",
   "auth-sign-out",
-  "remove_project"
+  "api/close_project"
 ]
 export type ServerPath = ServerPaths[number]
 export function SERVER(path: ServerPath) {
@@ -728,10 +728,10 @@ export class ApiClient {
   }
 
   async removeProject(projectId: string) {
-    return this.execute(SERVER("remove_project"), {
+    return this.execute(SERVER("api/close_project"), {
       method: "POST",
       body: JSON.stringify({
-        method: "remove_project",
+        method: "close_project",
         kwparams: {
           project_id: projectId
         }

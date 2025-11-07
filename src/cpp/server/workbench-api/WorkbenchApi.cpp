@@ -42,9 +42,9 @@ namespace server {
 namespace api {
 
 Error initialize()
-{  
+{
    if (!server::options().serverOffline())
-   {  
+   {
       uri_handlers::add(kApiPrefix + kMethodVersion, boost::bind(handleVersionRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetComputeEnvs, boost::bind(handleGetComputeEnvsRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetHistoricalSession, boost::bind(handleGetHistoricalSessionRequest, _1));
@@ -60,6 +60,7 @@ Error initialize()
       uri_handlers::add(kApiPrefix + kMethodGetAuditedJobDetails, boost::bind(handleGetAuditedJobDetailsRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetUsers, boost::bind(handleGetUsersRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodResumeSession, boost::bind(handleResumeSessionRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodCloseProject, boost::bind(handleCloseProjectRequest, _1));
    }
    return Success();
 }
@@ -148,7 +149,7 @@ void sendGetRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> p
 /*
  * For API requests, validates the connection provided, returns the AuthUser, that's always
  * the username, when provided no success, or could be the token name if no user is provided.
- * When both are provided, the rules to determine whether this user is an admin or can impersonate 
+ * When both are provided, the rules to determine whether this user is an admin or can impersonate
  * the other user apply.
  */
 bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
@@ -218,8 +219,8 @@ void writeErrorResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnec
 
 
 core::Result<core::json::Object> convertJobToPwbSupervisor(const core::json::Object& job, const std::string& username, bool isAudited){
-   // This function swaps the exe + args value of the job to use pwb-supervisor. This also sets the stdin value 
-   // to the profile which pwb-supervisor will use to launch the job. 
+   // This function swaps the exe + args value of the job to use pwb-supervisor. This also sets the stdin value
+   // to the profile which pwb-supervisor will use to launch the job.
    std::string exe;
    json::Array args;
 
