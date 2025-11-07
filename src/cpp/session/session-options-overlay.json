@@ -1,7 +1,7 @@
 {
    "metadata": {
       "generatorType": "ProgramOptionsOverlay",
-      "namespace": "rstudio::session", 
+      "namespace": "rstudio::session",
       "configFile": "rsession.conf",
       "outputSourceFile": "src/cpp/session/SessionOptionsOverlay.gen.cpp",
       "outputHeaderFile": "src/cpp/session/include/session/SessionOptionsOverlay.gen.hpp",

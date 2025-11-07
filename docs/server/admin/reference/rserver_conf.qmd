@@ -987,7 +987,7 @@ Type: int
 Default: `60  `
   
 #### **auth-encrypt-password**   
-Indicates whether or not to encrypt the password sent from the login form. For security purposes, we strongly recommend you leave this enabled.  
+Indicates whether or not to encrypt the password sent from the login form. For security purposes, we strongly recommend you leave this enabled. *Note:* If `auth-encrypt-password` is set to `true` and FIPS mode is enabled on the server, then logging into Workbench requires HTTPS and the user's browser must support WebCrypto. See [Security Considerations](../access_and_security/security_considerations.qmd) for more information.  
   
 Type: bool  
 Default: `1  `

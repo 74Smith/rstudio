@@ -12,7 +12,7 @@ aliases:
 
 ### IP access rules
 
-Posit Workbench can be configured to deny access to specific IP addresses or ranges of addresses.  Access rules are defined in the configuration file `/etc/rstudio/ip-rules` 
+Posit Workbench can be configured to deny access to specific IP addresses or ranges of addresses.  Access rules are defined in the configuration file `/etc/rstudio/ip-rules`.
 
 Access rules are established using the `allow` and `deny` directives and are processed in order, with the first matching rule governing whether a given address is allowed or denied. For example, to allow only clients within the `192.168.1.0/24` subnet but also deny access to `192.168.1.10` you would use these rules:
 
@@ -24,7 +24,7 @@ deny    all
 
 All clients outside of the specified subset are denied access because of the `deny all` rule at the end of the configuration.
 
-Note that changes to the configuration will not take effect until the server is restarted. 
+Note that changes to the configuration will not take effect until the server is restarted.
 
 ### Frame origin
 
@@ -53,14 +53,14 @@ To help mitigate against CSRF attacks, Workbench can automatically reject any re
 www-enable-origin-check=1
 ```
 
-In some cases, such as if running behind a proxy that you cannot modify, this check may be too strict, and can prevent access to Workbench, causing requests to return a 400 status. In such cases, it is recommended that you disable the check. Origin checking is currently disabled by default, but will likely be enabled by default in a future version of Workbench. 
+In some cases, such as if running behind a proxy that you cannot modify, this check may be too strict, and can prevent access to Workbench, causing requests to return a 400 status. In such cases, it is recommended that you disable the check. Origin checking is currently disabled by default, but will likely be enabled by default in a future version of Workbench.
 
 You may wish to consider some origins to be safe in all cases, causing Workbench to consider such `Origin` or `Referer` values to be allowed instead of being rejected, even if they do not match a Host header. To specify such origins, add each of them as a `www-allow-origin` setting in `rserver.conf`. For example:
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 www-allow-origin=mysubdomain.mydomain.com
 www-allow-origin=*.mydomain2.com
-``` 
+```
 
 Note that wildcards (`*`) are accepted and will match any character, including hostname separators. For instance, the previous example of `*.mydomain2.com` will match both `foo.bar.mydomain2.com` and `foo.mydomain2.com`.
 
@@ -73,3 +73,8 @@ server-add-header=X-Header-1:Value 1
 server-add-header=X-Header-2:Value 2
 ```
 
+### Encrypting login credentials
+
+For additional security, Workbench encrypts credentials when logging in. When [`auth-encrypt-password`](../reference/rserver_conf.qmd#auth-encrypt-password) is set to `true` (the default), the sign-in page will encrypt the user's password before transmitting it to the server.
+
+Some Linux distributions, including Red Hat Enterprise Linux, support operating in FIPS mode. FIPS mode disables the use of older, less-secure cryptographic algorithms. To enable the required stronger cryptographic algorithm on the sign-in page, the user's web browser must support WebCrypto and the user must access Workbench over an HTTPS connection. See [Secure Sockets (SSL)](secure_sockets.qmd) for more information about configuring Workbench to use HTTPS.

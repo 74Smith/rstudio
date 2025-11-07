@@ -221,7 +221,7 @@ async function clearVSCodeDb() {
     try {
       const databases = Array.from(await indexedDB.databases()).filter(
         db => db.name && db.name.startsWith('vscode-web'));
-      if (databases.length === 0) { 
+      if (databases.length === 0) {
         return;
       }
       const promises = [];

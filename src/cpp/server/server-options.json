@@ -8,7 +8,7 @@
       "outputSourceFile": "src/cpp/server/include/server/ServerOptions.gen.hpp",
       "outputDocFile": "docs/server/admin/reference/rserver_conf.qmd",
       "additionalIncludes": [
-         "<boost/regex.hpp>", 
+         "<boost/regex.hpp>",
          "<boost/utility.hpp>",
          "<core/system/PosixUser.hpp>",
          "<core/system/PosixSystem.hpp>",
@@ -166,7 +166,7 @@
             "type": "string",
             "defaultValue": "www",
             "isHidden": true,
-            "description": "The relative path from the RStudio installation directory, or absolute path where web assets are stored." 
+            "description": "The relative path from the RStudio installation directory, or absolute path where web assets are stored."
          },
          {
             "name": "www-symbol-maps-path",
@@ -370,7 +370,7 @@
             "memberName": "authStaySignedInDays_",
             "type": "int",
             "defaultValue": 30,
-            "description": "The number of days to keep a user signed in when using the \"Stay Signed In\" option. Will only take affect when auth-timeout-minutes is 0 (disabled)."  
+            "description": "The number of days to keep a user signed in when using the \"Stay Signed In\" option. Will only take affect when auth-timeout-minutes is 0 (disabled)."
          },
          {
             "name": "auth-timeout-minutes",
@@ -384,7 +384,7 @@
             "memberName": "authEncryptPassword_",
             "type": "bool",
             "defaultValue": true,
-            "description": "Indicates whether or not to encrypt the password sent from the login form. For security purposes, we strongly recommend you leave this enabled."
+            "description": "Indicates whether or not to encrypt the password sent from the login form. For security purposes, we strongly recommend you leave this enabled. *Note:* If `auth-encrypt-password` is set to `true` and FIPS mode is enabled on the server, then logging into Workbench requires HTTPS and the user's browser must support WebCrypto. See [Security Considerations](../access_and_security/security_considerations.qmd) for more information."
          },
          {
             "name": "auth-login-page-html",
@@ -436,7 +436,7 @@
             "memberName": "authPamRequirePasswordPrompt_",
             "type": "bool",
             "defaultValue": true,
-            "description": "Indicates whether or not to require the \"Password: \" prompt before sending the password via PAM. In most cases, this should be enabled. If using a custom PAM password prompt, you may need to disable this setting if PAM logins do not work correctly." 
+            "description": "Indicates whether or not to require the \"Password: \" prompt before sending the password via PAM. In most cases, this should be enabled. If using a custom PAM password prompt, you may need to disable this setting if PAM logins do not work correctly."
          },
          {
             "name": "auth-pam-requires-priv",

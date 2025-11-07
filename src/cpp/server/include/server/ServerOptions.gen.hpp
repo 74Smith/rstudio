@@ -212,7 +212,7 @@ protected:
       "The number of minutes a user will stay logged in while idle before required to sign in again. Set this to 0 (disabled) to enable legacy timeout auth-stay-signed-in-days.")
       ("auth-encrypt-password",
       value<bool>(&authEncryptPassword_)->default_value(true),
-      "Indicates whether or not to encrypt the password sent from the login form. For security purposes, we strongly recommend you leave this enabled.")
+      "Indicates whether or not to encrypt the password sent from the login form. For security purposes, we strongly recommend you leave this enabled. *Note:* If `auth-encrypt-password` is set to `true` and FIPS mode is enabled on the server, then logging into Workbench requires HTTPS and the user's browser must support WebCrypto. See [Security Considerations](../access_and_security/security_considerations.qmd) for more information.")
       ("auth-login-page-html",
       value<std::string>(pAuthLoginPageHtml)->default_value("/etc/rstudio/login.html"),
       "The path to a file containing additional HTML customization for the login page.")
