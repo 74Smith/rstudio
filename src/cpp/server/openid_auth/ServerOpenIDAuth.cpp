@@ -218,7 +218,10 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
       return;
    }
 
-   error = maybeRegisterIdentity(username, openId);
+   error = maybeRegisterIdentity(username,
+                                 openId,
+                                 getServerStringOption(kAuthOpenIdAwsRoleClaim),
+                                 getServerStringOption(kAuthOpenIdAwsSessionNameClaim));
    if (error)
    {
       LOG_ERROR(error);

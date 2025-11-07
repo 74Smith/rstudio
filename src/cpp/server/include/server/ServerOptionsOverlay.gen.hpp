@@ -161,6 +161,8 @@
 #define kAuthOpenIdNameClaim                         "auth-openid-name-claim"
 #define kAuthOpenIdPosixIdClaim                      "auth-openid-posix-id-claim"
 #define kAuthOpenIdPosixNameClaim                    "auth-openid-posix-name-claim"
+#define kAuthOpenIdAwsRoleClaim                      "auth-openid-aws-role-claim"
+#define kAuthOpenIdAwsSessionNameClaim               "auth-openid-aws-session-name-claim"
 #define kAuthOpenIdHomeDirClaim                      "auth-openid-homedir-claim"
 #define kAuthSaml                                    "auth-saml"
 #define kAuthSamlBinPath                             "auth-saml-bin-path"

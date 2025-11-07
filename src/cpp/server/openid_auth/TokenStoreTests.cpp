@@ -304,7 +304,8 @@ TEST_CASE("Token Store (Registration)", "[auth]")
     "id_token": "x",
     "refresh_token": "y"
 })__STR_LITERAL"));
-      REQUIRE_FALSE(maybeRegisterIdentity("nobody", openIdResponse, connection));
+      REQUIRE_FALSE(maybeRegisterIdentity(
+          "nobody", openIdResponse, "aws_role_arn", "aws_role_session_name", connection));
 
       // Roles can also be an array.
       REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
@@ -316,7 +317,8 @@ TEST_CASE("Token Store (Registration)", "[auth]")
     "id_token": "x",
     "refresh_token": "y"
 })__STR_LITERAL"));
-      REQUIRE_FALSE(maybeRegisterIdentity("nobody", openIdResponse, connection));
+      REQUIRE_FALSE(maybeRegisterIdentity(
+          "nobody", openIdResponse, "aws_role_arn", "aws_role_session_name", connection));
 
       // The session name is optional.
       REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
@@ -327,7 +329,8 @@ TEST_CASE("Token Store (Registration)", "[auth]")
     "id_token": "x",
     "refresh_token": "y"
 })__STR_LITERAL"));
-      REQUIRE_FALSE(maybeRegisterIdentity("nobody", openIdResponse, connection));
+      REQUIRE_FALSE(maybeRegisterIdentity(
+          "nobody", openIdResponse, "aws_role_arn", "aws_role_session_name", connection));
 
       // The refresh token is optional.
       REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
@@ -338,7 +341,8 @@ TEST_CASE("Token Store (Registration)", "[auth]")
     },
     "id_token": "x"
 })__STR_LITERAL"));
-      REQUIRE_FALSE(maybeRegisterIdentity("nobody", openIdResponse, connection));
+      REQUIRE_FALSE(maybeRegisterIdentity(
+          "nobody", openIdResponse, "aws_role_arn", "aws_role_session_name", connection));
 
       REQUIRE_FALSE(dbPath.removeIfExists());
    }
@@ -356,7 +360,47 @@ TEST_CASE("Token Store (Registration)", "[auth]")
     "id_token": "x",
     "refresh_token": "y"
 })__STR_LITERAL"));
-      REQUIRE_FALSE(maybeRegisterIdentity("nobody", openIdResponse, connection));
+      REQUIRE_FALSE(maybeRegisterIdentity(
+          "nobody", openIdResponse, "aws_role_arn", "aws_role_session_name", connection));
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Custom AWS claim names are accepted")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', '2023-02-14T19:10:20.030951Z')");
+
+      // Test with custom claim names for role ARN and session name
+      REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
+    "claims": {
+       "exp": "1311281970",
+       "custom_role_claim": "arn:aws:iam::xxx:role/custom-test",
+       "custom_session_claim": "custom-user"
+    },
+    "id_token": "x",
+    "refresh_token": "y"
+})__STR_LITERAL"));
+      REQUIRE_FALSE(maybeRegisterIdentity(
+          "nobody", openIdResponse, "custom_role_claim", "custom_session_claim", connection));
+
+      // Custom claim name for role ARN as an array
+      REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
+    "claims": {
+       "exp": "1311281970",
+       "my_roles": ["arn:aws:iam::xxx:role/role1", "arn:aws:iam::xxx:role/role2"],
+       "my_session": "array-test-user"
+    },
+    "id_token": "y",
+    "refresh_token": "z"
+})__STR_LITERAL"));
+      REQUIRE_FALSE(maybeRegisterIdentity(
+          "nobody", openIdResponse, "my_roles", "my_session", connection));
 
       REQUIRE_FALSE(dbPath.removeIfExists());
    }
@@ -368,7 +412,8 @@ TEST_CASE("Token Store (Registration)", "[auth]")
     "claims": "z",
     "id_token": "x"
 })__STR_LITERAL"));
-      REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse));
+      REQUIRE_MALFORMED(maybeRegisterIdentity(
+          "nobody", openIdResponse, "aws_role_arn", "aws_role_session_name"));
 
       // ID token is not a string.
       REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
@@ -378,7 +423,8 @@ TEST_CASE("Token Store (Registration)", "[auth]")
     },
     "id_token": {}
 })__STR_LITERAL"));
-      REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse));
+      REQUIRE_MALFORMED(
+          maybeRegisterIdentity("nobody", openIdResponse, "aws_role_arn", "aws_role_session_name"));
 
       // Refresh token is not a string.
       REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
@@ -389,7 +435,8 @@ TEST_CASE("Token Store (Registration)", "[auth]")
     "id_token": "x",
     "refresh_token": {}
 })__STR_LITERAL"));
-      REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse));
+      REQUIRE_MALFORMED(maybeRegisterIdentity(
+          "nobody", openIdResponse, "aws_role_arn", "aws_role_session_name"));
 
       // Roles are not an array or string.
       REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
@@ -400,7 +447,8 @@ TEST_CASE("Token Store (Registration)", "[auth]")
     "id_token": "x",
     "refresh_token": "y"
 })__STR_LITERAL"));
-      REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse));
+      REQUIRE_MALFORMED(
+          maybeRegisterIdentity("nobody", openIdResponse, "aws_role_arn", "aws_role_session_name"));
 
       // Roles are an array of non-strings.
       REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
@@ -411,7 +459,8 @@ TEST_CASE("Token Store (Registration)", "[auth]")
     "id_token": "x",
     "refresh_token": "y"
 })__STR_LITERAL"));
-      REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse));
+      REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse,
+                                              "aws_role_arn", "aws_role_session_name"));
 
       // The session name is not a string.
       REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
@@ -423,7 +472,8 @@ TEST_CASE("Token Store (Registration)", "[auth]")
     "id_token": "x",
     "refresh_token": "y"
 })__STR_LITERAL"));
-      REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse));
+      REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse,
+                                              "aws_role_arn", "aws_role_session_name"));
    }
 }
 

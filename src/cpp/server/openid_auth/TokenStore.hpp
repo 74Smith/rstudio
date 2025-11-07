@@ -111,7 +111,10 @@ core::Error updateStoredToken(const std::string& username,
 
 core::Error maybeRegisterIdentity(const std::string& username,
                                   const core::json::Object& openIdResponse,
-                                  boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+                                  const std::string& awsRoleArnClaim,
+                                  const std::string& awsRoleSessionNameClaim,
+                                  boost::shared_ptr<core::database::IConnection> connection =
+                                      boost::shared_ptr<core::database::IConnection>());
 
 core::Error registerOAuthToken(const std::string& username,
                                const std::string& issuer,

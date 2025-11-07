@@ -3,8 +3,8 @@
       "generatorType": "ProgramOptionsOverlay",
       "namespace": "rstudio::server",
       "configFile": "rserver.conf",
-      "outputSourceFile": "server/ServerOptionsOverlay.gen.cpp",
-      "outputHeaderFile": "server/include/server/ServerOptionsOverlay.gen.hpp",
+      "outputSourceFile": "src/cpp/server/ServerOptionsOverlay.gen.cpp",
+      "outputHeaderFile": "src/cpp/server/include/server/ServerOptionsOverlay.gen.hpp",
       "includeGuard": "SERVER_SERVER_OPTIONS_OVERLAY_GEN_HPP",
       "additionalIncludes": [
          "<server/ServerOptions.hpp>",
@@ -839,6 +839,18 @@
            "type": "string",
            "defaultValue": "",
            "description": "Specifies the name of the OpenID claim used to define the user's POSIX name. Only used if `user-provisioning-register-on-first-login` is enabled."
+         },
+         {
+           "name": {"constant": "kAuthOpenIdAwsRoleClaim", "value": "auth-openid-aws-role-claim"},
+           "type": "string",
+           "defaultValue": "aws_role_arn",
+           "description": "Specifies the name of the OpenID claim used to define the user's AWS Roles."
+         },
+         {
+           "name": {"constant": "kAuthOpenIdAwsSessionNameClaim", "value": "auth-openid-aws-session-name-claim"},
+           "type": "string",
+           "defaultValue": "aws_role_session_name",
+           "description": "Specifies the name of the OpenID claim used to define the user's AWS Role session name."
          },
          {
            "name": {"constant": "kAuthOpenIdHomeDirClaim", "value": "auth-openid-homedir-claim"},

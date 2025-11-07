@@ -437,6 +437,12 @@ void Options::addOverlayOptions(
       (kAuthOpenIdPosixNameClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdPosixNameClaim])->default_value(""),
       "Specifies the name of the OpenID claim used to define the user's POSIX name. Only used if `user-provisioning-register-on-first-login` is enabled.")
+      (kAuthOpenIdAwsRoleClaim,
+      value<std::string>(&overlayOptions_[kAuthOpenIdAwsRoleClaim])->default_value("aws_role_arn"),
+      "Specifies the name of the OpenID claim used to define the user's AWS Roles.")
+      (kAuthOpenIdAwsSessionNameClaim,
+      value<std::string>(&overlayOptions_[kAuthOpenIdAwsSessionNameClaim])->default_value("aws_role_session_name"),
+      "Specifies the name of the OpenID claim used to define the user's AWS Role session name.")
       (kAuthOpenIdHomeDirClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdHomeDirClaim])->default_value(""),
       "Specifies the name of the OpenID claim used to define the user's home directory path. Only used if `user-provisioning-register-on-first-login` is enabled.")

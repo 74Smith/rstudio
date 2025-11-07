@@ -597,6 +597,8 @@ Error updateStoredToken(const std::string& username, const std::string& idToken,
 
 Error maybeRegisterIdentity(const std::string& username,
                             const json::Object& openIdResponse,
+                            const std::string& awsRoleArnClaim,
+                            const std::string& awsRoleSessionNameClaim,
                             boost::shared_ptr<database::IConnection> connection)
 {
    // Note: we *really* want to avoid <json::Object>.getString() and friends
@@ -645,8 +647,7 @@ Error maybeRegisterIdentity(const std::string& username,
    }
    exp = safe_convert::stringTo(expStr, 0.0);
    boost::posix_time::ptime expiry = date_time::timeFromSecondsSinceEpoch(exp);
-
-   if (!claims.hasMember("aws_role_arn"))
+   if (!claims.hasMember(awsRoleArnClaim))
    {
       // No AWS claims -- store just the ID token anyway so that AWS roles can
       // be provided later by the /set_aws_roles RPC mechanism.
@@ -657,10 +658,10 @@ Error maybeRegisterIdentity(const std::string& username,
 
    // We accept either a single ARN or an array of them.
    std::vector<std::string> roleArns;
-   if (!claims["aws_role_arn"].isArray())
+   if (!claims[awsRoleArnClaim].isArray())
    {
       std::string roleArn;
-      error = json::readObject(claims, "aws_role_arn", roleArn);
+      error = json::readObject(claims, awsRoleArnClaim, roleArn);
       if (error)
       {
          error.addProperty("description", malformedErrDesc);
@@ -670,7 +671,7 @@ Error maybeRegisterIdentity(const std::string& username,
    }
    else
    {
-      error = json::readObject(claims, "aws_role_arn", roleArns);
+      error = json::readObject(claims, awsRoleArnClaim, roleArns);
       if (error)
       {
          error.addProperty("description", malformedErrDesc);
@@ -679,7 +680,7 @@ Error maybeRegisterIdentity(const std::string& username,
    }
 
    boost::optional<std::string> roleSessionName;
-   error = json::readObject(claims, "aws_role_session_name", roleSessionName);
+   error = json::readObject(claims, awsRoleSessionNameClaim, roleSessionName);
    if (error)
    {
       error.addProperty("description", malformedErrDesc);

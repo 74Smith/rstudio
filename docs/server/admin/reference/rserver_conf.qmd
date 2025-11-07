@@ -1139,6 +1139,22 @@ Specifies the name of the OpenID claim used to define the user's POSIX name. Onl
 Type: string  
 Default: `<empty string>  `
   
+#### **auth-openid-aws-role-claim** 
+{{< tier Workbench >}}
+  
+Specifies the name of the OpenID claim used to define the user's AWS Roles.  
+  
+Type: string  
+Default: `aws_role_arn  `
+  
+#### **auth-openid-aws-session-name-claim** 
+{{< tier Workbench >}}
+  
+Specifies the name of the OpenID claim used to define the user's AWS Role session name.  
+  
+Type: string  
+Default: `aws_role_session_name  `
+  
 #### **auth-openid-homedir-claim** 
 {{< tier Workbench >}}
   

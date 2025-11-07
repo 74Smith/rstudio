@@ -515,10 +515,16 @@ Type: string
 Default: `bin/quarto  `
   
 #### **external-copilot-path**   
-Specifies the path to Copilot Language Server binaries.  
+Specifies the path to Copilot Language Server JavaScript distribution.  
   
 Type: string  
-Default: `bin/copilot-language-server  `
+Default: `bin/copilot-language-server-js  `
+  
+#### **external-node-path**   
+Specifies the path to node binaries.  
+  
+Type: string  
+Default: `bin/node  `
   
 #### **external-winpty-path**   
 Specifies the path to winpty binaries.  

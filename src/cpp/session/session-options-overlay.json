@@ -3,8 +3,8 @@
       "generatorType": "ProgramOptionsOverlay",
       "namespace": "rstudio::session", 
       "configFile": "rsession.conf",
-      "outputSourceFile": "session/SessionOptionsOverlay.gen.cpp",
-      "outputHeaderFile": "session/include/session/SessionOptionsOverlay.gen.hpp",
+      "outputSourceFile": "src/cpp/session/SessionOptionsOverlay.gen.cpp",
+      "outputHeaderFile": "src/cpp/session/include/session/SessionOptionsOverlay.gen.hpp",
       "includeGuard": "SESSION_SESSION_OPTIONS_OVERLAY_GEN_HPP",
       "additionalIncludes": [
          "<session/SessionOptions.hpp>",
