@@ -28,6 +28,7 @@
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
+#include <server/ServerObject.hpp>
 
 #include "../job_launcher/Job.hpp"
 #include "../workspaces/Workspaces.hpp"
@@ -62,6 +63,9 @@ Error initialize()
       uri_handlers::add(kApiPrefix + kMethodResumeSession, boost::bind(handleResumeSessionRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodCloseProject, boost::bind(handleCloseProjectRequest, _1));
    }
+
+   initializeUserModel(server()->ioContext());
+
    return Success();
 }
 

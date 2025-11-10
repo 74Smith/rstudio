@@ -1187,7 +1187,7 @@ void newSessionUrlRequestHandler(
    std::string hostPageUrl = request.headerValue("referer");
 
    // default to creating a new empty session in the home directory
-   std::string projectId(kProjectNone);
+   std::string projectId;
    std::string workingDir("~");
    std::string workbench("rstudio");
    std::string path, name, workspace;
@@ -1200,9 +1200,10 @@ void newSessionUrlRequestHandler(
       // we'll use defaults if empty, but if parameters are present, enforce that they're what we
       // expect
       const json::Object& paramObj = params.getObject();
-      Error error = json::readObject(paramObj,
-            "project_id",        projectId,
-            "working_directory", workingDir);
+      Error error = json::readObject(paramObj, "working_directory", workingDir);
+
+      if (!error)
+         error = json::getOptionalParam(paramObj, "project_id", std::string(), &projectId);
       if (error)
       {
          pResponse->setError(error);
@@ -1253,6 +1254,8 @@ void newSessionUrlRequestHandler(
          return;
       }
    }
+
+   LOG_DEBUG_MESSAGE("Received new session request with: " + workingDir + " project_id: " + projectId + " workbench: " + workbench);
 
    // allocate the new session
    std::string newSessionURL;

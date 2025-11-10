@@ -36,6 +36,8 @@
 #include <server/session/ServerSessionProxyOverlay.hpp>
 #include <server/session/SessionRefreshTokenManager.hpp>
 
+#include "../workbench-api/WorkbenchApi.hpp"
+
 #include <../audited_jobs/AuditDetailsStore.hpp>
 #include <../audited_jobs/ServerAuditedJobs.hpp>
 
@@ -367,6 +369,9 @@ void checkForRunningSession(const std::string& jobId, const std::string& session
                                  storage::getSessionActivityState(sessionId, username));
             else
                LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " activity_state is now running with addrs: " + getJobDebugInfo(jobInfo));
+
+            // Notify any user homepage model requests that are waiting
+            api::handleUserJobStatusEvent(username);
          },
          [=](const core::Error& error)
          {
@@ -391,7 +396,6 @@ void recordTerminatedJob(const rstudio_boost::shared_ptr<rstudio::job_launcher::
    }
    exitCode = job->exitCode.value();
 
-   size_t numRowsUpdated = 0;
    bool rowDeleted = false;
    core::Error error = storage::recordSessionTerminated(sessionId, job->user, job->id, job->status, exitCode, &rowDeleted);
    if (error)
@@ -530,6 +534,7 @@ void handleJobStatusMessage(const json::Object& jobStatusMessage)
          handleSessionStatusMessage(job);
          LOG_DEBUG_MESSAGE("Done handling session status message");
       }
+      api::handleUserJobStatusEvent(job->user);
    };
 
    auto errorHandler = [](const core::Error& error) -> void

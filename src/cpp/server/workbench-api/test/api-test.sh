@@ -22,6 +22,7 @@ TEST_VERBOSE=true
 # TODO: ideally get this from the default cluster get_compute_envs, probably need other launch
 # params like images and stuff
 CLUSTER=Local
+LAST_MOST_RECENT_TIME=""
 
 # TODO:
 # Assumes session node is on same machine running the test. Could put this into fuzzbucket/shared/common and ref
@@ -144,6 +145,7 @@ testApi()
      fi
      if [ "$method" == "get_session" ] ; then
         ALL_SESSION_IDS=$(jq -r '.result.sessions[].id' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
+        LAST_MOST_RECENT_TIME=$(jq -r '.result.timestamp' < $TEST_RESP_OUT)
         # Cull out Finished jobs because they only expire
         if grep '"jobs":' $TEST_RESP_OUT > /dev/null ; then
            ACTIVE_JOB_IDS=$(jq -r '.result.jobs[] | select(.status != "Finished") | .id' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
@@ -210,7 +212,9 @@ basicRSessionTest()
 
    echo -e "\n=== Start basicRSessionTest\n\n"
 
-   testApi "get_session" ''  "$USER_TOKEN" 200 "None"
+   testApi "get_session" "{\"include_projects\": true, \"include_jobs\": true}"  "$USER_TOKEN" 200 "None"
+
+   echo "After first get_session with $LAST_MOST_RECENT_TIME"
 
    testApi "get_compute_envs" '' "$USER_TOKEN"
    testApi "get_compute_envs" '' "$BAD_TOKEN" 401
@@ -242,14 +246,22 @@ basicRSessionTest()
 
    SESSION_ID2=$LAST_SESSION_ID
 
-   testApi "get_session" ''  "$USER_TOKEN" 200 "Just launched from super-admin: $SESSION_ID1,$SESSION_ID2: pending, starting, running"
+   echo "Before get_session with wait with $LAST_MOST_RECENT_TIME"
+   date
+   testApi "get_session" "{\"include_projects\": true, \"include_jobs\": true, \"timestamp\": $LAST_MOST_RECENT_TIME}"  "$USER_TOKEN" 200 "Just launched from super-admin: $SESSION_ID1,$SESSION_ID2: pending, starting, running"
+   date
+   echo "After get_session with wait"
 
    # OK - user token launches for user
    testApi "launch_session" "{\"workbench\":\"RStudio\", \"launch_parameters\":{\"name\":\"API:User RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
 
    SESSION_ID3=$LAST_SESSION_ID
 
-   testApi "get_session" ''  "$USER_TOKEN" 200 "Just launched: $SESSION_ID1,$SESSION_ID2,$SESSION_ID3 pending, starting, running"
+   echo "Before get_session with wait"
+   date
+   testApi "get_session" "{\"include_projects\": true, \"include_jobs\": true, \"timestamp\": $LAST_MOST_RECENT_TIME}"  "$USER_TOKEN" 200 "Just launched: $SESSION_ID1,$SESSION_ID2,$SESSION_ID3 pending, starting, running"
+   date
+   echo "After get_session with wait"
 
    sleep 2
 
@@ -287,6 +299,9 @@ basicRSessionTest()
    if [ "$ALL_SESSION_IDS" != "" ] ; then
       echo "Found running sessions at end of test: $ALL_SESSION_IDS" 
    fi
+
+   echo "Run a get_session that should wait for around 30 seconds"
+   testApi "get_session" "{\"include_projects\": true, \"include_jobs\": true, \"timestamp\": $LAST_MOST_RECENT_TIME}"  "$USER_TOKEN" 200 "None"
 
    echo -e "\n=== End basicRSessionTest\n\n"
 }
@@ -405,7 +420,7 @@ suspendSessionTest()
 
    echo -e "=== Begin suspendSessionTest\n\n"
 
-   testApi "launch_session" "{\"workbench\":\"RStudio\", \"launch_parameters\":{\"name\":\"API:User Suspend RStudio Pro Session\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
+   testApi "launch_session" "{\"workbench\":\"RStudio\", \"project_id\":\"0da29c354b5a8\", \"working_directory\":\"/home/jjv/TestShare\", \"launch_parameters\":{\"name\":\"API:User Suspend RStudio Pro Session\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
 
    sleep 3
 
@@ -419,17 +434,19 @@ suspendSessionTest()
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "$LAST_SESSION_ID: suspended"
 
-   #echo "Resuming session"
+   echo "Waiting to resume session"
 
-   #testApi "resume_session" "{\"session_id\": \"$LAST_SESSION_ID\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"what is this\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[]}}" $USER_TOKEN
+   sleep 2
 
-   #testApi "get_session" ''  "$USER_TOKEN" 200 "$LAST_SESSION_ID: resuming"
+   testApi "resume_session" "{\"session_id\": \"$LAST_SESSION_ID\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"what is this\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[]}}" $USER_TOKEN
+
+   testApi "get_session" ''  "$USER_TOKEN" 200 "$LAST_SESSION_ID: resuming"
   
-   #sleep 5
+   sleep 5
 
-   #testApi "get_session" ''  "$USER_TOKEN" 200 "$LAST_SESSION_ID: running"
+   testApi "get_session" ''  "$USER_TOKEN" 200 "$LAST_SESSION_ID: running"
 
-   #sleep 30
+   sleep 30
 
    # this removes the session from the sessions list
    testApi "stop_session" "{\"session_ids\": \"$LAST_SESSION_ID\"}" "$USER_TOKEN"
@@ -536,6 +553,52 @@ pwbAuditedJobsStartOutput()
    #testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "None"
 }
 
+# This test requires that you have an RStudio project called TestProjectRStudio1 and set TEST_PROJECT_ID
+startSessionProject()
+{
+   echo -e "\n=== Start startSessionProject\n\n"
+   if [ "$TEST_PROJECT_ID" != "" ] ; then
+      testApi "launch_session" "{\"workbench\":\"RStudio\", \"project_id\": \"$TEST_PROJECT_ID\", \"working_directory\":\"~/TestProjectRStudio1\", \"launch_parameters\":{\"name\":\"API:User RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]}}" "$USER_TOKEN" 
+
+      SESSION_ID1=$LAST_SESSION_ID
+
+      testApi "get_session" "{\"session_id\": \"$SESSION_ID1\"}"  "$USER_TOKEN" 200 "running: $SESSION_ID1"
+
+      sleep 5
+      testApi "stop_session" "{\"session_ids\": \"$SESSION_ID1\", \"user\": \"$SESSION_USER1\"}" "$ADMIN_TOKEN"
+
+      testApi "launch_session" "{\"workbench\":\"RStudio\", \"working_directory\":\"~/TestProjectRStudio1\", \"launch_parameters\":{\"name\":\"API:User RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]}}" "$USER_TOKEN" 
+
+      SESSION_ID1=$LAST_SESSION_ID
+
+      testApi "get_session" "{\"session_id\": \"$SESSION_ID1\"}"  "$USER_TOKEN" 200 "running: $SESSION_ID1"
+
+      sleep 5
+      testApi "stop_session" "{\"session_ids\": \"$SESSION_ID1\", \"user\": \"$SESSION_USER1\"}" "$ADMIN_TOKEN"
+
+      testApi "launch_session" "{\"workbench\":\"VS Code\", \"project_id\": \"$TEST_PROJECT_ID\", \"working_directory\":\"~/TestProjectRStudio1\", \"launch_parameters\":{\"name\":\"API:User VS Code\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]}}" "$USER_TOKEN" 
+
+      SESSION_ID1=$LAST_SESSION_ID
+
+      testApi "get_session" "{\"session_id\": \"$SESSION_ID1\"}"  "$USER_TOKEN" 200 "running: $SESSION_ID1"
+
+      sleep 5
+      testApi "stop_session" "{\"session_ids\": \"$SESSION_ID1\", \"user\": \"$SESSION_USER1\"}" "$ADMIN_TOKEN"
+
+      testApi "launch_session" "{\"workbench\":\"VS Code\", \"working_directory\":\"~/TestProjectRStudio1\", \"launch_parameters\":{\"name\":\"API:User VS Code\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]}}" "$USER_TOKEN" 
+
+      SESSION_ID1=$LAST_SESSION_ID
+
+      testApi "get_session" "{\"session_id\": \"$SESSION_ID1\"}"  "$USER_TOKEN" 200 "running: $SESSION_ID1"
+
+      sleep 5
+      testApi "stop_session" "{\"session_ids\": \"$SESSION_ID1\", \"user\": \"$SESSION_USER1\"}" "$ADMIN_TOKEN"
+
+   fi
+
+   echo -e "\n=== End startSessionProject\n\n"
+}
+
 pwbJobsStartStop()
 {
    CURRENT_TEST=pwbJobsStartStop
@@ -579,6 +642,8 @@ pwbAuditedJobsStartOutput
 pwbJobsStartOutput
 
 pwbJobsStartStop
+
+startSessionProject
 
 # lists sessions and jobs - useful for testing
 simpleGetTest

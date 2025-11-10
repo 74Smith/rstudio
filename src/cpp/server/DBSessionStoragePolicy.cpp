@@ -26,6 +26,8 @@
 
 #include <server/DBSessionStoragePolicy.hpp>
 
+#include "workbench-api/WorkbenchApi.hpp"
+
 #include <algorithm>
 
 // Not really sure why this isn't in the include directory
@@ -690,64 +692,6 @@ core::Error recordSessionStateChange(const std::string& inputSessionId, const st
    return core::Success();
 }
 
-core::Error recordSessionRunning(const std::string& inputSessionId, const std::string& username, size_t * numAffectedRows)
-{
-   if (numAffectedRows)
-      *numAffectedRows = 0;
-
-   std::string sessionId(inputSessionId);
-   if (sessionId.size() != 8) // Length of short session id
-   {
-      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
-      if (sessionId.size() == 24)
-         sessionId = sessionId.substr(16, 8);
-      else
-         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
-   }
-
-   const std::string runningStateTimestamp = boost::posix_time::to_iso_string(boost::posix_time::microsec_clock::universal_time());
-   const std::string lastUsedTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch());
-   const std::string lastStateUpdatedTime = lastUsedTime;
-
-   boost::shared_ptr<core::database::IConnection> dbConnection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
-      return systemError(boost::system::errc::timed_out, "database connection timed out", ERROR_LOCATION);
-
-   core::database::Query query = dbConnection->query("UPDATE active_session_metadata SET "
-      "activity_state = :activity_state, "
-      "running_timestamp = :running_timestamp, "
-      "last_used = :last_used, "
-      "last_state_updated = :last_state_updated, "
-      "running = :running "
-      "WHERE session_id = :session_id AND activity_state IN (:launching_state, :pending_state)")
-      .withInput(core::r_util::kActivityStateRunning, "activity_state")
-      .withInput(runningStateTimestamp, "running_timestamp")
-      .withInput(lastUsedTime, "last_used")
-      .withInput(lastStateUpdatedTime, "last_state_updated")
-      .withInput(trueAsString_, "running")
-      .withInput(sessionId, "session_id")
-      .withInput(core::r_util::kActivityStateLaunching, "launching_state")
-      .withInput(core::r_util::kActivityStatePending, "pending_state");
-
-   core::Error error = dbConnection->execute(query);
-   if (error)
-      return error;
-
-   size_t numRows = query.getAffectedRows();
-   if (numRows == 1)
-   {
-      LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " activity_state now: running");
-   }
-   else
-   {
-      LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " activity_state did not change to running - remains: " + getSessionActivityState(sessionId, username));
-   }
-   if (numAffectedRows)
-      *numAffectedRows = numRows;
-
-   return core::Success();
-}
-
 core::Error getActiveSessionRecord(const std::string& inputSessionId, ActiveSessionRecord * sessionRecord)
 {
    std::string sessionId(inputSessionId);
@@ -1280,6 +1224,9 @@ core::Error setSessionActivityState(const std::string& sessionId, const std::str
       LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " activity_state did not change to: " + newState +
                         " remains: " + getSessionActivityState(sessionId, username));
    }
+
+   // Notify any waiting model requests that the activity state changed (even if this was updated on the other node)
+   api::handleUserJobStatusEvent(username);
 
    return core::Success();
 }

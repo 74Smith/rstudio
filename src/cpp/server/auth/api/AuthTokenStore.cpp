@@ -126,7 +126,6 @@ bool AuthTokenStore::validateApiRequest(const http::Request& request,
    std::string requestToken;
    if (!getAuthToken(request, &requestToken))
    {
-      LOG_DEBUG_MESSAGE("Invalid api request - no Authorization header or incorrect format for: " + request.debugInfo());
       return false;
    }
 

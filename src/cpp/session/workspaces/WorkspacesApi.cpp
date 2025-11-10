@@ -1806,7 +1806,7 @@ Error createNewSession(const std::string& hostPageUrl,
       // use the working dir as the project directory by default
       // use the special project "none" for the special empty project.
       std::string workingDirectory = workingDir;
-      std::string project = projectId == kProjectNoneId ? kProjectNone : workingDirectory;
+      std::string project = projectId.empty() || projectId == kProjectNoneId ? kProjectNone : workingDirectory;
 
       // check if this is a new user, and if so, save first project template if available
       // and override starting project
@@ -1819,6 +1819,53 @@ Error createNewSession(const std::string& hostPageUrl,
          workingDirectory = project;
          createProjectScope = true;
       }
+
+      LOG_DEBUG_MESSAGE("Creating RStudio sessions/active directory with specified project id: " + projectId + " project: " + project + " working dir: " + workingDirectory);
+
+      if (workingDirectory.empty())
+          workingDirectory = "~";
+      FilePath workingDirFilePath(expandTilde(workingDirectory));
+      std::string useProjectId = projectId;
+      if (!workingDirFilePath.exists())
+      {
+         LOG_ERROR_MESSAGE("New session working directory does not exist: " + workingDirFilePath.getAbsolutePath());
+         return Error(boost::system::errc::invalid_argument, "Invalid working directory: " + workingDirFilePath.getAbsolutePath(), ERROR_LOCATION);
+      }
+      // If the api did not specify the projectId and did specify a working directory that's not ~, see if we have a project_id for that working directory
+      // and use it as the project_id for the session.
+      else if (projectId.empty())
+      {
+         if (!workingDir.empty())
+         {
+            std::string foundProjectId = session::lookupProjectId(workingDirectory, options().userScratchPath(), options().sharedStoragePath());
+            if (!foundProjectId.empty())
+            {
+               if (!r_util::projectFromDirectory(workingDirFilePath).isEmpty())
+               {
+                  LOG_DEBUG_MESSAGE("Found projectId: " + foundProjectId + " for: " + workingDirectory + " for new session");
+                  useProjectId = foundProjectId;
+                  project = workingDirectory;
+               }
+               else
+               {
+                  LOG_DEBUG_MESSAGE("Found projectId: " + foundProjectId + " but: " + workingDirectory + " in not an RStudio project");
+                  useProjectId = kProjectNoneId;
+               }
+            }
+            else
+            {
+               LOG_DEBUG_MESSAGE("No projectId: for: " + workingDirectory + " for new session");
+               useProjectId = kProjectNoneId;
+            }
+         }
+         else {
+            LOG_DEBUG_MESSAGE("No projectId and no workingDir specified for new session");
+            useProjectId = kProjectNoneId;
+         }
+      }
+      else
+         useProjectId = projectId;
+      
 
       // allocate a new session for the project
       Error error = sessions->create(project, workingDirectory, launchParams, true, kWorkbenchRStudio, &sessionId);
@@ -1840,9 +1887,9 @@ Error createNewSession(const std::string& hostPageUrl,
       else
       {
          if (pNewProjectId != nullptr)
-            *pNewProjectId = projectId;
+            *pNewProjectId = useProjectId;
 
-         scope = r_util::SessionScope::fromProjectId(ProjectId(projectId), sessionId);
+         scope = r_util::SessionScope::fromProjectId(ProjectId(useProjectId), sessionId);
       }
    }
    else

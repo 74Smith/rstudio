@@ -243,7 +243,7 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    // (i.e. impersonate = true)
    // Note however that stopping a session only requires admin (write, impersonate = false)
    if (!api::validateRequest(ptrConnection, requestUser, Permission::WRITE, AccessLevel::USER,
-                             true /* impersonate */, false /* allow cookie */, true /* request user */, &authUser))
+                             true /* impersonate */, true /* allow cookie */, true /* request user */, &authUser))
    {
       ptrConnection->response().setStatusCode(http::status::Unauthorized);
       ptrConnection->writeResponse();
@@ -253,8 +253,6 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    json::Object forwardParams;
    if (hasLaunchParams)
       forwardParams["launch_parameters"] = launchParams;
-   if (projectId.empty()) // required by rworkspaces but not launch_session
-      projectId = kProjectNoneId;
    forwardParams["project_id"] = projectId;
    forwardParams["working_directory"] = workingDir;
    forwardParams["workbench"] = editorName;

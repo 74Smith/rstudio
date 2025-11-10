@@ -115,15 +115,6 @@ core::Error recordSessionStateChange(const std::string& sessionId,
                                      size_t * numAffectedRows = nullptr);
 
 /*
-* @brief Records a session state transition to running in the internal database
-* @param sessionId - Uniquely identifies the session. Eight hexadecimal chars, not the long session id that is a concatenation of multiple ids
-* @param username - The username
-* @param OUT numAffectedRows - Number of rows updated
-* @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
-*/
-core::Error recordSessionRunning(const std::string& sessionId, const std::string& username, size_t * numAffectedRows = nullptr);
-
-/*
 * @brief Records a state change for a terminated session.
 * @param sessionId - the session id
 * @param username - the user

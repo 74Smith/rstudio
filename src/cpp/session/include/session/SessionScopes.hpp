@@ -286,6 +286,7 @@ inline std::string sharedProjectId(const core::FilePath& sharedStoragePath,
 }
 #endif
 
+
 inline core::r_util::ProjectId toProjectId(const std::string& projectDir,
                              const core::FilePath& userScratchPath,
                              const core::FilePath& sharedStoragePath)
@@ -376,6 +377,52 @@ inline core::r_util::ProjectId toProjectId(const std::string& projectDir,
 
 
 } // anonymous namespace
+
+// Note - we need most of the logic from toProjectId above but since we are not changing
+// anything the logic is not quite the same. Returns an empty string if the projectDir is not
+// already in the project database.
+inline std::string lookupProjectId(const std::string& projectDir,
+                             const core::FilePath& userScratchPath,
+                             const core::FilePath& sharedStoragePath)
+{
+   // get the id map
+   core::FilePath projectIdsPath = projectIdsFilePath(userScratchPath);
+   std::map<std::string,std::string> idMap = projectIdsMap(projectIdsPath);
+
+   std::string id;
+
+   // look for this value
+   std::map<std::string,std::string>::iterator it;
+   for (it = idMap.begin(); it != idMap.end(); it++)
+   {
+      if (it->second == projectDir)
+      {
+         id = it->first;
+
+         return id;
+      }
+   }
+
+#ifndef _WIN32
+   // if this project belongs to someone else, try to look up its shared
+   // project ID
+   struct stat st;
+   if (::stat(projectDir.c_str(), &st) == 0 &&
+       st.st_uid != ::geteuid())
+   {
+      // fix it up to a shared project ID if we have one. this could happen
+      // if e.g. a project is opened as an unshared project and later opened
+      // as a shared one.
+      std::string sharedId = sharedProjectId(sharedStoragePath, projectDir);
+
+      if (!sharedId.empty())
+      {
+         return sharedId;
+      }
+   }
+#endif
+   return std::string();
+}
 
 inline core::r_util::ProjectIdToFilePath projectIdToFilePath(
                                     const core::FilePath& userScratchPath,
