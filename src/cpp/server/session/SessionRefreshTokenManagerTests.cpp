@@ -103,17 +103,21 @@ TEST_CASE("SessionRefreshTokenManager - getActiveTokenForSession retrieves creat
 
    // Create token
    boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() + boost::posix_time::hours(24 * 365);
-   auto result = manager.createTokenForSession("test-user", "test-session-123", expiry);
-   REQUIRE_FALSE(!result);
+   std::string sessionId = "test-session-123";
+   std::string username = "test-user";
+   auto token = manager.allocateToken(username, sessionId, expiry);
+   REQUIRE_FALSE(!token);
+
+   auto tokenHash = manager.recordTokenForSession(token.value(), sessionId);
 
    // Retrieve token
-   auto tokenResult = manager.getActiveTokenForSession("test-session-123");
+   auto tokenResult = manager.getActiveTokenForSession(sessionId);
 
    REQUIRE_FALSE(manager.isTokenRevoked(tokenResult.value().key).value());
 
    REQUIRE_FALSE(!tokenResult);
    REQUIRE(tokenResult.value().apiTokenType == ApiTokenType::SESSION_REFRESH);
-   REQUIRE(tokenResult.value().name == (kRpcSessionRefreshTokenPrefix + "test-session-123"));
+   REQUIRE(tokenResult.value().name == (kRpcSessionRefreshTokenPrefix + token.value().identity));
 }
 
 } // namespace tests

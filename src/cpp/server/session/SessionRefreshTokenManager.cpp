@@ -52,7 +52,7 @@ Result<Token> SessionRefreshTokenManager::allocateToken(const std::string& usern
    // such as created/last-used
    t.key = plainTextToken.value();
    t.identity = AuthTokenStore::getTokenIdentity(t.key);
-   t.name = kRpcSessionRefreshTokenPrefix + id;
+   t.name = kRpcSessionRefreshTokenPrefix + t.identity;
    t.expiry = expiry;
    t.isHashed = false; // Token allocated here isn't hashed. It will be hashed before inserting into the database
    t.scope = {auth::api::Permission::READ, auth::api::AccessLevel::USER};
