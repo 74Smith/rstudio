@@ -1603,6 +1603,35 @@ void downloadSessionRequestHandler(const core::http::Request& request,
 }
 
 
+void closeProjectHandler(boost::shared_ptr<http::AsyncConnection> pConnection)
+{
+   const core::http::Request& request = pConnection->request();
+   core::http::Response& response = pConnection->response();
+
+   if (request.queryParams().size() <= 0)
+   {
+      response.setError(http::status::BadRequest, "No projectId specified");
+      pConnection->writeResponse();
+      return;
+   }
+
+   std::string projectId = request.queryParamValue("projectId");
+
+   Error error = closeProject(options().userScratchPath(), projectId);
+   if (error)
+   {
+      response.setError(error);
+   }
+   else
+   {
+      response.setStatusCode(http::status::Ok);
+      api::sessionEvents().onSessionChanged();
+   }
+
+   pConnection->writeResponse();
+}
+
+
 void initialize()
 {
    Error error = socket_rpc::initialize();

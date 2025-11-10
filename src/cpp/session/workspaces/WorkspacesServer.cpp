@@ -236,7 +236,7 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
    std::size_t pos = uri.find("?");
    if (pos != std::string::npos)
       uri.erase(pos);
-   
+
    // TODO: [new-homepage] eliminate changes before releasing!!!
    auto neo = boost::algorithm::starts_with(request.virtualPath(), "/s");
    auto filepath = neo ? options().wwwPath().completePath("../homepage/dist") : options().wwwPath();
@@ -254,7 +254,7 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
       // this is the main page, so run it through a filter
       std::map<std::string, std::string> vars;
 
-      // read existing CSRF token 
+      // read existing CSRF token
       std::string csrfToken = core::http::getCSRFTokenCookie(request);
       vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
       vars["csrf_token_meta"] = kCSRFTokenCookie;
@@ -264,12 +264,12 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
 
       // return the index page with the token
       pResponse->setFile(filepath.completePath(
-            uri.substr(uri.rfind('/') + 1)), 
+            uri.substr(uri.rfind('/') + 1)),
             request, text::TemplateFilter(vars));
    }
    else
    {
-      
+
       http::util::fileRequestHandler(
                      filepath.getAbsolutePath(),
                      kWorkspacesHome,
@@ -663,18 +663,18 @@ void handleRpcRequest(
       if (error)
       {
          LOG_ERROR(error);
-         json::setJsonRpcError(error, &(ptrConnection->response()));         
+         json::setJsonRpcError(error, &(ptrConnection->response()));
       }
 
       std::string user;
-      error = json::readObject(eventJson, 
+      error = json::readObject(eventJson,
                                   "user", user);
       if (error)
       {
          LOG_ERROR(error);
          json::setJsonRpcError(error, &(ptrConnection->response()));
       }
-      
+
       system::User userInfo;
       error = core::system::User::getUserFromIdentifier(user,userInfo);
       if (error)
@@ -691,7 +691,7 @@ void handleRpcRequest(
                r_util::RpcActiveSessionsStorage::getDefaultRpcFunc(),
                "",
                nullptr);
-      
+
       ptrConnection->response().setNoCacheHeaders();
       ptrConnection->response().setContentType("application/json");
       std::stringstream str;
@@ -842,6 +842,9 @@ Error Server::init()
 
       httpServer_.addBlockingHandler(kWorkspacesHomeDownloadSession,
                                      home::downloadSessionRequestHandler);
+
+      httpServer_.addHandler(kWorkspacesHomeCloseProject,
+                                     home::closeProjectHandler);
 
       error = distributed_events::initializeAsync(home::handleEvent);
       if (error)

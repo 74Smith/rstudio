@@ -15,10 +15,16 @@
 
 #include "WorkbenchApi.hpp"
 
+#include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
+#include <core/r_util/RSessionContext.hpp>
 
 #include <server/DBActiveSessionStorage.hpp>
+#include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerPaths.hpp>
+
+#include <session/SessionWorkspaces.hpp>
 
 using namespace rstudio::core;
 
@@ -48,7 +54,7 @@ void handleCloseProjectRequest(boost::shared_ptr<core::http::AsyncConnection> pt
    json::Object params = request.kwparams;
 
    std::string username; // defaults to API user
-   bool invalid;
+   bool invalid = false;
    if (params.hasMember("username"))
    {
       json::Value userVal = params["username"];
@@ -91,16 +97,72 @@ void handleCloseProjectRequest(boost::shared_ptr<core::http::AsyncConnection> pt
    }
    username = authUser;
 
-   error = storage::closeProjectById(username, projectId);
+   // TODO: use this once project metadata is in the database
+   // error = storage::closeProjectById(username, projectId);
 
-   if (error)
+
+   // FIXME: temporary implementation cribbed from ServerMultiSession
+
+   // we need to call the rworkspaces executable to sort this out
+   // (since it will be able to read from the user's shared storage).
+   // however, we don't know exactly where in the cluster the rworkspaces
+   // executable is (or even if it's in the cluster) so we need to
+   // go in through the front http door and allow the system to route to
+   // (and if necessary create) the rworkspaces process
+
+   // create blocking client for the main server url
+   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
+      new http::LocalStreamAsyncClient(ptrConnection->ioContext(), serverLocalSocketPath()));
+
+   // build URI
+   r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
+   std::string uri = r_util::urlPathForSessionScope(scope);
+   uri.pop_back(); // remove the trailing /
+   uri += std::string(kWorkspacesHomeCloseProject) + "?projectId=" + projectId;
+
+   // build request
+   http::Request projRequest;
+   projRequest.setMethod("GET");
+   projRequest.setUri(uri);
+   bool sslEnabled = getServerBoolOption(kSslEnabled);
+   std::string wwwPort = options().wwwPort(sslEnabled);
+
+   // As this is a loopback request to locahost, it needs to set the Host, and X-Forwarded-* headers like a regular proxy server.
+   static const std::string headerNames[] = { "Host", "X-Forwarded-Proto", "X-Forwarded-Host", "X-Forwarded-Port", "Forwarded", "X-RStudio-Request"};
+
+   for (const std::string& headerName : headerNames)
    {
-      writeErrorResponse(ptrConnection, error);
-      return;
+      const std::string& headerVal = ptrConnection->request().headerValue(headerName);
+      if (!headerVal.empty())
+         projRequest.setHeader(headerName, headerVal);
    }
 
-   ptrConnection->response().setStatusCode(http::status::Ok);
-   ptrConnection->writeResponse();
+   projRequest.setHeader("Accept", "*/*");
+   projRequest.setHeader("Connection", "close");
+   projRequest.setHeader("Cookie", ptrConnection->request().headerValue("cookie"));
+   std::string userHeader = getServerStringOption(kAuthProxyUserHeader);
+   std::string proxiedUser = ptrConnection->request().headerValue(userHeader);
+   if (!proxiedUser.empty())
+      projRequest.setHeader(userHeader, proxiedUser);
+
+   LOG_DEBUG_MESSAGE("- Request to workspaces to close project: " + uri + (proxiedUser.empty() ? "" : " proxied user: " + proxiedUser));
+
+   // execute
+   pClient->request().assign(projRequest);
+   pClient->execute(
+      [ptrConnection](const http::Response&)
+      {
+         LOG_DEBUG_MESSAGE("Successfully closed project via rworkspaces");
+         ptrConnection->response().setStatusCode(http::status::Ok);
+         ptrConnection->writeResponse();
+      },
+      [ptrConnection](const core::Error& error)
+      {
+         LOG_ERROR_MESSAGE("Error closing project via rworkspaces");
+         LOG_ERROR(error);
+         writeErrorResponse(ptrConnection, error);
+      }
+   );
 }
 
 } // namespace api

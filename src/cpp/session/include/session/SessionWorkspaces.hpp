@@ -54,6 +54,7 @@
 #define kWorkspacesHomeSuspendSessions      kWorkspacesPath "/suspend_sessions"
 #define kWorkspacesHomeUpdateLaunchParams   kWorkspacesPath "/update_session_launch_params"
 #define kWorkspacesHomeDownloadSession      kWorkspacesPath "/download_session"
+#define kWorkspacesHomeCloseProject         kWorkspacesPath "/close_project"
 
 #define kWorkspacesSessionStatusEventMethod "session_status_event"
 #define kWorkspacesSessionStatusUpdateMethod "session_status_update"
@@ -85,7 +86,7 @@ inline core::Error mergeSettings(const core::FilePath& path, core::json::Object*
       return core::Success();
    }
 
-   // Read the settings JSON 
+   // Read the settings JSON
    core::Error error = core::readStringFromFile(path, &contents);
    if (error)
       return error;
@@ -122,7 +123,7 @@ inline bool initializeUserSettings(core::json::Object* pSettings)
    core::json::Object settings;
    std::string contents;
 
-   // Get default values from the preferences schema 
+   // Get default values from the preferences schema
    core::Error error = core::system::executablePath("rworkspaces", &exePath);
    if (error)
    {
@@ -222,6 +223,23 @@ inline core::FilePath workspacesLocalStreamPath(const std::string& username)
 inline core::FilePath getSharedProjectsPath(const core::FilePath& sharedStoragePath)
 {
    return sharedStoragePath.completeChildPath(kProjectSharedDir);
+}
+
+inline core::FilePath projectClosedPath(const core::FilePath& userScratchPath, const std::string& projectId)
+{
+   core::FilePath projectSettingsPath = userScratchPath.completeChildPath(kProjectsSettings);
+   return projectSettingsPath.completeChildPath(projectId + ".closed");
+}
+
+inline bool isProjectClosed(const core::FilePath& userScratchPath, const std::string& projectId)
+{
+   return projectClosedPath(userScratchPath, projectId).exists();
+}
+
+inline core::Error closeProject(const core::FilePath& userScratchPath, const std::string& projectId)
+{
+   // The content of the file doesn't matter, but this makes it more visible
+   return core::file_utils::writeFile(projectClosedPath(userScratchPath, projectId), projectId);
 }
 
 inline core::json::Array getActiveSessions(
@@ -391,7 +409,7 @@ inline core::Error getSharedProjects(int maxRecords,
          FilePath projFile = FilePath((*fileIt).getValue().getString());
          if (!projFile.exists())
             continue;
-         
+
          // the value returned by getFileChangeTime is wrong. Oh well
          // at least we can make it into a proper millis timestamp like the others
          entry["created"] = date_time::millisecondsSinceEpoch(projFile.getFileChangeTime());
@@ -411,6 +429,12 @@ inline core::Error getSharedProjects(int maxRecords,
       std::string projectDir = entry["project_dir"].getString();
       r_util::ProjectId projectId = session::projectToProjectId(
            userScratchPath, sharedStoragePath, projectDir);
+
+      if (isProjectClosed(userScratchPath, projectId.asString()))
+      {
+         continue;
+      }
+
       entry["project_id"] = projectId.asString();
       entry["original_project_id"] = FilePath(it->absolutePath()).getStem();
 
@@ -469,8 +493,8 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
    FilePath projectMruPath = listsPath.completeChildPath(kProjectNameMruList);
    if (!projectMruPath.exists())
    {
-      // Starting an R session will copy the legacy kProjectMruList file to the new 
-      // kProjectNameMruList file. This new list supports storing optional custom project names 
+      // Starting an R session will copy the legacy kProjectMruList file to the new
+      // kProjectNameMruList file. This new list supports storing optional custom project names
       // (tab separated from the project path). If the user hasn't started a session
       // since upgrading fall back on the legacy list.
       projectMruPath = listsPath.completeChildPath(kProjectMruList);
@@ -533,7 +557,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
    BOOST_FOREACH(RecentProject project, projectMru)
    {
       FilePath rProjFile = FilePath::resolveAliasedPath(project.path, userHomePath);
-      
+
       // the rest of everything expects a directory for a project, not the .RProj file itself
       auto projDir = rProjFile.getParent();
 
@@ -572,6 +596,12 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
                                                  userScratchPath,
                                                  sharedStoragePath,
                                                  project.path);
+
+      if (isProjectClosed(userScratchPath, projectId.asString()))
+      {
+         continue;
+      }
+
       json::Object projectJson;
       projectJson["name"] = projDir.getFilename();
       projectJson["path"] = project.path;
