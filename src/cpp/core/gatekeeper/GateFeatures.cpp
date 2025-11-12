@@ -40,6 +40,8 @@ Feature getFeatureForString(const std::string& feature)
       return OffHostExecution;
    if (feature == kFeatureAuditedJobs)
       return Audited_Jobs;
+   if (feature == kFeatureWorkbenchApi)
+      return WorkbenchApi;
 
    LOG_DEBUG_MESSAGE("Unknown Feature string requested: " + feature);
    return Unknown;

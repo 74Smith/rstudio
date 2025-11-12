@@ -27,6 +27,7 @@
 #include <server/auth/api/AuthTokenStore.hpp>
 
 #include <server/auth/api/TokenFile.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 
 #include "../../user_service/NssConfig.hpp"
 
@@ -304,6 +305,19 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
       return;
    }
    const auto params = paramsOptional.get();
+
+   // user api tokens are used for the workbench public API - which requires a license check
+   if (params.apiTokenType == ApiTokenType::USER_API)
+   {
+      Error error;
+      if (!gatekeeper::isFeatureAllowed(core::gatekeeper::WorkbenchApi, &error))
+      {
+         LOG_WARNING_MESSAGE("USER_API token provisioning denied: " + error.getProperty("description"));
+         error.addOrUpdateProperty("description", "USER_API token provisioning requires Enhanced or Advanced license tier");
+         writeErrorResponse(pConnection, error);
+         return;
+      }
+   }
 
    if (params.force)
    {

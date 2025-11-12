@@ -1,0 +1,45 @@
+/*
+ * WorkbenchApiGate.cpp
+ *
+ * Copyright (C) 2025 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <server/gatekeeper/feature_gates/WorkbenchApiGate.hpp>
+
+namespace rstudio {
+namespace server {
+namespace gatekeeper {
+
+using namespace core::activation;
+
+WorkbenchApiGate::WorkbenchApiGate()
+   : FeatureGate(core::gatekeeper::WorkbenchApi, "Workbench API", LicenseTier::Enhanced)
+{
+}
+
+WorkbenchApiGate::~WorkbenchApiGate()
+{
+}
+
+bool WorkbenchApiGate::checkFeatureAllowed(const LicenseTier& tier) const
+{
+   return tier >= LicenseTier::Enhanced;
+}
+
+std::string WorkbenchApiGate::disableFeatureInstructions() const
+{
+   return "Workbench API access requires Enhanced or Advanced license tier.";
+}
+
+} // namespace gatekeeper
+} // namespace server
+} // namespace rstudio

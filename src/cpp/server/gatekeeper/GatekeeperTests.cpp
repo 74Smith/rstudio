@@ -197,6 +197,16 @@ test_context("Feature Gating")
          LicenseFeaturePair(activation::Advanced, true)
       });
    }
+
+   test_that("Workbench API is Feature Gated")
+   {
+      check(core::gatekeeper::WorkbenchApi, {
+         LicenseFeaturePair(activation::RSPLegacy, false),
+         LicenseFeaturePair(activation::Basic, false),
+         LicenseFeaturePair(activation::Enhanced, true),
+         LicenseFeaturePair(activation::Advanced, true)
+      });
+   }
 }
 
 TEST_CASE("Feature Allowed RPC Handlers")

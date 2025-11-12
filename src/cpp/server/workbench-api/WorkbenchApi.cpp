@@ -27,6 +27,7 @@
 #include <server/ServerScheduler.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/session/ServerSessionProxy.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server/ServerObject.hpp>
 
@@ -160,6 +161,14 @@ bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnectio
                      const std::string& username, Permission permission, AccessLevel accessLevel,
                      bool impersonate, bool allowAuthCookie, bool requireUser, std::string* pAuthUser)
 {
+   // Check license tier for Workbench API access
+   Error error;
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::WorkbenchApi, &error))
+   {
+      LOG_WARNING_MESSAGE("Workbench API access denied: " + error.getProperty("description"));
+      return false;
+   }
+
    const core::http::Request& request = ptrConnection->request();
    std::string tokenUser;
    std::string requestUser;

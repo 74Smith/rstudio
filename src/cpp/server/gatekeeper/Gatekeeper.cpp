@@ -26,6 +26,7 @@
 #include <server/gatekeeper/feature_gates/LoadBalancingGate.hpp>
 #include <server/gatekeeper/feature_gates/MonitorGate.hpp>
 #include <server/gatekeeper/feature_gates/OffHostExecutionGate.hpp>
+#include <server/gatekeeper/feature_gates/WorkbenchApiGate.hpp>
 
 namespace rstudio {
 namespace server {
@@ -69,6 +70,7 @@ Gatekeeper::Gatekeeper()
    gates_[LoadBalancing] = std::shared_ptr<FeatureGate>(new LoadBalancingGate());
    gates_[Monitoring] = std::shared_ptr<FeatureGate>(new MonitorGate());
    gates_[OffHostExecution] = std::shared_ptr<FeatureGate>(new OffHostExecutionGate());
+   gates_[WorkbenchApi] = std::shared_ptr<FeatureGate>(new WorkbenchApiGate());
 }
 
 Gatekeeper::~Gatekeeper()

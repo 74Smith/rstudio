@@ -146,6 +146,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    gatekeeper/feature_gates/LoadBalancingGate.cpp
    gatekeeper/feature_gates/MonitorGate.cpp
    gatekeeper/feature_gates/OffHostExecutionGate.cpp
+   gatekeeper/feature_gates/WorkbenchApiGate.cpp
    job_launcher/ConfigParams.cpp
    job_launcher/Job.cpp
    job_launcher/LauncherClient.cpp

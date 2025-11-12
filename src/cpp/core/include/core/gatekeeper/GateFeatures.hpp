@@ -31,6 +31,7 @@ namespace gatekeeper {
 #define kFeatureMonitor               "monitor"
 #define kFeatureOffHostExecution      "off-host-execution"
 #define kFeatureAuditedJobs           "audited-jobs"
+#define kFeatureWorkbenchApi          "workbench-api"
 
 enum Feature
 {
@@ -43,6 +44,7 @@ enum Feature
    LoadBalancing,
    Monitoring,
    OffHostExecution,
+   WorkbenchApi,
 
    Unknown
 };
