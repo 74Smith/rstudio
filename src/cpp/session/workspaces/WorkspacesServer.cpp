@@ -259,6 +259,9 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
       vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
       vars["csrf_token_meta"] = kCSRFTokenCookie;
 
+      // pass admin legacy homepage setting to client
+      vars["admin_use_legacy_homepage"] = options().useLegacyHomepage() ? "true" : "false";
+
       // disable caching so the CSRF token isn't cached
       pResponse->setNoCacheHeaders();
 

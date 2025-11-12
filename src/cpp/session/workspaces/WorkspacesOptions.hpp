@@ -142,6 +142,11 @@ public:
       return showUserHomePage_;
    }
 
+   bool useLegacyHomepage() const
+   {
+      return useLegacyHomepage_;
+   }
+
    core::FilePath wwwPath() const
    {
       return core::FilePath(wwwPath_.c_str());
@@ -230,6 +235,7 @@ private:
    std::string wwwFrameOrigin_;
    std::string allowProjectSharing_;
    bool showUserHomePage_;
+   bool useLegacyHomepage_;
    std::string firstProjectTemplatePath_;
 
    std::string launcherSessionsEnabled_;

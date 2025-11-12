@@ -70,7 +70,7 @@ export function HomepageHeader(props: HomepageHeaderProps): JSX.Element {
                 style={ { marginRight: '1rem' } }
                 href="#"
                 onClick={ () => {
-                  window.localStorage.removeItem('use-legacy-homepage');
+                  window.localStorage.setItem('use-legacy-homepage', 'false');
                   window.location.reload();
                 } }
               >

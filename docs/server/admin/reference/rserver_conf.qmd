@@ -287,6 +287,14 @@ Indicates whether or not to show the user home page upon login.
 Type: bool  
 Default: `1  `
   
+#### **use-legacy-homepage** 
+{{< tier Workbench >}}
+  
+Set legacy homepage as the default for users who haven't made an explicit choice. Users can still individually opt into the new homepage.  
+  
+Type: bool  
+Default: `0  `
+  
 #### **r-versions-scan** 
 {{< tier Workbench >}}
   

@@ -153,6 +153,7 @@ const PositIcon = (props: SVGProps<SVGSVGElement>) => {
 
 const Controls = ({ username }: { username: string }) => {
   const [open, setOpen] = useState(false)
+
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>

@@ -216,6 +216,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
    showUserHomePage_ = core::system::getenv(kRStudioUserHomePage) == "1";
    core::system::unsetenv(kRStudioUserHomePage);
 
+   useLegacyHomepage_ = core::system::getenv("RSTUDIO_USE_LEGACY_HOMEPAGE") == "1";
+   core::system::unsetenv("RSTUDIO_USE_LEGACY_HOMEPAGE");
+
    // expand $USER if present in path
    core::system::Options environment;
    core::system::setenv(&environment, "USER", core::system::username());

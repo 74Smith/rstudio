@@ -233,6 +233,13 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       // Set up RPC environment variables for ActiveSession RPCs.
       core::system::setenv(&(pProfile->config.environment), kServerRpcSocketPathEnvVar, serverRpcSocketPath().getAbsolutePath());
       core::system::setenv(&(pProfile->config.environment), kServerLocalSocketPathEnvVar, serverLocalSocketPath().getAbsolutePath());
+
+      // set environment variable indicating if legacy homepage should be the default
+      if (getServerBoolOption(kServerUseLegacyHomepage))
+      {
+         core::system::setenv(&(pProfile->config.environment),
+                              "RSTUDIO_USE_LEGACY_HOMEPAGE", "1");
+      }
    }
    else
       LOG_DEBUG_MESSAGE("In sessionProfileFilter not for workspaces scope");

@@ -133,6 +133,9 @@ void Options::addOverlayOptions(
       (kServerUserHomePage,
       value<std::string>(&overlayOptions_[kServerUserHomePage])->default_value("1"),
       "Indicates whether or not to show the user home page upon login.")
+      (kServerUseLegacyHomepage,
+      value<std::string>(&overlayOptions_[kServerUseLegacyHomepage])->default_value("0"),
+      "Set legacy homepage as the default for users who haven't made an explicit choice. Users can still individually opt into the new homepage.")
       (kServerRVersionsScan,
       value<std::string>(&overlayOptions_[kServerRVersionsScan])->default_value("1"),
       "Indicates whether or not to scan for available R versions on the system.")

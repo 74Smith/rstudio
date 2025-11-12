@@ -63,6 +63,7 @@
 #define kServerProjectSharing                        "server-project-sharing"
 #define kServerProjectSharingRootDir                 "server-project-sharing-root-dir"
 #define kServerUserHomePage                          "server-user-home-page"
+#define kServerUseLegacyHomepage                     "use-legacy-homepage"
 #define kServerRVersionsScan                         "r-versions-scan"
 #define kServerModulesBinPath                        "modules-bin-path"
 #define kAdminEnabled                                "admin-enabled"

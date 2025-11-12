@@ -865,7 +865,7 @@ Error isUserLicensed(const std::string& username,
       }
       if (!*pLicensed)
       {
-         LOG_WARNING_MESSAGE("No license available for user '" + username);
+         LOG_WARNING_MESSAGE("No license available for user '" + username + "'");
       }
       // named user licensing is in place, so forward the result
       // of the licensing check
@@ -892,19 +892,18 @@ Error isUserLicensed(const system::User& user,
    if (error)
       return error;
 
-   if (*pLocked)
-     LOG_DEBUG_MESSAGE("Found locked user in database: " + user.getUsername());
-   else
-     LOG_DEBUG_MESSAGE("Found unlocked user in database: " + user.getUsername());
-
    // If they already exist, just update their last sign-in
    if (exists)
    {
       if (*pLocked)
       {
+         LOG_DEBUG_MESSAGE("Found locked user in database: " + user.getUsername());
          *pLicensed = false;
          return Success();
       }
+      else
+         LOG_DEBUG_MESSAGE("Found unlocked user in database: " + user.getUsername());
+
 
       if (overlay::isUserActive(lastSignin, user.getUsername()))
       {

@@ -224,6 +224,12 @@
             "description": "Indicates whether or not to show the user home page upon login."
          },
          {
+            "name": {"constant": "kServerUseLegacyHomepage", "value": "use-legacy-homepage"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Set legacy homepage as the default for users who haven't made an explicit choice. Users can still individually opt into the new homepage."
+         },
+         {
             "name": {"constant": "kServerRVersionsScan", "value": "r-versions-scan"},
             "type": "bool",
             "defaultValue": true,
