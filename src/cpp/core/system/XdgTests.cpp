@@ -118,30 +118,30 @@ test_context("XDG")
       std::string xdgConfigA = fmt::format("{}/xdg-a", testDir);
       std::string xdgConfigB = fmt::format("{}/xdg-b", testDir);
       std::string xdgConfigDirs = fmt::format("{}:{}", xdgConfigA, xdgConfigB);
-      
+
       {
          EnvironmentScope scope("XDG_CONFIG_DIRS", xdgConfigDirs.c_str());
-         
+
          // Find logging.conf in default path
          CHECK(systemConfigFile("logging.conf") == FilePath("/etc/rstudio/logging.conf"));
-         
+
          // Even if one of the XDG directories exist, we ignore it since it doesn't contain
          // the logging.conf file we're looking for.
          boost::filesystem::create_directories(xdgConfigB);
          CHECK(systemConfigFile("logging.conf") == FilePath("/etc/rstudio/logging.conf"));
-         
+
          // The 'rstudio' directory exists in one of the XDG config directories, but it
          // does not contain the system config file we're searching for, so it's skipped
          FilePath rstudioXdgConfigB = FilePath(xdgConfigB).completePath("rstudio");
          rstudioXdgConfigB.ensureDirectory();
          CHECK(systemConfigFile("logging.conf") == FilePath("/etc/rstudio/logging.conf"));
-         
+
          // If we create the file now, it should be used.
          FilePath logFile = FilePath(xdgConfigB).completePath("rstudio/logging.conf");
          CHECK(logFile.getParent().ensureDirectory() == Success());
          CHECK(logFile.ensureFile() == Success());
          CHECK(systemConfigFile("logging.conf") == logFile);
-         
+
          // If RSTUDIO_CONFIG_DIR is set, then that should be used, even if the logging.conf
          // file does not yet exist in that directory. That is, RSTUDIO_CONFIG_DIR overrides.
          {
@@ -149,10 +149,51 @@ test_context("XDG")
             CHECK(systemConfigFile("logging.conf") == FilePath(testDir).completeChildPath("logging.conf"));
          }
       }
-      
+
       // clean up
       boost::filesystem::remove_all(testDir);
-      
+
+   }
+
+   test_that("systemConfigFile() finds files in subdirectories")
+   {
+      // set up XDG directories in tempdir
+      char templateString[] = "/tmp/rstudio-XXXXXX";
+      char* testDir = ::mkdtemp(templateString);
+      std::string xdgConfigA = fmt::format("{}/xdg-a", testDir);
+      std::string xdgConfigB = fmt::format("{}/xdg-b", testDir);
+      std::string xdgConfigDirs = fmt::format("{}:{}", xdgConfigA, xdgConfigB);
+
+      {
+         EnvironmentScope scope("XDG_CONFIG_DIRS", xdgConfigDirs.c_str());
+
+         // Create config file in a subdirectory: xdg-b/rstudio/database/config.json
+         FilePath configFile = FilePath(xdgConfigB).completePath("rstudio/database/config.json");
+         CHECK(configFile.getParent().ensureDirectory() == Success());
+         CHECK(configFile.ensureFile() == Success());
+
+         // Should find the file when searching for "database/config.json"
+         CHECK(systemConfigFile("database/config.json") == configFile);
+
+         // Create another config file in xdg-a (which has higher priority)
+         FilePath configFileA = FilePath(xdgConfigA).completePath("rstudio/database/config.json");
+         CHECK(configFileA.getParent().ensureDirectory() == Success());
+         CHECK(configFileA.ensureFile() == Success());
+
+         // Should now find the file in xdg-a since it's searched first
+         CHECK(systemConfigFile("database/config.json") == configFileA);
+
+         // Test with deeper subdirectory nesting: server/auth/ldap/config.json
+         FilePath deepConfigFile = FilePath(xdgConfigB).completePath("rstudio/server/auth/ldap/config.json");
+         CHECK(deepConfigFile.getParent().ensureDirectory() == Success());
+         CHECK(deepConfigFile.ensureFile() == Success());
+
+         // Should find the deeply nested file
+         CHECK(systemConfigFile("server/auth/ldap/config.json") == deepConfigFile);
+      }
+
+      // clean up
+      boost::filesystem::remove_all(testDir);
    }
 }
 

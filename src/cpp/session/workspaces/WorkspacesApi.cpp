@@ -759,16 +759,34 @@ void cullInvalidSessions(const std::vector<boost::shared_ptr<r_util::ActiveSessi
    }
 }
 
-std::string getSettingsFileFromProfileDir(const std::string& profileDir, const std::string& defaultFile)
+FilePath getSettingsFileFromProfileDirOrXdg(const std::string& profileDir, const std::string& defaultFile)
 {
-   core::FilePath path = core::FilePath(profileDir).completeChildPath("settings.json");
-   if (!core::FilePath(path).exists())
+   // If a profile directory is explicitly specified, check there first
+   if (!profileDir.empty())
    {
+      // Check for settings.json in the profile directory
+      core::FilePath path = core::FilePath(profileDir).completeChildPath("settings.json");
+      if (path.exists())
+      {
+         LOG_DEBUG_MESSAGE("Merging settings template from profile dir: " + path.getAbsolutePath());
+         return path;
+      }
+
+      // Check for the default file in the profile directory
       path = core::FilePath(profileDir).completeChildPath(defaultFile);
+      if (path.exists())
+      {
+         LOG_DEBUG_MESSAGE("Merging settings template from profile dir: " + path.getAbsolutePath());
+         return path;
+      }
    }
-   LOG_DEBUG_MESSAGE("Merging settings template: " + path.getAbsolutePath());
-   return path.getAbsolutePath();
+
+   // Fall back to searching XDG_CONFIG_DIRS
+   FilePath xdgPath = core::system::xdg::systemConfigFile(defaultFile);
+   LOG_DEBUG_MESSAGE("Merging settings template from XDG: " + xdgPath.getAbsolutePath());
+   return xdgPath;
 }
+
 
 bool validPwbProject(const core::json::Object& projMetadata)
 {
@@ -1788,15 +1806,21 @@ Error createNewSession(const std::string& hostPageUrl,
       else if (workbench == kWorkbenchVSCode)
       {
          scope = r_util::SessionScope::vscodeSession(sessionId);
+         FilePath settingsTemplate = getSettingsFileFromProfileDirOrXdg(
+                                         options().vscodeProfileDir(),
+                                         "vscode-user-settings.json");
          copyCodeServerUserSettingsTemplate("VS Code user settings",
-                                            getSettingsFileFromProfileDir(options().vscodeProfileDir(), "vscode-user-settings.json"),
+                                            settingsTemplate.getAbsolutePath(),
                                             options().vscodeUserDataDir());
       }
       else if (workbench == kWorkbenchPositron)
       {
          scope = r_util::SessionScope::positronSession(sessionId);
+         FilePath settingsTemplate = getSettingsFileFromProfileDirOrXdg(
+                                         options().positronProfileDir(),
+                                         "positron-user-settings.json");
          copyCodeServerUserSettingsTemplate("Positron user settings",
-                                            getSettingsFileFromProfileDir(options().positronProfileDir(), "positron-user-settings.json"),
+                                            settingsTemplate.getAbsolutePath(),
                                             options().positronUserDataDir());
       }
    }
