@@ -28,6 +28,7 @@
 #include <session/SessionRouteLock.hpp>
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionOptionsOverlay.hpp>
+#include <session/SessionWorkspaces.hpp>
 
 #include "modules/overlay/AdminNotification.hpp"
 
@@ -139,6 +140,30 @@ void onClientInit()
    session::adminNotificationHandler().handleNewAdminNotifications();
 }
 
+void onSessionInfo(json::Object*)
+{
+   // When the session info is updated, check to see if the user has opened a project. This
+   // fires every time someone attaches to the session, so if a project is closed while a
+   // session is active/suspended and then the user attaches to the session again, the project
+   // will be reopened. If we would prefer to leave the project closed in this edge case, we
+   // can move this to a different place in the control flow.
+   std::string projectId = session::options().sessionScope().project();
+   if (projectId.empty())
+   {
+      return;
+   }
+   FilePath userScratchPath = session::options().userScratchPath();
+   FilePath closedPath = session::workspaces::projectClosedPath(userScratchPath, projectId);
+   // If the project has been closed, reopen it by removing the marker file.
+   Error error = closedPath.removeIfExists();
+   if (error)
+   {
+      // If the close file couldn't be deleted, log the error, but there's not much
+      // we can do about it. It won't prevent the user from loading the project.
+      LOG_ERROR(error);
+   }
+}
+
 void onShutdown(boost::function<core::Error()> removeRouteFunction)
 {
    Error error = removeRouteFunction();
@@ -198,6 +223,9 @@ Error initialize()
 
    // connect to client init
    module_context::events().onClientInit.connect(onClientInit);
+
+   // connect to session info event
+   module_context::events().onSessionInfo.connect(onSessionInfo);
 
    // connect to destroyed event
    module_context::events().onDestroyed.connect(onDestroyed);
