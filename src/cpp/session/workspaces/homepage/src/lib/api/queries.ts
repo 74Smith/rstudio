@@ -389,3 +389,11 @@ export const useOAuthProviders = () => {
     }
   })
 }
+
+export const useLauncherGetInfo = () => {
+  const apiClient = useApiClient()
+  return useQuery({
+    queryKey: ["getInfo"],
+    queryFn: async () => apiClient.getLauncherInfo()
+  })
+}

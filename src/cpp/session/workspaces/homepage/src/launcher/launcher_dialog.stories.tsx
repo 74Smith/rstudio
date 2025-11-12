@@ -50,20 +50,19 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const baseInfo = () => {
+const baseInfo = (setInfo?: (info: InfoResult) => InfoResult) => {
   const result = structuredClone(MOCK_GET_INFO)
   result.workbenches["VS Code"].allow_insecure_context = true
   result.workbenches.Positron.allow_insecure_context = true
+  setInfo?.(result)
   return result
 }
 
 const successfulHandlers = ({
   aws,
   databricks,
-  snowflake,
-  setInfo
-}: Partial<{ aws: boolean; databricks: boolean; snowflake: boolean; setInfo?: (info: InfoResult) => InfoResult }>) => [
-  http.post("/api/launcher/get_info", () => HttpResponse.json(setInfo ? setInfo(baseInfo()) : baseInfo())),
+  snowflake
+}: Partial<{ aws: boolean; databricks: boolean; snowflake: boolean }>) => [
   http.post("/api/server/aws_roles", () =>
     HttpResponse.json({
       result: true,
@@ -96,8 +95,9 @@ const successfulHandlers = ({
 ]
 
 const apiClient = new ApiClient()
-const launcherClient = () => {
+const launcherClient = (info?: InfoResult) => {
   const client = new LauncherClient(apiClient)
+  client.info = client.postProcessInfo(info ?? baseInfo())
   client.emptyProjectId = MOCK_MODEL.empty_project_id
   return client
 }
@@ -117,7 +117,13 @@ export const Default: Story = {
 export const ForbidInsecure: Story = {
   args: {
     open: true,
-    launcherClient: launcherClient()
+    launcherClient: launcherClient(
+      baseInfo((info) => {
+        info.workbenches["VS Code"].allow_insecure_context = false
+        info.workbenches.Positron.allow_insecure_context = false
+        return info
+      })
+    )
   },
   parameters: {
     msw: {
@@ -125,12 +131,7 @@ export const ForbidInsecure: Story = {
         ...successfulHandlers({
           aws: true,
           databricks: true,
-          snowflake: true,
-          setInfo: (info) => {
-            info.workbenches["VS Code"].allow_insecure_context = false
-            info.workbenches.Positron.allow_insecure_context = false
-            return info
-          }
+          snowflake: true
         })
       ]
     }
@@ -140,7 +141,16 @@ export const ForbidInsecure: Story = {
 export const DisabledProfiles: Story = {
   args: {
     open: true,
-    launcherClient: launcherClient()
+    launcherClient: launcherClient(
+      baseInfo((info) => {
+        const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
+        if (lim) {
+          lim.defaultValue = "1"
+          lim.maxValue = "2"
+        }
+        return info
+      })
+    )
   },
   parameters: {
     msw: {
@@ -148,15 +158,7 @@ export const DisabledProfiles: Story = {
         ...successfulHandlers({
           aws: true,
           databricks: true,
-          snowflake: true,
-          setInfo: (info) => {
-            const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
-            if (lim) {
-              lim.defaultValue = "1"
-              lim.maxValue = "2"
-            }
-            return info
-          }
+          snowflake: true
         })
       ]
     }
@@ -168,7 +170,16 @@ export const ExistingSessionWithProfile: Story = {
     open: true,
     title: "Resume Session",
     trigger: <Button>Resume Session</Button>,
-    launcherClient: launcherClient()
+    launcherClient: launcherClient(
+      baseInfo((info) => {
+        const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
+        if (lim) {
+          lim.defaultValue = "1"
+          lim.maxValue = "2"
+        }
+        return info
+      })
+    )
   },
   decorators: [
     (Story) => {
@@ -204,15 +215,7 @@ export const ExistingSessionWithProfile: Story = {
         ...successfulHandlers({
           aws: true,
           databricks: true,
-          snowflake: true,
-          setInfo: (info) => {
-            const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
-            if (lim) {
-              lim.defaultValue = "1"
-              lim.maxValue = "2"
-            }
-            return info
-          }
+          snowflake: true
         })
       ]
     }
@@ -224,7 +227,16 @@ export const ExistingSessionCustom: Story = {
     open: true,
     title: "Resume Session",
     trigger: <Button>Resume Session</Button>,
-    launcherClient: launcherClient()
+    launcherClient: launcherClient(
+      baseInfo((info) => {
+        const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
+        if (lim) {
+          lim.defaultValue = "1"
+          lim.maxValue = "2"
+        }
+        return info
+      })
+    )
   },
   decorators: [
     (Story) => {
@@ -269,15 +281,7 @@ export const ExistingSessionCustom: Story = {
         ...successfulHandlers({
           aws: true,
           databricks: true,
-          snowflake: true,
-          setInfo: (info) => {
-            const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
-            if (lim) {
-              lim.defaultValue = "1"
-              lim.maxValue = "2"
-            }
-            return info
-          }
+          snowflake: true
         })
       ]
     }
@@ -286,7 +290,12 @@ export const ExistingSessionCustom: Story = {
 
 export const OneCluster: Story = {
   args: {
-    launcherClient: launcherClient()
+    launcherClient: launcherClient(
+      baseInfo((info) => {
+        info.clusters = [info.clusters[1]]
+        return info
+      })
+    )
   },
   parameters: {
     msw: {
@@ -294,11 +303,7 @@ export const OneCluster: Story = {
         ...successfulHandlers({
           aws: true,
           databricks: true,
-          snowflake: true,
-          setInfo: (info) => {
-            info.clusters = [info.clusters[1]]
-            return info
-          }
+          snowflake: true
         })
       ]
     }

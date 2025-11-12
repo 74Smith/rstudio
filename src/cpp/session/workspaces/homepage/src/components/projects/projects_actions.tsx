@@ -17,8 +17,14 @@ import { log } from "@/lib/logging"
 const LauncherButton = ({
   data,
   projects,
-  enabled = true
-}: { data: ProjectTableRow[]; projects: ProjectRow[]; enabled?: boolean } & React.ComponentProps<"div">) => {
+  enabled = true,
+  pending = false
+}: {
+  data: ProjectTableRow[]
+  projects: ProjectRow[]
+  enabled?: boolean
+  pending?: boolean
+} & React.ComponentProps<"div">) => {
   const {
     setLauncherProject,
     clearLauncherOptions,
@@ -49,7 +55,7 @@ const LauncherButton = ({
       variant="outline"
       size="sm"
       className="cursor-pointer"
-      disabled={!enabled || selectedIds.length > 1}
+      disabled={!enabled || selectedIds.length > 1 || pending}
       onClick={() => {
         // If there is a single row selected, set the launcher options to that project.
         // Prevent launching if the row's project is not found
@@ -79,7 +85,7 @@ const LauncherButton = ({
         setLauncherOpen(true)
       }}
     >
-      <PlusCircleIcon />
+      {pending ? <LoadingSpinner /> : <PlusCircleIcon />}
       New Session
     </Button>
   )
@@ -186,11 +192,17 @@ export function ProjectsActions({
   data,
   projects,
   className,
-  enabled = true
-}: { data: ProjectTableRow[]; projects: ProjectRow[]; enabled?: boolean } & React.ComponentProps<"div">) {
+  enabled = true,
+  pending = false
+}: {
+  data: ProjectTableRow[]
+  projects: ProjectRow[]
+  enabled?: boolean
+  pending?: boolean
+} & React.ComponentProps<"div">) {
   return (
     <div className={cn("flex flex-row gap-2", className)}>
-      <LauncherButton data={data} projects={projects} enabled={enabled} />
+      <LauncherButton data={data} projects={projects} enabled={enabled} pending={pending} />
       <QuitButton />
       <SuspendButton />
     </div>

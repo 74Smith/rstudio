@@ -304,13 +304,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     if (!this.info) {
-      const info = await this.getInfo()
-      if (!info) {
-        return
-      }
-
-      this.info = this.postProcessInfo(info)
-      this.fire("info-updated", this.info)
+      return
     }
 
     // Set the supported workbenches
