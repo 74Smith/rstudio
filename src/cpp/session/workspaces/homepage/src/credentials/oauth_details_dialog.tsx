@@ -134,8 +134,8 @@ export function OAuthDetailsDialog({
             </div>
           </>
         )}
-        <Card className="relative p-4 text-sm lg:text-base">
-          <CardContent className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3 p-0">
+        <Card className="relative overflow-hidden p-4 text-sm lg:text-base">
+          <CardContent className="grid w-full grid-cols-[max-content_1fr] gap-x-6 gap-y-3 overflow-auto p-0">
             <div className={rowClass}>
               <div className={labelClass}>Client ID</div>
               <div>{props.client_id}</div>

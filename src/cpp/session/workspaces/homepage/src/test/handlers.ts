@@ -651,6 +651,7 @@ export const TEST_INSTANCES = (): ZodDatabricksIntegration[] => [
     type: "databricks",
     name: "main",
     url: "https://rstudio-partner-posit-default.cloud.databricks.com",
+    issuer: "https://rstudio-partner-posit-default.cloud.databricks.com/oidc/v1",
     auth_url: "https://rstudio-partner-posit-default.cloud.databricks.com/oidc/v1/authorize",
     token_url: "https://rstudio-partner-posit-default.cloud.databricks.com/oidc/v1/token",
     authenticated: false,
@@ -661,6 +662,7 @@ export const TEST_INSTANCES = (): ZodDatabricksIntegration[] => [
     name: "aws",
     display_name: "Example",
     url: "https://my-databricks-instance.com",
+    issuer: "https://my-databricks-instance.com/oidc/v1",
     auth_url: "https://my-databricks-instance.com/oidc/v1/authorize",
     token_url: "https://my-databricks-instance.com/oidc/v1/token",
     authenticated: false,
@@ -759,14 +761,17 @@ export const handlers: HttpHandler[] = [
             {
               type: "custom",
               name: "github",
-              uid: "unique id",
+              uid: "6e036dc5-080f-43f3-a7bc-c795cd550591",
               display_name: "GitHub",
               client_id: "Ov1233456789abcdefgh",
               client_secret: "abcdef0123456789",
               auth_url: "https://github.com/login/oauth/authorize",
               token_url: "https://github.com/login/oauth/access_token",
               authenticated: false,
-              scopes: ["user"]
+              scopes: [
+                "user",
+                "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+              ]
               /*
               error: {
                 code: 1,
