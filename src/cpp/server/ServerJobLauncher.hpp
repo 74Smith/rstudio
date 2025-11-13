@@ -29,6 +29,11 @@
 
 typedef boost::function<void()> StaleEndpointHandler;
 
+// Environment variables for identifying product type
+static constexpr const char* kRstudioProductEnvVar = "RSTUDIO_PRODUCT";
+static constexpr const char* kPositProductEnvVar = "POSIT_PRODUCT";
+static constexpr const char* kProductName = "WORKBENCH";
+
 // Jupyter and VS Code session environment variables
 constexpr const char* kUriSchemeEnvVar = "RS_URI_SCHEME";
 constexpr const char* kUvicornRootPathEnvVar = "UVICORN_ROOT_PATH";

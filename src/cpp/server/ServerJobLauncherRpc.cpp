@@ -2141,7 +2141,10 @@ void submitJob(const std::string& username,
    addRpcEnvVars(username,
       boost::posix_time::time_duration(24 * 7, 0, 0, 0),
       pJob->environment);
-      
+
+   // Set product environment variables
+   pJob->environment.push_back({kRstudioProductEnvVar, kProductName});
+   pJob->environment.push_back({kPositProductEnvVar, kProductName});
 
    // We need a UUID to tie the refresh token to the job, whether it's audited or not
    std::string uuid = core::system::generateUuid();

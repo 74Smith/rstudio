@@ -103,10 +103,6 @@
 
 #define kInvalidPropertyError "invalidProperty"
 
-static constexpr const char* kRstudioProductEnvVar = "RSTUDIO_PRODUCT";
-static constexpr const char* kPositProductEnvVar = "POSIT_PRODUCT";
-static constexpr const char* kProductName = "WORKBENCH";
-
 static constexpr const char* kPositronEnforcedSettingsEnvVar = "POSITRON_ENFORCED_SETTINGS";
 
 using namespace rstudio::core;
