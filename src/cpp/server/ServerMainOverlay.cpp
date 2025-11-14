@@ -39,6 +39,7 @@
 #include <server/ServerPaths.hpp>
 
 #include <server/session/ServerSessionRpc.hpp>
+#include <server/session/SessionRefreshTokenManager.hpp>
 
 #include <session/SessionScopes.hpp>
 
@@ -115,11 +116,6 @@ Error verifySessionsEnabled()
          "in rserver.conf, or enabled=1 in vscode.conf, respectively.");
    }
 
-   return Success();
-}
-
-Error initialize(const boost::optional<system::User>& serverUser)
-{
    return Success();
 }
 
@@ -390,6 +386,7 @@ Error initialize(const boost::optional<system::User>& serverUser)
       (server::code_server::initialize)
       (server::vscode::initialize)
       (server::positron::initialize)
+      (server::session::rpc_refresh::initialize)
       (metrics::initialize)
       (databricks::initialize)
       (snowflake::initialize)

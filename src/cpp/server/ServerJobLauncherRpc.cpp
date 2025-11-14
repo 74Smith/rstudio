@@ -2148,6 +2148,7 @@ void submitJob(const std::string& username,
 
    // We need a UUID to tie the refresh token to the job, whether it's audited or not
    std::string uuid = core::system::generateUuid();
+   pJob->tags.push_back(kPwbJobUuidTag ":" + uuid);
 
    // to send back audit details the audited job needs to know it's job id - so
    // this is generated here, saved to the database below, and consulted late
@@ -2161,7 +2162,6 @@ void submitJob(const std::string& username,
    else
    {
       pJob->tags.push_back(std::string(kAuditedJobTag) + ":false");
-      pJob->tags.push_back(std::string("pwb-job-uuid") + ":" + uuid);
    }
 
    rstudio::job_launcher::client::GetJobCompletionHandler onComplete =

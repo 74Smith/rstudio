@@ -34,6 +34,7 @@
 #define kLauncherVSCodeSessionTag               "rstudio-vscode-session"
 #define kLauncherPositronSessionTag             "rstudio-positron-session"
 #define kLauncherJupyterNotebookTag             "jupyter-notebook"
+#define kPwbJobUuidTag                          "pwb-job-uuid"
 #define kJupyterExecEnvVar                      "JUPYTER_EXEC_COMMAND"
 #define kVSCodeExecEnvVar                       "VSCODE_EXEC_COMMAND"
 #define kPositronExecEnvVar                     "POSITRON_EXEC_COMMAND"

@@ -2262,6 +2262,7 @@ void constructJob(const std::string& sessionUrl,
                   const LaunchParameters& launchParams,
                   SessionContainerInfo containerInfo,
                   const core::system::User& user,
+                  std::string& jobUuid,
                   rstudio::job_launcher::impls::Job* pJob)
 {
    bool isJupyter = profile.context.scope.isJupyter();
@@ -2279,12 +2280,15 @@ void constructJob(const std::string& sessionUrl,
       name += " - " + launchParams.name();
 
    pJob->name = name;
+
+   jobUuid = core::system::generateUuid();
    pJob->tags = {sessionIdentifier,
                  project,
                  shortSessionId,
                  kLauncherRSessionTag,
                  kLauncherRSessionNameTag ":" + launchParams.name(),
-                 kSessionIdTag ":" + sessionIdentifier};
+                 kSessionIdTag ":" + sessionIdentifier,
+                 kPwbJobUuidTag ":" + jobUuid};
 
    pJob->user = profile.context.username;
    pJob->exe = getServerStringOption(kLauncherPath);
@@ -2743,6 +2747,7 @@ Error launchSession(
          }
 
          rstudio::job_launcher::impls::Job job;
+         std::string jobUuid;
          constructJob(sessionUrl,
                      project,
                      shortSessionId,
@@ -2752,6 +2757,7 @@ Error launchSession(
                      launchParams,
                      containerInfo,
                      user,
+                     jobUuid,
                      &job);
 
          WorkbenchScope workbenchScope =
@@ -2790,7 +2796,7 @@ Error launchSession(
          // Insert the refresh token into the profile
          // We store it in the database and associate it with this session
          // Just before we submit it to the job launcher below
-         auto token = session::sessionRefreshTokenManager().allocateToken(profile.context.username, profile.context.scope.sessionId());
+         auto token = session::rpc_refresh::sessionRefreshTokenManager().allocateToken(profile.context.username, jobUuid, profile.context.scope.sessionId());
          if (!token)
          {
             error = token.error();
@@ -2798,7 +2804,7 @@ Error launchSession(
             errorHandler(error);
             return;
          }
-         profile.config.environment.push_back(std::make_pair(kRstudioRefreshTokenEnvVar, token.value().key));
+         profile.config.environment.push_back(std::make_pair(kRstudioRefreshTokenEnvVar, token.value().plainTextToken));
 
          // write the profile to a string, which will be written to the
          // launcher process via stdin
@@ -2873,7 +2879,7 @@ Error launchSession(
             }
 
             // Record session's token to database, with default expiry
-            auto tokenHash = session::sessionRefreshTokenManager().recordTokenForSession(token.value(), sessionId);
+            auto tokenHash = session::rpc_refresh::sessionRefreshTokenManager().recordTokenForID(token.value());
             if (!tokenHash)
             {
                error = tokenHash.error();

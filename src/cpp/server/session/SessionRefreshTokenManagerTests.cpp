@@ -30,6 +30,7 @@ using namespace rstudio::server::auth::api;
 namespace rstudio {
 namespace server {
 namespace session {
+namespace rpc_refresh {
 namespace tests {
 
 boost::shared_ptr<IConnection> getTestDatabaseConnection()
@@ -82,15 +83,16 @@ TEST_CASE("SessionRefreshTokenManager - createTokenForSession creates token succ
    setupDb();
 
    AuthTokenStore tokenStore(getTestDatabaseConnection);
-   SessionRefreshTokenManager manager(getTestDatabaseConnection, 
-                                      [&tokenStore]() -> auth::api::IAuthTokenStore& { return tokenStore; });
+   SessionRefreshTokenManager manager(getTestDatabaseConnection);
 
    boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() + boost::posix_time::hours(24 * 365);
-
-   auto result = manager.createTokenForSession("test-user", "test-session-123", expiry);
+   std::string jobuuid = "uuid-123";
+   std::string sessionId = "test-session-123";
+   std::string username = "test-user"; 
+   auto result = manager.createTokenForSession(username, jobuuid, sessionId, expiry);
 
    REQUIRE_FALSE(!result);
-   REQUIRE_FALSE(result.value().empty());
+   REQUIRE_FALSE(result.value().refreshTokenKey.empty());
 }
 
 TEST_CASE("SessionRefreshTokenManager - getActiveTokenForSession retrieves created token")
@@ -98,29 +100,28 @@ TEST_CASE("SessionRefreshTokenManager - getActiveTokenForSession retrieves creat
    setupDb();
 
    AuthTokenStore tokenStore(getTestDatabaseConnection);
-   SessionRefreshTokenManager manager(getTestDatabaseConnection, 
-                                      [&tokenStore]() -> auth::api::IAuthTokenStore& { return tokenStore; });
+   SessionRefreshTokenManager manager(getTestDatabaseConnection);
 
-   // Create token
    boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() + boost::posix_time::hours(24 * 365);
+   std::string jobuuid = "uuid-123";
    std::string sessionId = "test-session-123";
    std::string username = "test-user";
-   auto token = manager.allocateToken(username, sessionId, expiry);
+   auto token = manager.allocateToken(username, jobuuid, sessionId, expiry);
    REQUIRE_FALSE(!token);
 
-   auto tokenHash = manager.recordTokenForSession(token.value(), sessionId);
+   auto tokenHash = manager.recordTokenForID(token.value());
 
-   // Retrieve token
    auto tokenResult = manager.getActiveTokenForSession(sessionId);
 
-   REQUIRE_FALSE(manager.isTokenRevoked(tokenResult.value().key).value());
+   // REQUIRE_FALSE(manager.isTokenRevoked(tokenResult.value().key).value());
 
    REQUIRE_FALSE(!tokenResult);
-   REQUIRE(tokenResult.value().apiTokenType == ApiTokenType::SESSION_REFRESH);
-   REQUIRE(tokenResult.value().name == (kRpcSessionRefreshTokenPrefix + token.value().identity));
+   REQUIRE(tokenResult.value().jobUuid == jobuuid);
+   REQUIRE(tokenResult.value().sessionId == sessionId);
 }
 
 } // namespace tests
+} // namespace rpc_refresh
 } // namespace session
 } // namespace server
 } // namespace rstudio

@@ -89,12 +89,12 @@ void syncLoadBalancerState()
 
 // Delete the token from all tables in the database. This is a quick fix to tie us over until
 //  "proper" token revocation gets implemented
-void removeSessionToken(const std::string& sessionId, const std::string& username)
+void removeSessionToken(const std::string& jobUuid, const std::string& username)
 {
-   auto result = server::session::sessionRefreshTokenManager().deleteTokenForSessionId(sessionId, username);
+   auto result = server::session::rpc_refresh::sessionRefreshTokenManager().deleteTokensForJobUuid(jobUuid);
    if (!result)
    {
-      LOG_ERROR_MESSAGE("Failed to delete refresh token for session " + sessionId + ": " + result.error().asString());
+      LOG_ERROR_MESSAGE("Failed to delete refresh token for Job UUID " + jobUuid + ": " + result.error().asString());
    }
 }
 
@@ -426,8 +426,8 @@ void recordTerminatedJob(const rstudio_boost::shared_ptr<rstudio::job_launcher::
 
 void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_launcher::impls::Job>& job)
 {
-   std::string sessionId;
-   core::Error error = job_launcher::getSessionIdFromJob(job, &sessionId);
+   std::string fullSessionId;
+   core::Error error = job_launcher::getSessionIdFromJob(job, &fullSessionId);
    if( error )
    {
       LOG_DEBUG_MESSAGE("Could not record session state to db for session with job Id " + job->id + 
@@ -436,13 +436,13 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    }
 
    // Use the last 8 chars of the session id, which is the actual session id and not all the concat ids
-   if( sessionId.size() < 8)
+   if( fullSessionId.size() < 21)
    {
       LOG_DEBUG_MESSAGE("Could not record session state to db for session with job Id " + job->id + 
-         "- session id is not at least 8 characters: " + sessionId);
+         "- session id is not at least 8 characters: " + fullSessionId);
       return;
    }
-   sessionId = sessionId.substr(sessionId.size() - 8);
+   std::string sessionId = fullSessionId.substr(fullSessionId.size() - 8);
 
    // No changes to record
    std::string cachedJobStatus = job_launcher::getSessionJobStatus(sessionId);
@@ -500,7 +500,22 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    }
    else if ( rstudio::job_launcher::impls::Job::Status::isTerminal(job->status) )
    {
-      removeSessionToken(sessionId, username);
+      auto iter = std::find_if(job->tags.begin(), job->tags.end(),
+         [](const std::string& tag)
+         {
+            return tag.find(kPwbJobUuidTag) == 0;
+         });
+      if (iter != job->tags.end())
+      {
+         std::string tag = *iter;
+         size_t colonPos = tag.find(':');
+         if (colonPos != std::string::npos && colonPos + 1 < tag.length())
+         {
+            std::string uuid = tag.substr(colonPos + 1);
+            removeSessionToken(uuid, username);
+         }
+      }
+
       recordTerminatedJob(job, sessionId);
    }
 }

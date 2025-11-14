@@ -56,6 +56,7 @@ set(SERVER_SOURCE_FILES
    session/ServerSessionRpc.cpp
    session/ServerSessionRpcOverlay.cpp
    session/SessionRefreshTokenManager.cpp
+   session/RefreshTokenStore.cpp
    session/ServerSessionManager.cpp
    session/ServerSessionMetadataRpc.cpp
    session/ServerSessionMetadataRpcOverlay.cpp
@@ -551,6 +552,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      admin_ui/ConfigValuesTests.cpp
      auth/ServerLoginStateStoreTests.cpp
      session/SessionRefreshTokenManagerTests.cpp
+     session/RefreshTokenStoreTests.cpp
      databricks/DatabricksConfigTests.cpp
      external_apps/AppRolesTests.cpp
      external_apps/AppRolesRpcTests.cpp

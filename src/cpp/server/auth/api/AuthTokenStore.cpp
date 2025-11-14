@@ -452,6 +452,13 @@ const TokenMap& AuthTokenStore::getTokens() { return validTokens_; }
 
 std::string AuthTokenStore::getTokenIdentity(const std::string& token)
 {
+   if (token.length() < 4)
+   {
+      // probably okay to log token if its length is nonsensical
+      LOG_DEBUG_MESSAGE("Invalide token length for identity: " + token);
+      return std::string();
+   }
+
    return token.substr(0, 4);
 }
 
