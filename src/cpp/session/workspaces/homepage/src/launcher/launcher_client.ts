@@ -1,141 +1,16 @@
 import type { StoreApi } from "zustand"
 import type { LauncherStore } from "./launcher_store"
+import { formatNumber, resourceUnits, unFormatNumber, validateInput } from "./utils"
 import { AWS } from "@/credentials/aws"
 import { Databricks } from "@/credentials/databricks"
 import { Snowflake } from "@/credentials/snowflake"
 import { ApiClient } from "@/lib/api/api_client"
-import type {
-  Cluster,
-  Image,
-  InfoResult,
-  LaunchSpec,
-  ResourceLimit,
-  ResourceProfile,
-  ShowClusterType,
-  WorkbenchInfo
-} from "@/lib/api/launcher_types"
+import type { Cluster, Image, InfoResult, LaunchSpec, ShowClusterType, WorkbenchInfo } from "@/lib/api/launcher_types"
 import { ShowClusterTypes } from "@/lib/api/launcher_types"
 import type { ZodRecentProject, ZodRecentProjectMultiId, ZodSession } from "@/lib/api/schemas"
 import { Evt } from "@/lib/evt"
-import { prettifyName } from "@/lib/formatter"
 import { JupyterLab, JupyterNotebook, Positron, RStudio, workbenchName, type Workbench } from "@/lib/workbenches"
 import { log } from "@/lib/logging"
-
-export function fieldName(type: string) {
-  let name = ""
-  switch (type) {
-    case "cpuCount":
-      name = "CPUs"
-      break
-    case "cpuTime":
-      name = "CPU Time"
-      break
-    case "memory":
-      name = "Memory"
-      break
-    case "memorySwap":
-      name = "Swap"
-      break
-    default:
-      // unknown type - must be plugin specific
-      name = type
-      break
-  }
-  return name
-}
-
-export function idName(type: string) {
-  const formatted = fieldName(type)
-  return formatted.replaceAll(" ", "_").toLowerCase()
-}
-
-export function resourceUnits(limitType: string) {
-  let units = ""
-  switch (limitType) {
-    case "cpuCount":
-      units = "CPUs"
-      break
-    case "memory":
-    case "memorySwap":
-      units = "GB"
-      break
-  }
-  return units
-}
-
-export function formatNumber(num?: string, units?: string) {
-  if (!num) return num
-
-  let parsed = Number(num)
-  if (Number.isNaN(parsed)) {
-    return num
-  }
-  // Launcher gives us limits in MB, so we need to convert them when
-  // using GB for the UI.
-  if (units === "GB") {
-    parsed = parsed / 1024.0
-  }
-  // Format with *up to* -- but hopefully fewer than -- two decimal places.
-  return Number(parsed.toFixed(2)).toString()
-}
-
-export function unFormatNumber(num: string, units: string) {
-  const parsed = Number(num)
-  if (Number.isNaN(parsed)) {
-    return num
-  }
-  if (units === "GB") {
-    return String(parsed * 1024.0)
-  }
-  return String(parsed)
-}
-
-export function validateInput(type: string, value?: string, maxValue?: string, units?: string): string | undefined {
-  // It's okay to enter nothing as that'll just result in default behavior
-  if (typeof value === "undefined" || value === "") {
-    return
-  }
-
-  // First, make sure it's a number
-  const num = Number(value)
-  if (Number.isNaN(num)) {
-    return "Enter a number."
-  }
-
-  // negatives don't make any sense for any resource limit
-  // zero doesn't make sense for most
-  let allowZero = false
-  switch (type) {
-    case "cpuCount":
-    case "cpuTime":
-    case "memory":
-    case "memorySwap":
-      allowZero = false
-      break
-    default:
-      // unknown type - must be plugin specific
-      allowZero = true
-      break
-  }
-
-  if (num < 0) {
-    return "Enter a positive number."
-  }
-
-  if (!allowZero && num == 0) {
-    return "Enter a number greater than 0."
-  }
-
-  // Validate the maximum value (but only if we have one)
-  if (typeof maxValue === "string" && typeof units === "string") {
-    const max = Number(maxValue)
-    if (!Number.isNaN(max) && num > max) {
-      return `Enter a maximum of ${maxValue} ${units}.`
-    }
-  }
-
-  return
-}
 
 interface LauncherClientEvents {
   "get-info": (info: InfoResult) => void
@@ -251,6 +126,14 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
 
   async init({ store, project, workbenches, workbench, session, info, defaultNames }: LauncherClientInitProps) {
+    if (info) {
+      this.info = info
+    }
+
+    if (!this.info) {
+      return
+    }
+
     log.debug("initializing launcher client with session: ", session)
 
     if (store) {
@@ -297,14 +180,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       if (snowflakeRoleUid) {
         this.snowflake?.setActiveCredential(snowflakeRoleUid)
       }
-    }
-
-    if (info) {
-      this.info = this.postProcessInfo(info)
-    }
-
-    if (!this.info) {
-      return
     }
 
     // Set the supported workbenches
@@ -653,43 +528,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     return resourceProfile
   }
 
-  validateProfile(cluster: Cluster, profile: ResourceProfile): string[] {
-    const errors: string[] = []
-    for (const baseLimit of cluster.resourceLimits ?? []) {
-      if (typeof baseLimit.maxValue !== "string") {
-        continue
-      }
-
-      const profileLimit = profile.limits?.find((limit) => limit.type === baseLimit.type)
-      if (!profileLimit) {
-        continue
-      }
-
-      if (
-        typeof profileLimit.defaultValue === "string" &&
-        Number(profileLimit.defaultValue) > Number(baseLimit.maxValue)
-      ) {
-        errors.push(
-          `"Profile default value "${profileLimit.defaultValue}" exceeds the maximum configured value of "${baseLimit.maxValue}"`
-        )
-        break
-      }
-
-      if (typeof profileLimit.value === "string" && Number(profileLimit.value) > Number(baseLimit.maxValue)) {
-        errors.push(
-          `"${fieldName(profileLimit.type)}" value "${profileLimit.value}" exceeds the maximum configured value of "${baseLimit.maxValue}"`
-        )
-        break
-      }
-    }
-
-    if (profile.queue && !cluster.queues?.find((queue) => queue === profile.queue)) {
-      errors.push(`Profile specifies invalid queue "${profile.queue}"`)
-    }
-
-    return errors
-  }
-
   canStartSession() {
     if (this.validateLaunchSpec().length) {
       return false
@@ -991,48 +829,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
   }
 
-  postProcessInfo(info: InfoResult) {
-    const adjustLimit = (resourceLimit: ResourceLimit) => {
-      const units = resourceUnits(resourceLimit.type)
-      if (!units) {
-        return
-      }
-      if (typeof resourceLimit.maxValue === "string" && resourceLimit.maxValue) {
-        resourceLimit.maxValue = formatNumber(resourceLimit.maxValue, units)
-      }
-      if (typeof resourceLimit.value === "string" && resourceLimit.value) {
-        resourceLimit.value = formatNumber(resourceLimit.value, units)
-      }
-      if (typeof resourceLimit.defaultValue === "string" && resourceLimit.defaultValue) {
-        resourceLimit.defaultValue = formatNumber(resourceLimit.defaultValue, units)
-      }
-    }
-
-    for (const cluster of info.clusters) {
-      for (const resourceLimit of cluster.resourceLimits ?? []) {
-        adjustLimit(resourceLimit)
-      }
-      for (const placementConstraint of cluster.placementConstraints ?? []) {
-        // highly cursed name trimming
-        placementConstraint.name = placementConstraint.name.trim()
-      }
-      for (const resourceProfile of cluster.resourceProfiles ?? []) {
-        if (resourceProfile.displayName === resourceProfile.name) {
-          resourceProfile.displayName = prettifyName(resourceProfile.name)
-        }
-        if (resourceProfile.limits?.length) {
-          for (const resourceLimit of resourceProfile.limits) {
-            adjustLimit(resourceLimit)
-          }
-        }
-
-        resourceProfile.validationErrors = this.validateProfile(cluster, resourceProfile)
-      }
-    }
-
-    return info
-  }
-
   prepareLaunchSpec(spec: LaunchSpec) {
     const result = structuredClone(spec)
     for (const [index, resourceLimit] of result.resource_limits.entries()) {
@@ -1232,3 +1028,5 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     return maxCountWorkbench[0]
   }
 }
+
+export { formatNumber, unFormatNumber, validateInput, idName, resourceUnits, fieldName } from "./utils"

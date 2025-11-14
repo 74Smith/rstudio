@@ -20,6 +20,7 @@ import {
   type ZodOAuthIntegration,
   type ZodOAuthProvider
 } from "@/lib/api/schemas"
+import { postProcessInfo } from "@/launcher/utils"
 
 export const useModel = <T = ZodModel>(options?: { enabled?: boolean; select?: (data: ZodModel) => T }) => {
   const apiClient = useApiClient()
@@ -394,6 +395,9 @@ export const useLauncherGetInfo = () => {
   const apiClient = useApiClient()
   return useQuery({
     queryKey: ["getInfo"],
-    queryFn: async () => apiClient.getLauncherInfo()
+    queryFn: async () => {
+      const result = await apiClient.getLauncherInfo()
+      return postProcessInfo(result)
+    }
   })
 }

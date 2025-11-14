@@ -41,12 +41,14 @@ import { log } from "@/lib/logging"
 
 export interface LauncherDialogProps extends DialogProps {
   launcherClient: LauncherClient
+  launcherInfo?: InfoResult
   trigger?: React.ReactNode
   title?: string
 }
 
 export function LauncherDialog({
   launcherClient,
+  launcherInfo,
   trigger = <Button variant="default">New Session</Button>,
   title,
   ...props
@@ -159,9 +161,10 @@ export function LauncherDialog({
       project,
       workbench,
       workbenches,
-      session
+      session,
+      info: launcherInfo
     })
-  }, [launcherClient, project, workbenches, workbench, session, launcherStore])
+  }, [launcherClient, launcherInfo, project, workbenches, workbench, session, launcherStore])
 
   useEffect(() => {
     if (model && launcherOpen) {

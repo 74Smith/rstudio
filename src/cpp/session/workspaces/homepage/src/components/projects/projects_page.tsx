@@ -105,7 +105,6 @@ export function ProjectsPage({
   useEffect(() => {
     if (!handledResume.current && launcherInfo && !launcherError) {
       handledResume.current = true
-      launcherClient.info = launcherClient.postProcessInfo(launcherInfo)
       setAvailableWorkbenches(new Set(Object.keys(launcherInfo.workbenches) as Workbench[]))
 
       const session = model?.sessions.find((s) => s.id === resumeSession)
@@ -157,7 +156,7 @@ export function ProjectsPage({
       <ProjectsTable data={rows} showRemoveProjects={true} />
       {isPending && <ProjectsPageLoading className="self-center" />}
       {model && rows.length === 0 && <ProjectsPageEmpty />}
-      <LauncherDialog launcherClient={launcherClient} trigger={null} />
+      {launcherInfo && <LauncherDialog launcherClient={launcherClient} launcherInfo={launcherInfo} trigger={null} />}
     </div>
   )
 }

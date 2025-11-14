@@ -6,6 +6,7 @@ import LauncherClient from "./launcher_client"
 import { LauncherDialog } from "./launcher_dialog"
 import { createLauncherStore } from "./launcher_store"
 import { LauncherStoreContext } from "./launcher_store_provider"
+import { postProcessInfo } from "./utils"
 import { MOCK_GET_INFO, MOCK_MODEL, TEST_ACCOUNTS, TEST_INSTANCES, TEST_ROLE_ARNS, TEST_ROLES } from "@/test/handlers"
 import type { InfoResult } from "@/lib/api/launcher_types"
 import { ApiClient } from "@/lib/api/api_client"
@@ -97,7 +98,7 @@ const successfulHandlers = ({
 const apiClient = new ApiClient()
 const launcherClient = (info?: InfoResult) => {
   const client = new LauncherClient(apiClient)
-  client.info = client.postProcessInfo(info ?? baseInfo())
+  client.info = postProcessInfo(info ?? baseInfo())
   client.emptyProjectId = MOCK_MODEL.empty_project_id
   return client
 }
