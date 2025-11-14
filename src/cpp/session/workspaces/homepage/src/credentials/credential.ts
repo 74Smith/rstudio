@@ -199,6 +199,25 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
     return [credentialIndex, credential]
   }
 
+  getSignedIn(): string[] {
+    const result: string[] = []
+    for (const credential of this.credentials) {
+      if (isAuthenticated(credential)) {
+        if (typeof credential === "string") {
+          result.push(credential)
+        } else if (
+          credential &&
+          typeof credential === "object" &&
+          this.credentialKey &&
+          this.credentialKey in credential
+        ) {
+          result.push(String(credential[this.credentialKey]))
+        }
+      }
+    }
+    return result
+  }
+
   getCredentialName(targetCredential = this.activeCredential) {
     const [, credential] = this.getCredential(targetCredential)
 

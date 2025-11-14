@@ -1,20 +1,18 @@
 import { useContext, useEffect, useRef, useState } from "react"
 import type { DialogProps } from "@radix-ui/react-dialog"
-import { Link } from "@tanstack/react-router"
-import { MessageSquareWarningIcon, SettingsIcon } from "lucide-react"
+import { MessageSquareWarningIcon } from "lucide-react"
 import { useShallow } from "zustand/shallow"
 import { useQueryClient } from "@tanstack/react-query"
-import { ClusterList } from "./cluster_list"
-import { ClusterOptions } from "./cluster_options"
 import LauncherClient, { fieldName } from "./launcher_client"
 import { LauncherProvider } from "./launcher_provider"
 import { WorkbenchError } from "./workbench_error"
 import WorkbenchSelection from "./workbench_selection"
 import { useLauncherStore } from "./launcher_store"
 import { LauncherStoreContext } from "./launcher_store_provider"
-import type { Credential } from "@/credentials/credential"
+import { Credentials } from "./credentials"
+import { Cluster } from "./cluster"
 import type { InfoResult, LaunchSpec } from "@/lib/api/launcher_types"
-import { Positron, RStudio, VSCode, type Workbench } from "@/lib/workbenches"
+import { type Workbench } from "@/lib/workbenches"
 
 import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
 import { autoJoinToast, toast } from "@/components/toasts/toast"
@@ -32,7 +30,6 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { CredentialSelection } from "@/credentials/credential_selection"
 import { CredentialsContext } from "@/credentials/credentials_context"
 import { useSettingsStore } from "@/lib/settings"
 import { usePollingModel } from "@/lib/api/queries"
@@ -79,9 +76,6 @@ export function LauncherDialog({
   const [fatal, setFatal] = useState("")
 
   const credentials = useContext(CredentialsContext)
-  const [showProviders, setShowProviders] = useState(
-    Object.values(credentials).some((provider: Credential) => !!provider.credentials.length)
-  )
 
   const { setLauncherOpen, open: launcherOpen } = useLauncherStore((state) => state)
 
@@ -137,22 +131,6 @@ export function LauncherDialog({
     }
   }, [launcherClient, setWorkbench, setAvailableWorkbenches])
 
-  useEffect(() => {
-    const onCredentials = () => {
-      setShowProviders(Object.values(credentials).some((provider: Credential) => !!provider.credentials.length))
-    }
-
-    for (const provider of Object.values(credentials)) {
-      ;(provider as Credential).on("credentials", onCredentials)
-    }
-
-    return () => {
-      for (const provider of Object.values(credentials)) {
-        ;(provider as Credential).off("credentials", onCredentials)
-      }
-    }
-  }, [launcherClient, credentials])
-
   const launcherStore = useContext(LauncherStoreContext)
 
   useEffect(() => {
@@ -185,7 +163,12 @@ export function LauncherDialog({
   return (
     <Dialog modal open={launcherOpen} onOpenChange={setLauncherOpen} {...props}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="sm:max-w-[calc(100%-2rem)] lg:max-w-[94ch]">
+      <DialogContent
+        className="max-h-[calc(100%-2rem)] overflow-hidden sm:max-w-[calc(100%-2rem)] lg:max-w-[94ch]"
+        style={{
+          gridTemplateRows: "max-content minmax(4rem, 1fr) max-content"
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{title ?? (session ? "Resume Session" : "New Session")}</DialogTitle>
           <DialogDescription>
@@ -195,7 +178,7 @@ export function LauncherDialog({
           </DialogDescription>
         </DialogHeader>
         <LauncherProvider value={launcherClient}>
-          <div className="relative flex flex-col items-stretch gap-3" id="launcher-ui">
+          <div className="relative flex flex-col items-stretch gap-3 overflow-y-auto" id="launcher-ui">
             <WorkbenchSelection
               onSelectActiveWorkbench={onSelectActiveWorkbench}
               workbenches={workbenches}
@@ -234,23 +217,8 @@ export function LauncherDialog({
                       </div>
                     )}
                   </div>
-                  {showProviders && [VSCode, RStudio, Positron].includes(workbench) && (
-                    <fieldset
-                      className="relative mt-4"
-                      id="rstudio_label_session_credentials"
-                      aria-label="Session credentials selection"
-                    >
-                      <legend className="mb-2 flex w-full items-center gap-2 text-xl font-thin">
-                        <span className="flex-1">Session Credentials</span>
-                        <Link to="/settings/credentials" aria-label="Managed credentials settings">
-                          <SettingsIcon />
-                        </Link>
-                      </legend>
-                      <CredentialSelection {...credentials} />
-                    </fieldset>
-                  )}
-                  <ClusterList />
-                  <ClusterOptions clusterName={spec.cluster} />
+                  <Credentials workbench={workbench} credentials={credentials} />
+                  <Cluster spec={spec} />
                   {fatal && (
                     <div id="launcher-fatal-configuration" className="text-red-600">
                       {fatal}

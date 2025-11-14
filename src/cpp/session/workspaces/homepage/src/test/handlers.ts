@@ -741,6 +741,7 @@ export const handlers: HttpHandler[] = [
     HttpResponse.json({
       result: true,
       providers: [
+        /*
         {
           type: "databricks",
           integrations: TEST_INSTANCES()
@@ -749,6 +750,7 @@ export const handlers: HttpHandler[] = [
           type: "snowflake",
           integrations: TEST_ACCOUNTS()
         },
+        */
         {
           type: "custom",
           /*

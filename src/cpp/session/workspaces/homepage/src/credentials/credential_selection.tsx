@@ -105,19 +105,23 @@ function SelectButton({
   }, [provider, activeCredential])
 
   useEffect(() => {
+    const onUse = (use: boolean) => {
+      setUsingProvider(use)
+      setCredentialExists(provider.exists())
+      setCanAuthenticate(provider.canAuthenticate())
+    }
+
+    const onSetActiveCredential = (credential?: string) => {
+      setActiveCredential(credential)
+      setCredentialExists(provider.exists(credential))
+      setCanAuthenticate(provider.canAuthenticate(credential))
+    }
+
     const onCredentials = (credentials: unknown[]) => {
       setShowProvider(!!credentials.length)
       setShowSelection(credentials.length > 1)
       setCanAuthenticate(provider.canAuthenticate())
       setCredentialExists(provider.exists())
-    }
-
-    const onUse = (use: boolean) => {
-      setUsingProvider(use)
-    }
-
-    const onSetActiveCredential = (credential?: string) => {
-      setActiveCredential(credential)
     }
 
     provider.on("credentials", onCredentials)
