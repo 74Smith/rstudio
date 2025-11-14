@@ -23,3 +23,5 @@ _site/
 /.quarto/
 .bash_history
 .cache/*
+
+**/*.quarto_ipynb
