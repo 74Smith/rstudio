@@ -21,6 +21,7 @@
 
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/bind/bind.hpp>
+#include <boost/filesystem.hpp>
 #include <boost/range/adaptor/map.hpp>
 
 #include <shared_core/FilePath.hpp>
@@ -248,7 +249,7 @@ std::string toFilePath(const core::r_util::ProjectId& projectId,
 inline std::string sharedProjectId(const core::FilePath& sharedStoragePath,
                                    const std::string& projectDir)
 {
-   // skip if no shared storage path 
+   // skip if no shared storage path
    if (!sharedStoragePath.completePath(kProjectSharedDir).exists())
       return "";
 
@@ -299,13 +300,18 @@ inline core::r_util::ProjectId toProjectId(const std::string& projectDir,
    core::FilePath projectIdsPath = projectIdsFilePath(userScratchPath);
    std::map<std::string,std::string> idMap = projectIdsMap(projectIdsPath);
 
+   std::string alternateProjectDir = core::FilePath::createAliasedPath(core::FilePath(projectDir), core::system::userHomePath());
+   if (alternateProjectDir == projectDir) {
+      alternateProjectDir = core::FilePath::resolveAliasedPath(projectDir, core::system::userHomePath()).getAbsolutePath();
+   }
+
    std::string id;
 
    // look for this value
    std::map<std::string,std::string>::iterator it;
    for (it = idMap.begin(); it != idMap.end(); it++)
    {
-      if (it->second == projectDir)
+      if (it->second == projectDir || it->second == alternateProjectDir)
       {
          id = it->first;
 
@@ -320,7 +326,7 @@ inline core::r_util::ProjectId toProjectId(const std::string& projectDir,
 
 #ifndef _WIN32
    // if this project belongs to someone else, try to look up its shared
-   // project ID 
+   // project ID
    struct stat st;
    if (::stat(projectDir.c_str(), &st) == 0 &&
        st.st_uid != ::geteuid())

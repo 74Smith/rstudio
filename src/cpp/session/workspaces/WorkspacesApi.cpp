@@ -203,7 +203,7 @@ struct SessionInfo
 void copyCodeServerUserSettingsTemplate(const std::string& context, const std::string& filename, const core::FilePath& dataDir)
 {
    // load user settings template
-   FilePath templatePath(filename); 
+   FilePath templatePath(filename);
    if (!templatePath.exists())
       return;
 
@@ -598,7 +598,7 @@ bool getSessionIdFromJob(const json::Object& jobObj, std::string& sessionId, std
    return true;
 }
 
-// Looks for the most recently submitted job for the provided session id. If there is one, true is 
+// Looks for the most recently submitted job for the provided session id. If there is one, true is
 // returned along with the matching job in the pJobObj parameter.
 bool findJobForSessionId(const json::Array& jobs, const std::string& sessionId, json::Object* pJobObj)
 {
@@ -1447,9 +1447,9 @@ Error doLauncherSessionOperation(const std::string& sessionId,
                                  const SessionInfo* pInfoPtr,
                                  SessionOperationType opType,
                                  const std::string& username,
-                                 boost::shared_ptr<core::http::AsyncConnection> pConnection, 
+                                 boost::shared_ptr<core::http::AsyncConnection> pConnection,
                                  bool* pAnySessionChanges)
-{   
+{
    std::string curActivityState;
    *pAnySessionChanges = false;
 
@@ -1766,9 +1766,9 @@ Error createNewSession(const std::string& hostPageUrl,
    if (error)
       return error;
 
-   if (workbench == kWorkbenchJupyterLab || 
-       workbench == kWorkbenchJupyterNotebook || 
-       workbench == kWorkbenchVSCode || 
+   if (workbench == kWorkbenchJupyterLab ||
+       workbench == kWorkbenchJupyterNotebook ||
+       workbench == kWorkbenchVSCode ||
        workbench == kWorkbenchPositron)
    {
       std::string projectPath;
@@ -1889,7 +1889,7 @@ Error createNewSession(const std::string& hostPageUrl,
       }
       else
          useProjectId = projectId;
-      
+
 
       // allocate a new session for the project
       Error error = sessions->create(project, workingDirectory, launchParams, true, kWorkbenchRStudio, &sessionId);
@@ -2176,6 +2176,7 @@ void insertOrUpdateRecentProject(const core::json::Object& toAdd, std::vector<js
 
 Error addPwbRecentProjects(core::json::Array* pRecentProjects)
 {
+   core::FilePath userScratchPath = options().userScratchPath();
    core::FilePath recentProjDir = options().pwbUserDataDir().completePath("recent_projects");
 
    std::vector<core::FilePath> projFiles;
@@ -2216,6 +2217,13 @@ Error addPwbRecentProjects(core::json::Array* pRecentProjects)
          clearBadPwbProject(projFile);
          continue;
       }
+
+      r_util::ProjectId projectId(projMetadata["id"].getString());
+      if (isProjectClosed(userScratchPath, projectId))
+      {
+         continue;
+      }
+
       newProjects.push_back(projMetadata);
    }
 
@@ -2736,7 +2744,7 @@ void applySessionStatusUpdate(server_core::sessions::SessionStatusUpdate& status
          // Session might have marked itself as running before we get this event or be in the midst of exiting/suspending so ignore those transitions
          if (oldState != kActivityStateRunning && !r_util::ActiveSession::isSessionEndedState(oldState) && oldState != kActivityStateSuspending)
          {
-            LOG_DEBUG_MESSAGE("Updating activity state to running"); 
+            LOG_DEBUG_MESSAGE("Updating activity state to running");
             updateActivityStateFromSessionStatus(*pSession, oldState, kActivityStateRunning, sessionStatus, true);
          }
          // The session may have updated the activtyState file to running but the file monitor has not refreshed it yet

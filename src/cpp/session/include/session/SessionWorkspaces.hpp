@@ -225,21 +225,21 @@ inline core::FilePath getSharedProjectsPath(const core::FilePath& sharedStorageP
    return sharedStoragePath.completeChildPath(kProjectSharedDir);
 }
 
-inline core::FilePath projectClosedPath(const core::FilePath& userScratchPath, const std::string& projectId)
+inline core::FilePath projectClosedPath(const core::FilePath& userScratchPath, const core::r_util::ProjectId& projectId)
 {
    core::FilePath projectSettingsPath = userScratchPath.completeChildPath(kProjectsSettings);
-   return projectSettingsPath.completeChildPath(projectId + ".closed");
+   return projectSettingsPath.completeChildPath(projectId.id() + ".closed");
 }
 
-inline bool isProjectClosed(const core::FilePath& userScratchPath, const std::string& projectId)
+inline bool isProjectClosed(const core::FilePath& userScratchPath, const core::r_util::ProjectId& projectId)
 {
    return projectClosedPath(userScratchPath, projectId).exists();
 }
 
-inline core::Error closeProject(const core::FilePath& userScratchPath, const std::string& projectId)
+inline core::Error closeProject(const core::FilePath& userScratchPath, const core::r_util::ProjectId& projectId)
 {
    // The content of the file doesn't matter, but this makes it more visible
-   return core::file_utils::writeFile(projectClosedPath(userScratchPath, projectId), projectId);
+   return core::file_utils::writeFile(projectClosedPath(userScratchPath, projectId), projectId.id());
 }
 
 inline core::json::Array getActiveSessions(
@@ -430,7 +430,7 @@ inline core::Error getSharedProjects(int maxRecords,
       r_util::ProjectId projectId = session::projectToProjectId(
            userScratchPath, sharedStoragePath, projectDir);
 
-      if (isProjectClosed(userScratchPath, projectId.asString()))
+      if (isProjectClosed(userScratchPath, projectId))
       {
          continue;
       }
@@ -597,7 +597,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
                                                  sharedStoragePath,
                                                  project.path);
 
-      if (isProjectClosed(userScratchPath, projectId.asString()))
+      if (isProjectClosed(userScratchPath, projectId))
       {
          continue;
       }

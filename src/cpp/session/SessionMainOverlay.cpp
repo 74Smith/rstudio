@@ -147,8 +147,8 @@ void onSessionInfo(json::Object*)
    // session is active/suspended and then the user attaches to the session again, the project
    // will be reopened. If we would prefer to leave the project closed in this edge case, we
    // can move this to a different place in the control flow.
-   std::string projectId = session::options().sessionScope().project();
-   if (projectId.empty())
+   r_util::ProjectId projectId = session::options().sessionScope().project();
+   if (projectId.id().empty())
    {
       return;
    }

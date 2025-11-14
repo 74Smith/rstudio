@@ -1615,7 +1615,7 @@ void closeProjectHandler(boost::shared_ptr<http::AsyncConnection> pConnection)
       return;
    }
 
-   std::string projectId = request.queryParamValue("projectId");
+   core::r_util::ProjectId projectId(request.queryParamValue("projectId"));
 
    Error error = closeProject(options().userScratchPath(), projectId);
    if (error)

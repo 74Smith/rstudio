@@ -27,6 +27,7 @@
 #include <session/SessionWorkspaces.hpp>
 
 using namespace rstudio::core;
+using rstudio::core::r_util::ProjectId;
 
 namespace rstudio {
 namespace server {
@@ -64,7 +65,7 @@ void handleCloseProjectRequest(boost::shared_ptr<core::http::AsyncConnection> pt
          invalid = true;
    }
 
-   std::string projectId;
+   ProjectId projectId;
    if (!params.hasMember("project_id"))
    {
      invalid = true;
@@ -73,7 +74,7 @@ void handleCloseProjectRequest(boost::shared_ptr<core::http::AsyncConnection> pt
    {
       json::Value projectIdVal = params["project_id"];
       if (projectIdVal.isString())
-         projectId = projectIdVal.getString();
+         projectId = ProjectId(projectIdVal.getString());
       else
          invalid = true;
    }
@@ -118,7 +119,7 @@ void handleCloseProjectRequest(boost::shared_ptr<core::http::AsyncConnection> pt
    r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
    std::string uri = r_util::urlPathForSessionScope(scope);
    uri.pop_back(); // remove the trailing /
-   uri += std::string(kWorkspacesHomeCloseProject) + "?projectId=" + projectId;
+   uri += std::string(kWorkspacesHomeCloseProject) + "?projectId=" + projectId.id();
 
    // build request
    http::Request projRequest;
