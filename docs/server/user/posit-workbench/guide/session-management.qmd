@@ -25,6 +25,7 @@ To help track your running sessions, the home page allows users to:
  - Sort the table by column (for example, by last used).
  - Toggle the visibility of columns.
  - Gracefully or forcefully exit a running session.
+ - Hide projects that are no longer needed.
 
 ### Workbench Jobs
 
@@ -184,6 +185,15 @@ Automatic cleanup of forgotten, long-running jobs is an optional setting, disabl
 If you are encountering unexpected session behavior that you suspect is due to this setting, refer your Workbench administrator to the [Session Timeout Kill section of the Admin Guide](../../../admin/rstudio_pro_sessions/user_and_group_profiles.qmd#session-timeout-kill).
 :::
 
+## Closing projects
+
+The Projects tab displays projects that you have opened recently and any projects that have been shared with you.
+
+If you no longer need quick access to the project, then you can hide it from the list using the **Remove** button.
+
+  ![Removing a project from the home page](../../images/workbench/workbench_project_remove.png){fig-alt="Removing a project from the home page"}
+
+A project can only be removed if it has no active sessions associated with it. Removing a project from the home page does not delete any data associated with it. If you open the project in a session, it will appear on the home page again.
 
 ## Column sorting
 
