@@ -24,7 +24,7 @@ Posit Workbench is a secure and scalable developer platform for data science in 
 <ul class="doc-buttons">
   <li class="doc-icons">
     <a class="nav-link" href="positron_sessions/index.qmd">
-      <img src="images/positron-logo.png" style="width:55px; margin: 20px;" fig-alt="Positron Pro logo">Positron Pro sessions
+      <img src="images/positron-logo.png" style="width:55px; margin: 25px;" fig-alt="Positron Pro logo">Positron Pro sessions
     </a>
   </li>
   <li class="doc-icons">
