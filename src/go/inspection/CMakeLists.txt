@@ -17,18 +17,12 @@ cmake_minimum_required(VERSION 3.4.3)
 project(INSPECTOR)
 
 set(INSPECTOR_BIN "pwb-inspector")
-set(INSPECTOR_SOURCES
-    main.go
-    go.mod
-    go.sum
-    cmd/root.go
-    pkg/config/config.go
-    pkg/discovery/inspection.go
-    pkg/discovery/python_inspection.go
-    pkg/models/environment.go
-    pkg/pet/client.go
-    pkg/utils/command_runner.go
-    pkg/utils/symlink.go)
+file(GLOB_RECURSE INSPECTOR_SOURCES
+     "${CMAKE_CURRENT_SOURCE_DIR}/*.go")
+list(APPEND INSPECTOR_SOURCES
+     "${CMAKE_CURRENT_SOURCE_DIR}/go.mod"
+     "${CMAKE_CURRENT_SOURCE_DIR}/go.sum")
+
 
 # Display-friendly directory.
 file(RELATIVE_PATH INSPECTOR_RELDIR ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR})

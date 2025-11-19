@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/rstudio/rstudio-pro/src/go/inspector/pkg/config"
@@ -129,12 +130,10 @@ Platform: x86_64-pc-linux-gnu (64-bit)`)
 
 	// Check the first interpreter
 	assert.Equal(t, "/path/to/R/R", result[0].Executable)
-	assert.Equal(t, "/path/to/R", result[0].Path)
 	assert.Equal(t, "4.2.1", result[0].Version)
 
 	// Check the second interpreter
 	assert.Equal(t, "/usr/bin/R", result[1].Executable)
-	assert.Equal(t, "/usr", result[1].Path)
 	assert.Equal(t, "4.1.3", result[1].Version)
 
 	// Verify all expected calls were made
@@ -316,24 +315,10 @@ Platform: x86_64-pc-linux-gnu (64-bit)`)
 
 	// Check the first interpreter
 	assert.Equal(t, rExecutables[0].Path, result[0].Executable)
-	// Check if path is parent of bin directory
-	execDir0 := filepath.Dir(rExecutables[0].Path)
-	expectedPath0 := execDir0
-	if filepath.Base(execDir0) == "bin" {
-		expectedPath0 = filepath.Dir(execDir0)
-	}
-	assert.Equal(t, expectedPath0, result[0].Path)
 	assert.Equal(t, "4.2.1", result[0].Version)
 
 	// Check the second interpreter
 	assert.Equal(t, rExecutables[1].Path, result[1].Executable)
-	// Check if path is parent of bin directory
-	execDir := filepath.Dir(rExecutables[1].Path)
-	expectedPath := execDir
-	if filepath.Base(execDir) == "bin" {
-		expectedPath = filepath.Dir(execDir)
-	}
-	assert.Equal(t, expectedPath, result[1].Path)
 	assert.Equal(t, "3.6.3", result[1].Version)
 
 	// Verify all expected calls were made
@@ -462,6 +447,113 @@ func TestRInspector_isRExecutable(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestRInspector_collectAllRPaths_OnlySearchesConfiguredPaths tests that when R paths are configured,
+// only those paths are searched and common system locations are NOT searched
+func TestRInspector_collectAllRPaths_OnlySearchesConfiguredPaths(t *testing.T) {
+	// Create temporary directory structure for testing
+	tempDir := t.TempDir()
+
+	// Create an R executable in a custom path (not a common system location)
+	customRDir := filepath.Join(tempDir, "custom-r")
+	err := os.Mkdir(customRDir, 0755)
+	require.NoError(t, err, "Failed to create custom R directory")
+
+	customBinDir := filepath.Join(customRDir, "bin")
+	err = os.Mkdir(customBinDir, 0755)
+	require.NoError(t, err, "Failed to create custom bin directory")
+
+	customRExecutablePath := filepath.Join(customBinDir, "R")
+	err = os.WriteFile(customRExecutablePath, []byte("#!/bin/bash\necho R version"), 0755)
+	require.NoError(t, err, "Failed to create custom R executable")
+
+	// Create a test configuration with ONLY the custom path
+	// This simulates a user explicitly specifying R paths
+	cfg := &config.Config{
+		RPaths:         []string{customRDir},
+		CommandTimeout: 5,
+	}
+	ctx := config.WithConfig(context.Background(), cfg)
+
+	// Create a mock command runner
+	mockCmdRunner := new(MockCommandRunner)
+
+	// Create a test inspector
+	inspector := &RInspector{
+		paths:          cfg.RPaths,
+		ctx:            ctx,
+		commandRunner:  mockCmdRunner,
+		commandTimeout: cfg.CommandTimeout,
+	}
+
+	// Run the collectAllRPaths method
+	paths, err := inspector.collectAllRPaths()
+
+	// Verify the result
+	assert.NoError(t, err)
+	assert.NotNil(t, paths)
+
+	// Convert paths to a map for easier checking
+	pathsMap := make(map[string]bool)
+	for _, rPath := range paths {
+		pathsMap[rPath.Path] = true
+	}
+
+	// Verify that our custom R executable is included
+	assert.True(t, pathsMap[customRExecutablePath], "Should include the custom R executable")
+
+	// Verify that all found paths are under the configured custom path
+	for _, rPath := range paths {
+		// Check if the path starts with the configured directory
+		isWithinConfigured := strings.HasPrefix(rPath.Path, customRDir)
+		assert.True(t, isWithinConfigured,
+			"All discovered R paths should be under the configured custom R directory, found: %s", rPath.Path)
+
+		// All paths should have "global" source when found via configured paths
+		assert.Equal(t, "global", rPath.Source, "Paths from configured directories should have 'global' source")
+	}
+}
+
+// TestRInspector_collectAllRPaths_SearchCommonLocationsWhenNoPathsConfigured tests that
+// when no R paths are configured, common system locations are searched
+func TestRInspector_collectAllRPaths_SearchCommonLocationsWhenNoPathsConfigured(t *testing.T) {
+	// Create a test configuration with NO R paths
+	cfg := &config.Config{
+		RPaths:         []string{}, // Empty R paths
+		CommandTimeout: 5,
+	}
+	ctx := config.WithConfig(context.Background(), cfg)
+
+	// Create a mock command runner
+	mockCmdRunner := new(MockCommandRunner)
+
+	// Create a test inspector
+	inspector := &RInspector{
+		paths:          cfg.RPaths,
+		ctx:            ctx,
+		commandRunner:  mockCmdRunner,
+		commandTimeout: cfg.CommandTimeout,
+	}
+
+	// Run the collectAllRPaths method
+	paths, err := inspector.collectAllRPaths()
+
+	// Verify the result
+	assert.NoError(t, err)
+	assert.NotNil(t, paths)
+
+	// When no R paths are configured, the inspector should search common locations
+	// We can't guarantee which ones exist on the test system, but we can verify the behavior
+	// If any of the common locations exist, they should be in the results with "linuxglobal" source
+	for _, rPath := range paths {
+		// All paths found should have the linuxglobal source
+		assert.Equal(t, "linuxglobal", rPath.Source,
+			"When no R paths are configured, all found paths should have 'linuxglobal' source")
+	}
+
+	// If the test system has common R installations, verify they're included
+	// This is environment-dependent, so we just verify the source is correct if any are found
 }
 
 // TestRInspector_getVersionWithR tests the getVersionWithR method

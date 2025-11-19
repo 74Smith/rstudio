@@ -118,6 +118,7 @@
 #define kInspectionUser                              "inspection-user"
 #define kInspectionPythonPaths                       "inspection-python-paths"
 #define kInspectionRPaths                            "inspection-r-paths"
+#define kInspectionLanguages                         "inspection-languages"
 #define kInspectionTimeout                           "inspection-timeout"
 #define kSslEnabled                                  "ssl-enabled"
 #define kSslCertificate                              "ssl-certificate"

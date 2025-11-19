@@ -29,9 +29,6 @@ type Interpreter struct {
 	// Symlink resolution sequence from Executable to RootExecutable (primarily for Python)
 	ResolutionChain []string `json:"resolution_chain,omitempty"`
 
-	// Base installation path (primarily for R, e.g., "/usr")
-	Path string `json:"path,omitempty"`
-
 	// Version as a string (e.g., "3.9.7" for Python, "4.0.2" for R)
 	Version string `json:"version"`
 

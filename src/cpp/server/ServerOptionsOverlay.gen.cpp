@@ -298,6 +298,9 @@ void Options::addOverlayOptions(
       (kInspectionRPaths,
       value<std::string>(&overlayOptions_[kInspectionRPaths])->default_value("/opt/R"),
       "Specifies the R paths to be used for inspection jobs.")
+      (kInspectionLanguages,
+      value<std::string>(&overlayOptions_[kInspectionLanguages])->default_value("r,python"),
+      "Controls which languages are inspected for available versions.")
       (kInspectionTimeout,
       value<std::string>(&overlayOptions_[kInspectionTimeout])->default_value("300"),
       "Specifies the maximum number of seconds to allow an inspection job to run before timing out.");

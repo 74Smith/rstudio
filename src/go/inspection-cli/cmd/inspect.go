@@ -29,6 +29,7 @@ func newInspectCommand() *cli.Command {
 	var queue string
 	var pythonPaths []string
 	var rPaths []string
+	var languages []string
 
 	return &cli.Command{
 		Name:  "inspect",
@@ -43,7 +44,13 @@ Examples:
   sudo rstudio-server runtimes inspect --cluster=Kubernetes --image=rstudio/workbench-session:ubuntu2204-r4.4.3_4.3.3-py3.11.13_3.10.18
 
   # Inspect queue in a cluster
-  sudo rstudio-server runtimes inspect --cluster=Slurm --queue=high-mem`,
+  sudo rstudio-server runtimes inspect --cluster=Slurm --queue=high-mem
+
+  # Inspect only Python runtimes
+  sudo rstudio-server runtimes inspect --cluster=Local --language=python
+
+  # Inspect only R runtimes
+  sudo rstudio-server runtimes inspect --cluster=Local --language=r`,
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:        "cluster",
@@ -75,10 +82,16 @@ Examples:
 				Usage:       "Specify additional R paths to include.",
 				Destination: &rPaths,
 			},
+			&cli.StringSliceFlag{
+				Name:        "language",
+				Aliases:     []string{"l"},
+				Usage:       "Specify languages to inspect (python, r). Defaults to all languages.",
+				Destination: &languages,
+			},
 		},
 		Action: func(ctx context.Context, cmd *cli.Command) error {
 			client := getClient()
-			result, err := client.Inspect(cluster, image, queue, pythonPaths, rPaths)
+			result, err := client.Inspect(cluster, image, queue, pythonPaths, rPaths, languages)
 			if err != nil {
 				client.Logger.Error("Error listing runtimes", "error", err)
 				return err

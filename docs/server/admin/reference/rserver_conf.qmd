@@ -656,6 +656,14 @@ Specifies the R paths to be used for inspection jobs.
 Type: string  
 Default: `/opt/R  `
   
+#### **inspection-languages** 
+{{< tier Workbench >}}
+  
+Controls which languages are inspected for available versions.  
+  
+Type: string  
+Default: `r,python  `
+  
 #### **inspection-timeout** 
 {{< tier Workbench >}}
   

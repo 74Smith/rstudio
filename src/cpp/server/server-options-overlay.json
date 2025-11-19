@@ -564,6 +564,12 @@
             "description": "Specifies the R paths to be used for inspection jobs."
          },
          {
+            "name": {"constant": "kInspectionLanguages", "value": "inspection-languages"},
+            "type": "string",
+            "defaultValue": "r,python",
+            "description": "Controls which languages are inspected for available versions."
+         },
+         {
             "name": {"constant": "kInspectionTimeout", "value": "inspection-timeout"},
             "type": "int",
             "defaultValue": 300,

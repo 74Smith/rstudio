@@ -4309,34 +4309,28 @@ void submitInspectionJob(
             continue;
 
          RuntimeLanguage language;
-         std::string path;
-
          if (type == "python")
          {
             language = RuntimeLanguage::Python;
-            path = rootExecutable;
          }
          else if (type == "r")
          {
             language = RuntimeLanguage::R;
-            if (json::readObject(interpreterObj, "path", path) != Success())
-            {
-               path = rootExecutable;
-            }
          }
          else {
             LOG_WARNING_MESSAGE("Unknown interpreter type returned from inspection job: " + type);
          }
          
-
          RuntimeCreate runtimeCreate;
          runtimeCreate.clusterName = clusterName;
          runtimeCreate.resourceId = resourceId;
          runtimeCreate.language = language;
          runtimeCreate.displayName = (language == RuntimeLanguage::Python ? "Python " : "R ") + version;
          runtimeCreate.source = source;
-         runtimeCreate.path = path;
-         runtimeCreate.executable = executable;
+         // path is the main executable within the runtime - this may be a symlink
+         runtimeCreate.path = executable;
+         // rootExecutable is the actual interpreter binary - this may be the same as path or the resolved path is path is a symlink
+         runtimeCreate.executable = rootExecutable;
 
          core::Result<json::Object> runtimeJsonResult = runtimeCreateToJson(runtimeCreate);
          if (runtimeJsonResult)

@@ -27,6 +27,8 @@
 #include <core/system/System.hpp>
 #include <core/system/Process.hpp>
 
+#include <algorithm>
+
 #include <server/ServerUriHandlers.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 #include <server/ServerOptions.hpp>
@@ -413,21 +415,24 @@ void handleInspectRuntimes(const std::string& username,
    // unpack parameters
    std::string cluster;
    std::string jobUser = getServerStringOption(kInspectionUser);
-   std::vector<std::string> pythonPaths = getServerStringsOption(kInspectionPythonPaths);
-   std::vector<std::string> rPaths = getServerStringsOption(kInspectionRPaths);
+   std::vector<std::string> pythonPaths;
+   std::vector<std::string> rPaths;
+   std::vector<std::string> inspectionLanguages;
    boost::optional<std::string> image = boost::none;
    boost::optional<std::string> queue = boost::none;
    boost::optional<int> verbosity = boost::none;
-   boost::optional<std::string> maybeAdditionalPythonPaths = boost::none;
-   boost::optional<std::string> maybeAdditionalRPaths = boost::none;
+   boost::optional<std::string> maybeRpcPythonPaths = boost::none;
+   boost::optional<std::string> maybeRpcRPaths = boost::none;
+   boost::optional<std::string> maybeRpcLanguages = boost::none;
 
    error = json::readObject(paramsObj,
        "cluster", cluster,
        "image", image,
        "queue", queue,
        "verbosity", verbosity,
-       "pythonPaths", maybeAdditionalPythonPaths,
-       "rPaths", maybeAdditionalRPaths);
+       "pythonPaths", maybeRpcPythonPaths,
+       "rPaths", maybeRpcRPaths,
+       "languages", maybeRpcLanguages);
    if (error)
    {
       LOG_ERROR(error);
@@ -436,30 +441,61 @@ void handleInspectRuntimes(const std::string& username,
       return;
    }
 
-   if (maybeAdditionalPythonPaths)
+   // Use RPC pythonPaths if provided, otherwise use server config
+   if (maybeRpcPythonPaths)
    {
-      const std::string& additionalPythonPaths = maybeAdditionalPythonPaths.value();
-      std::vector<std::string> paths;
-      boost::split(paths, additionalPythonPaths, boost::is_any_of(","));
-      for (std::string& path : paths)
+      const std::string& rpcPythonPaths = maybeRpcPythonPaths.value();
+      boost::split(pythonPaths, rpcPythonPaths, boost::is_any_of(","));
+      for (std::string& path : pythonPaths)
       {
          boost::algorithm::trim(path);
-         if (!path.empty())
-            pythonPaths.push_back(path);
       }
+      // Remove empty strings
+      pythonPaths.erase(std::remove_if(pythonPaths.begin(), pythonPaths.end(),
+                                        [](const std::string& s) { return s.empty(); }),
+                        pythonPaths.end());
+   }
+   else
+   {
+      pythonPaths = getServerStringsOption(kInspectionPythonPaths);
    }
 
-   if (maybeAdditionalRPaths)
+   // Use RPC rPaths if provided, otherwise use server config
+   if (maybeRpcRPaths)
    {
-      const std::string& additionalRPaths = maybeAdditionalRPaths.value();
-      std::vector<std::string> paths;
-      boost::split(paths, additionalRPaths, boost::is_any_of(","));
-      for (std::string& path : paths)
+      const std::string& rpcRPaths = maybeRpcRPaths.value();
+      boost::split(rPaths, rpcRPaths, boost::is_any_of(","));
+      for (std::string& path : rPaths)
       {
          boost::algorithm::trim(path);
-         if (!path.empty())
-            rPaths.push_back(path);
       }
+      // Remove empty strings
+      rPaths.erase(std::remove_if(rPaths.begin(), rPaths.end(),
+                                   [](const std::string& s) { return s.empty(); }),
+                   rPaths.end());
+   }
+   else
+   {
+      rPaths = getServerStringsOption(kInspectionRPaths);
+   }
+
+   // Use RPC languages if provided, otherwise use server config
+   if (maybeRpcLanguages)
+   {
+      const std::string& rpcLanguages = maybeRpcLanguages.value();
+      boost::split(inspectionLanguages, rpcLanguages, boost::is_any_of(","));
+      for (std::string& lang : inspectionLanguages)
+      {
+         boost::algorithm::trim(lang);
+      }
+      // Remove empty strings
+      inspectionLanguages.erase(std::remove_if(inspectionLanguages.begin(), inspectionLanguages.end(),
+                                                [](const std::string& s) { return s.empty(); }),
+                                 inspectionLanguages.end());
+   }
+   else
+   {
+      inspectionLanguages = getServerStringsOption(kInspectionLanguages);
    }
 
    // Create a new job
@@ -467,6 +503,12 @@ void handleInspectRuntimes(const std::string& username,
    jobJson["exe"] = "/usr/lib/rstudio-server/bin/pwb-inspector";
    json::Array argsJson;
    argsJson.push_back("inspect");
+
+   if (inspectionLanguages.size() > 0)
+   {
+      argsJson.push_back("--languages");
+      argsJson.push_back(boost::algorithm::join(inspectionLanguages, ","));
+   }
 
    if (rPaths.size() > 0)
    {

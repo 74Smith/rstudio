@@ -57,26 +57,31 @@ func (ri *RInspector) Inspect() ([]*models.Interpreter, error) {
 func (ri *RInspector) collectAllRPaths() ([]RPath, error) {
 	pathSet := make(map[string]RPath)
 
-	for _, path := range ri.paths {
-		paths, err := ri.findRPathsInDirectory(path)
-		if err != nil {
-			continue
+	if ri.paths == nil {
+		// Also search common system locations
+		commonPaths, err := ri.findRPathsInCommonLocations()
+		if err == nil {
+			for _, p := range commonPaths {
+				pathSet[p] = RPath{Path: p, Source: "linuxglobal"}
+			}
 		}
-		for _, p := range paths {
-			pathSet[p] = RPath{Path: p, Source: "global"}
-		}
-	}
-
-	commonPaths, err := ri.findRPathsInCommonLocations()
-	if err == nil {
-		for _, p := range commonPaths {
-			pathSet[p] = RPath{Path: p, Source: "linuxglobal"}
+	} else {
+		// Search configured paths
+		for _, path := range ri.paths {
+			paths, err := ri.findRPathsInDirectory(path)
+			if err != nil {
+				continue
+			}
+			for _, p := range paths {
+				pathSet[p] = RPath{Path: p, Source: "global"}
+			}
 		}
 	}
 
 	result := make([]RPath, 0, len(pathSet))
 	for path := range pathSet {
-		result = append(result, RPath{Path: path, Source: pathSet[path].Source})
+		rPath := pathSet[path]
+		result = append(result, rPath)
 	}
 
 	return result, nil
@@ -92,13 +97,6 @@ func (ri *RInspector) inspectRPaths(rExecutables []RPath) ([]*models.Interpreter
 			return nil, fmt.Errorf("failed to get R version for %s: %w", rExecutable, err)
 		}
 
-		executableDir := filepath.Dir(rExecutable.Path)
-		// If the path ends with "/bin", use its parent directory instead
-		rPath := executableDir
-		if filepath.Base(executableDir) == "bin" {
-			rPath = filepath.Dir(executableDir)
-		}
-
 		cfg := config.FromContext(ri.ctx)
 		resolvedPath, resolutionChain, err := utils.ResolveSymlink(rExecutable.Path, cfg.MaxSymlinkDepth)
 		if err != nil {
@@ -110,7 +108,6 @@ func (ri *RInspector) inspectRPaths(rExecutables []RPath) ([]*models.Interpreter
 			Executable:      rExecutable.Path,
 			RootExecutable:  resolvedPath,
 			ResolutionChain: resolutionChain,
-			Path:            rPath,
 			Version:         version,
 			Source:          rExecutable.Source,
 		}

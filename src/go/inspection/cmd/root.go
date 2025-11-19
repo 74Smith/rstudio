@@ -53,6 +53,7 @@ func init() {
 	cfg = config.Default()
 
 	rootCmd.Flags().IntVarP(&cfg.Verbose, "verbose", "v", 0, "Verbosity level (0=warnings, 1=info, 2=debug, 3+=trace)")
+	rootCmd.Flags().StringSliceVarP(&cfg.Languages, "languages", "l", cfg.Languages, "Languages to inspect (python, r). Defaults to all languages")
 	rootCmd.Flags().StringSliceVarP(&cfg.PythonPaths, "python-paths", "p", []string{}, "Paths to search for python environments")
 	rootCmd.Flags().StringSliceVarP(&cfg.RPaths, "r-paths", "r", []string{}, "Paths to search for R environments")
 	rootCmd.Flags().IntVar(&cfg.MaxSymlinkDepth, "max-symlink-depth", cfg.MaxSymlinkDepth, "Maximum depth to follow symbolic links (0 to disable symlink following)")
