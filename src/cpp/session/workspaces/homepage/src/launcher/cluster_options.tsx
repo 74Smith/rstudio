@@ -169,7 +169,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
           .
         </div>
       )}
-      {workbench === VSCode && cluster.resourceLimits?.length && (
+      {workbench === VSCode && cluster.resourceLimits?.length && showMemoryWarning && (
         <div className="mb-1 text-amber-700 dark:text-amber-600 high-c:text-amber-300">
           When selecting a memory amount, use at least 4 GB
         </div>

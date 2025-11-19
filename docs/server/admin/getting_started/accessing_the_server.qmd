@@ -36,7 +36,7 @@ They should then see the "New Session" dialog, which will allow them to choose a
 
 <!-- TODO: Replace this with an image of the new launching dialog. -->
 
-![](../images/StartASession.png){fig-align="center"}
+![](../images/start-new-rstudio-session.png){fig-align="center"}
 
 The session can be started by clicking the "Start Session" button. If the "Join session when ready" box is left checked, the session will automatically be joined when it is ready.
 

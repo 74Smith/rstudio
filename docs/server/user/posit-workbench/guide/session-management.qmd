@@ -98,9 +98,9 @@ When creating a new session, you can choose from the different editor options th
 
 Additional settings may appear in the New Session dialog based on your Workbench deployment's configuration.
 
-#### Cluster Options
+#### Environment Options
 
-![Cluster Options in the New Session dialog](../../images/workbench/workbench_new_session_cluster_options.png){fig-alt="Cluster Options in the New Session dialog"}
+![An example of Environment Options in the New Session dialog](../../images/workbench/workbench_new_session_cluster_options.png){fig-alt="An example of Environment Options in the New Session dialog"}
 
 Workbench can be configured to launch jobs into IT-managed computing resources. If enabled by your server administrator, you may be provided with options to limit your session's resource usage or to select which resources you wish to use.
 
