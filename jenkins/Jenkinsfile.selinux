@@ -214,13 +214,12 @@ pipeline {
                           // publish build to dailies page
                           echo "Publishing https://rstudio-ide-build.s3.amazonaws.com/${AWS_PATH}/${PACKAGE_FILE} to dailies site"
                           utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH, AWS_PATH
-                          utils.optionalPublishToDailies PACKAGE_FILE, DAILIES_PATH, AWS_PATH
+                          utils.optionalPublishToDailies PACKAGE_FILE, DAILIES_PATH, AWS_PATH, "selinux"
 
                           if (OS == selinux_src_base) {
                             // public source tarball to dailies page
                             echo "Publishing https://rstudio-ide-build.s3.amazonaws.com/${SRC_AWS_PATH}/${SRC_PACKAGE_FILE} to dailies site"
                             utils.publishToDailiesSite SRC_PACKAGE_FILE, "selinux/src", SRC_AWS_PATH
-                            utils.optionalPublishToDailies SRC_PACKAGE_FILE, "selinux/src", SRC_AWS_PATH
                           }
                         }
                       }
