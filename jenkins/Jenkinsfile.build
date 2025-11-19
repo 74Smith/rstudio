@@ -263,6 +263,7 @@ pipeline {
           when {
             expression { return selinuxOSFilter.contains(params.OS_FILTER) }
             expression { return selinuxArchFilter.contains(params.ARCH_FILTER) }
+            changeset comparator: 'REGEXP', pattern: 'package/linux/selinux/.*'
           }
 
           steps {
