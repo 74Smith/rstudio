@@ -640,8 +640,8 @@ CREATE TABLE session_refresh_tokens(
    /* UUID of job that's using this token */
    job_uuid TEXT NOT NULL,
 
-   /* The username who owns this token */
-   username TEXT NOT NULL,
+   /* user_id FK to licensed_users which owns this token */
+   user_id INTEGER NOT NULL,
 
    /* When this refresh token was created */
    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -661,4 +661,33 @@ CREATE TABLE session_refresh_tokens(
    PRIMARY KEY (refresh_token_key)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20251113020925203281631', 'Apple Blossom');
+-- Track all RPC cookies, both active and revoked so we can revoke
+-- all of a session's RPC cookies when needed (session end, locked user, etc.)
+CREATE TABLE IF NOT EXISTS rpc_cookies (
+   /* Hash of the full RPC cookie value - primary key */
+   rpc_cookie_hash TEXT NOT NULL,
+   
+   /* Associated refresh token key to link with session_refresh_tokens */
+   refresh_token_key TEXT NOT NULL,
+   
+   /* user_id FK to licensed_users which owns this RPC cookie */
+   user_id INTEGER NOT NULL,
+   
+   /* When this RPC cookie expires */
+   expires_at TEXT NOT NULL,
+   
+   /* Status: active or revoked */
+   status TEXT NOT NULL DEFAULT 'active',
+
+   /* When this RPC cookie was revoked */
+   revoked_at TEXT,
+
+   /* Reason for revocation */
+   revocation_reason TEXT,
+   
+   PRIMARY KEY (rpc_cookie_hash),
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE,
+   FOREIGN KEY (refresh_token_key) REFERENCES session_refresh_tokens(refresh_token_key) ON DELETE CASCADE
+);
+
+INSERT INTO schema_version (current_version, release_name) VALUES ('20251118050558637825513', 'Apple Blossom');

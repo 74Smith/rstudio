@@ -225,8 +225,7 @@ void initializeClusterCache(const std::string& username);
 boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>
 createLauncherClient(boost::asio::io_context& ioContext);
 
-void addRpcEnvVars(const std::string& username,
-                   const boost::posix_time::time_duration& validDuration,
+void addRpcEnvVars(const core::http::Cookie& rpcCookie,
                    core::system::Options& env);
 
 void updateSessionJobStatus(const std::string& sessionId, const std::string& jobStatus);

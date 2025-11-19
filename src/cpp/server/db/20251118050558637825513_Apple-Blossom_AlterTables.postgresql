@@ -1,0 +1,72 @@
+-- Drop and recreate session_refresh_tokens table with new schema
+---- Normally we'd copy over the data from the dropped table but that olde
+---- table would have bad data that would cause errors, crashes, or stale
+---- that would stick around forever.
+DROP TABLE IF EXISTS session_refresh_tokens;
+
+CREATE TABLE session_refresh_tokens(
+   /* The hashed refresh token key (primary identifier) */
+   refresh_token_key TEXT NOT NULL,
+
+   /* ID of session using this token. May be null for jobs */
+   session_id TEXT,
+
+   /* UUID of job that's using this token */
+   job_uuid TEXT NOT NULL,
+
+   /* The user_id FK to licensed_users who owns this token */
+   user_id INTEGER NOT NULL,
+
+   /* When this refresh token was created */
+   created_at TEXT NOT NULL DEFAULT (now()::text),
+
+   /* When this refresh token expires */
+   expires_at TEXT NOT NULL,
+
+   /* Status of this refresh token: 'active', 'revoked', etc. */
+   token_status TEXT NOT NULL DEFAULT 'active',
+
+   /* When this refresh token was revoked/deactivated (nullable, for future use) */
+   revoked_at TEXT,
+
+   /* Reason for revocation (nullable, for future use) */
+   revocation_reason TEXT,
+
+   PRIMARY KEY (refresh_token_key),
+
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE  
+);
+
+-- Track all RPC cookies, both active and revoked so we can revoke
+-- all of a session's RPC cookies when needed (session end, locked user, etc.)
+CREATE TABLE IF NOT EXISTS rpc_cookies (
+   /* Hash of the full RPC cookie value - primary key */
+   rpc_cookie_hash TEXT NOT NULL,
+   
+   /* Associated refresh token key to link with session_refresh_tokens */
+   refresh_token_key TEXT NOT NULL,
+   
+   /* user_id FK to licensed_users which owns this RPC cookie */
+   user_id INTEGER NOT NULL,
+   
+   /* When this RPC cookie expires */
+   expires_at TEXT NOT NULL,
+   
+   /* Status: active or revoked */
+   status TEXT NOT NULL DEFAULT 'active',
+
+   /* When this RPC cookie was revoked */
+   revoked_at TEXT,
+
+   /* Reason for revocation */
+   revocation_reason TEXT,
+   
+   PRIMARY KEY (rpc_cookie_hash),
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE,  
+   FOREIGN KEY (refresh_token_key) REFERENCES session_refresh_tokens(refresh_token_key) ON DELETE CASCADE
+);
+
+-- Update schema version
+UPDATE schema_version
+SET current_version = '20251118050558637825513',
+    release_name = 'Apple Blossom';

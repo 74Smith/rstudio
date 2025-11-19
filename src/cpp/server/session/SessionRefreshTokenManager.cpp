@@ -18,6 +18,7 @@
 #include <core/Database.hpp>
 #include <core/DateTime.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/http/Cookie.hpp>
 #include <core/system/System.hpp>
 #include <shared_core/SafeConvert.hpp>
 
@@ -50,16 +51,29 @@ SessionRefreshTokenManager::SessionRefreshTokenManager(DatabaseConnectionFactory
 Result<RefreshToken> SessionRefreshTokenManager::allocateToken(
    const std::string& username, 
    const std::string& jobUuid, 
-   const boost::optional<std::string>& sessionId, 
-   const boost::posix_time::ptime expiry)
+   const boost::optional<std::string>& sessionId,
+   const boost::posix_time::ptime& expiry)
 {  
    return refreshTokenStore_.allocateToken(username, jobUuid, sessionId, expiry);
 }
 
-core::Result<RefreshToken> SessionRefreshTokenManager::recordTokenForID(
-                              const RefreshToken& token)
+http::Cookie SessionRefreshTokenManager::createRpcCookie(const std::string& username,
+                                              const boost::posix_time::time_duration& validDuration)
 {
-   return refreshTokenStore_.associateWithId(token);
+   http::Cookie rpcCookie = http::secure_cookie::createSecureCookie(
+       kUserIdCookie, username, http::Request(), validDuration, boost::none);
+   
+   // createSecureCookeie does not set the expiry, so we set it here
+   rpcCookie.setExpires(validDuration);
+
+   return rpcCookie;
+}
+
+core::Result<RefreshToken>
+SessionRefreshTokenManager::recordTokenForID(const RefreshToken& token,
+                                             const core::http::Cookie& rpcCookie)
+{
+   return refreshTokenStore_.associateWithId(token, rpcCookie);
 }
 
 Result<RefreshToken> SessionRefreshTokenManager::createTokenForSession(
@@ -68,11 +82,12 @@ Result<RefreshToken> SessionRefreshTokenManager::createTokenForSession(
    const boost::optional<std::string>& sessionId,
    ptime expiry)
 {
+   http::Cookie rpcCookie = createRpcCookie(username);
    auto plainTextToken = allocateToken(username, jobUuid, sessionId, expiry);
    if (!plainTextToken)
       return Unexpected(plainTextToken.error());
-   
-   return recordTokenForID(plainTextToken.value());
+
+   return recordTokenForID(plainTextToken.value(), rpcCookie);
 }
 
 core::Result<RefreshToken> SessionRefreshTokenManager::getActiveTokenForSession(const std::string& sessionId)
@@ -105,13 +120,13 @@ core::Result<RefreshToken> SessionRefreshTokenManager::rotateToken(const std::st
       return Unexpected(error);
 
    // create RPC Cookie
-   // @todo create here when we associate it with the token family
+   http::Cookie rpcCookie = createRpcCookie(tokenResult.value().username);
 
    auto plainTextToken = allocateToken(tokenResult.value().username, tokenResult.value().jobUuid, tokenResult.value().sessionId);
    if (!plainTextToken)
       return Unexpected(plainTextToken.error());
    
-   auto result = recordTokenForID(plainTextToken.value());
+   auto result = recordTokenForID(plainTextToken.value(), rpcCookie);
    if (!result)
       return Unexpected(result.error());
   

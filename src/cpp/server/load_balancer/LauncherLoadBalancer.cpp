@@ -89,12 +89,26 @@ void syncLoadBalancerState()
 
 // Delete the token from all tables in the database. This is a quick fix to tie us over until
 //  "proper" token revocation gets implemented
-void removeSessionToken(const std::string& jobUuid, const std::string& username)
+void removeSessionTokenForJob(const rstudio_boost::shared_ptr<rstudio::job_launcher::impls::Job>& job)
 {
-   auto result = server::session::rpc_refresh::sessionRefreshTokenManager().deleteTokensForJobUuid(jobUuid);
-   if (!result)
+   auto iter = std::find_if(job->tags.begin(), job->tags.end(),
+   [](const std::string& tag)
    {
-      LOG_ERROR_MESSAGE("Failed to delete refresh token for Job UUID " + jobUuid + ": " + result.error().asString());
+      return tag.find(kPwbJobUuidTag) == 0;
+   });
+   if (iter != job->tags.end())
+   {
+      std::string tag = *iter;
+      size_t colonPos = tag.find(':');
+      if (colonPos != std::string::npos && colonPos + 1 < tag.length())
+      {
+         std::string uuid = tag.substr(colonPos + 1);
+         auto result = server::session::rpc_refresh::sessionRefreshTokenManager().deleteTokensForJobUuid(uuid);
+         if (!result)
+         {
+            LOG_ERROR_MESSAGE("Failed to delete refresh token for Job UUID " + uuid + ": " + result.error().asString());
+         }
+      }
    }
 }
 
@@ -500,22 +514,6 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    }
    else if ( rstudio::job_launcher::impls::Job::Status::isTerminal(job->status) )
    {
-      auto iter = std::find_if(job->tags.begin(), job->tags.end(),
-         [](const std::string& tag)
-         {
-            return tag.find(kPwbJobUuidTag) == 0;
-         });
-      if (iter != job->tags.end())
-      {
-         std::string tag = *iter;
-         size_t colonPos = tag.find(':');
-         if (colonPos != std::string::npos && colonPos + 1 < tag.length())
-         {
-            std::string uuid = tag.substr(colonPos + 1);
-            removeSessionToken(uuid, username);
-         }
-      }
-
       recordTerminatedJob(job, sessionId);
    }
 }
@@ -549,6 +547,10 @@ void handleJobStatusMessage(const json::Object& jobStatusMessage)
          handleSessionStatusMessage(job);
          LOG_DEBUG_MESSAGE("Done handling session status message");
       }
+
+      if ( rstudio::job_launcher::impls::Job::Status::isTerminal(job->status) )
+         removeSessionTokenForJob(job);
+
       api::handleUserJobStatusEvent(job->user);
    };
 

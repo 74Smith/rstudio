@@ -43,6 +43,7 @@ struct RefreshToken
    std::string refreshTokenKey;              // Hashed token (primary key in DB)
    std::string identity;                     // Token identifier pre-pended to token
    std::string username;                     // Owner of the token
+   boost::optional<int> userId;              // user_id FK to licensed_users. Not nullable, but optional to test if it's been set.
    boost::optional<std::string> sessionId;   // Session ID
    std::string jobUuid;                      // UUID of job
    boost::posix_time::ptime createdAt;       // When token was created

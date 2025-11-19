@@ -1,6 +1,7 @@
 /* Removes all tables from the PostgreSQL DB. Used in migrating. */
 
 /* Drop in reverse order of creation. */
+DROP TABLE IF EXISTS rpc_cookies;
 DROP TABLE IF EXISTS session_refresh_tokens;
 DROP TABLE IF EXISTS user_projects;
 DROP TABLE IF EXISTS project_metadata;

@@ -22,6 +22,7 @@
 #include <shared_core/system/Crypto.hpp>
 #include <server_core/ServerDatabase.hpp>
 
+#include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/api/AuthTokenStore.hpp>
 
 using namespace rstudio::core;
@@ -42,7 +43,7 @@ Result<RefreshToken> RefreshTokenStore::allocateToken(
    const std::string& username,
    const std::string& jobUuid, 
    const boost::optional<std::string>& sessionId,
-   ptime expiresAt)
+   const boost::posix_time::ptime& expiresAt)
 {
    auto tokenResult = AuthTokenStore::generateToken();
    if (!tokenResult)
@@ -67,23 +68,40 @@ Result<RefreshToken> RefreshTokenStore::allocateToken(
 }
 
 Result<RefreshToken> RefreshTokenStore::associateWithId(
-   const RefreshToken& token)
+   const RefreshToken& token, const http::Cookie& rpcCookie)
 {
    const auto connection = getConnection_();
    if (!connection)
       return Unexpected(systemError(boost::system::errc::resource_unavailable_try_again,
                         "Failed to get database connection",
                         ERROR_LOCATION));
+   
+                        // Ensure we have userId set in the token
+   int userId;
+   if (!token.userId.has_value())
+   {
+      auto idResult = auth::handler::getUserId(token.username, connection);
+      if (!idResult)
+         return Unexpected(idResult.error());
+      
+      userId = idResult.value();
+   }
+   else
+   {
+      userId = token.userId.value();
+   }
 
    std::string formattedCreatedAt = date_time::format(token.createdAt, date_time::kIso8601Format);
    std::string formattedExpiresAt = date_time::format(token.expiresAt, date_time::kIso8601Format);
 
+   Transaction transaction(connection);
+
    Query query = connection->query(
        "INSERT INTO session_refresh_tokens "
-       "(refresh_token_key, username, session_id, job_uuid, created_at, expires_at, token_status) "
-       "VALUES (:key, :username, :session_id, :job_uuid, :created_at, :expires_at, :status)")
+       "(refresh_token_key, user_id, session_id, job_uuid, created_at, expires_at, token_status) "
+       "VALUES (:key, :user_id, :session_id, :job_uuid, :created_at, :expires_at, :status)")
        .withInput(token.refreshTokenKey, "key")
-       .withInput(token.username, "username")
+       .withInput(userId, "user_id")
        .withInput(token.sessionId, "session_id")
        .withInput(token.jobUuid, "job_uuid")
        .withInput(formattedCreatedAt, "created_at")
@@ -94,7 +112,28 @@ Result<RefreshToken> RefreshTokenStore::associateWithId(
    if (error)
       return Unexpected(error);
 
+   std::string rpcFormattedExpiresAt = date_time::format(rpcCookie.expires(), date_time::kIso8601Format);
+   auto cookieHash = AuthTokenStore::hashToken(rpcCookie.cookieHeaderValue());
+   if (!cookieHash)
+      return Unexpected(cookieHash.error());
+
+   Query rpcCookieQuery = connection->query(
+      "INSERT INTO rpc_cookies "
+      "(rpc_cookie_hash, refresh_token_key, user_id, expires_at, status) "
+      "VALUES (:rpc_cookie_hash, :token_key, :user_id, :expires_at, 'active')")
+      .withInput(cookieHash.value(), "rpc_cookie_hash")
+      .withInput(token.refreshTokenKey, "token_key")
+      .withInput(userId, "user_id")
+      .withInput(rpcFormattedExpiresAt, "expires_at");
+
+   Error rpcCookieError = connection->execute(rpcCookieQuery);
+   if (rpcCookieError)
+      return Unexpected(rpcCookieError);
+
+   transaction.commit();
+
    RefreshToken cachedToken = token;
+   cachedToken.userId = userId;
    cachedToken.plainTextToken.clear(); // Don't cache plain text token value
    validTokens_[cachedToken.refreshTokenKey] = cachedToken;
 
@@ -131,17 +170,18 @@ Result<RefreshToken> RefreshTokenStore::getTokenForSessionId(
                         "Failed to get database connection",
                         ERROR_LOCATION));
 
-   std::string refreshTokenKey, username, jobUuid, tokenStatus, createdAtStr, expiresAtStr;
+   std::string refreshTokenKey, jobUuid, tokenStatus, createdAtStr, expiresAtStr;
+   int userId;
    boost::optional<std::string> revokedAtStr, revocationReason;
 
    Query query = connection->query(
-       "SELECT refresh_token_key, username, job_uuid, created_at, expires_at, "
+       "SELECT refresh_token_key, user_id, job_uuid, created_at, expires_at, "
        "token_status, revoked_at, revocation_reason "
        "FROM session_refresh_tokens "
        "WHERE session_id = :session_id AND token_status = 'active'")
        .withInput(sessionId, "session_id")
        .withOutput(refreshTokenKey)
-       .withOutput(username)
+       .withOutput(userId)
        .withOutput(jobUuid)
        .withOutput(createdAtStr)
        .withOutput(expiresAtStr)
@@ -177,7 +217,7 @@ Result<RefreshToken> RefreshTokenStore::getTokenForSessionId(
 
    RefreshToken token;
    token.refreshTokenKey = refreshTokenKey;
-   token.username = username;
+   token.userId = userId;
    token.sessionId = sessionId;
    token.jobUuid = jobUuid;
    token.createdAt = createdAt;
@@ -205,18 +245,19 @@ core::Result<RefreshToken> RefreshTokenStore::getTokenForKey(const std::string& 
                         "Failed to get database connection",
                         ERROR_LOCATION));
 
-   std::string refreshTokenKey, username, jobUuid, tokenStatus, createdAtStr, expiresAtStr;
+   std::string refreshTokenKey, jobUuid, tokenStatus, createdAtStr, expiresAtStr;
+   int userId;
    boost::optional<std::string> sessionId, revokedAtStr, revocationReason;
    std::string identifier = AuthTokenStore::getTokenIdentity(key);
 
    Query query = connection->query(
-       "SELECT refresh_token_key, username, session_id, job_uuid, created_at, expires_at, "
+       "SELECT refresh_token_key, user_id, session_id, job_uuid, created_at, expires_at, "
        "token_status, revoked_at, revocation_reason "
        "FROM session_refresh_tokens "
        "WHERE refresh_token_key = :key")
        .withInput(key, "key")
        .withOutput(refreshTokenKey)
-       .withOutput(username)
+       .withOutput(userId)
        .withOutput(sessionId)
        .withOutput(jobUuid)
        .withOutput(createdAtStr)
@@ -248,7 +289,7 @@ core::Result<RefreshToken> RefreshTokenStore::getTokenForKey(const std::string& 
 
    RefreshToken token;
    token.refreshTokenKey = refreshTokenKey;
-   token.username = username;
+   token.userId = userId;
    token.sessionId = sessionId;
    token.jobUuid = jobUuid;
    token.createdAt = createdAt;
@@ -343,14 +384,6 @@ Error RefreshTokenStore::revokeToken(const std::string& hashedKey)
    return Success();
 }
 
-
-Error RefreshTokenStore::loadTokensFromDatabase()
-{
-   // Not yet implemented
-
-   return Success();
-}
-
 boost::optional<RefreshToken> RefreshTokenStore::findTokenByHashedKey(const std::string& hashedKey)
 {
    auto it = validTokens_.find(hashedKey);
@@ -367,15 +400,16 @@ Result<RefreshToken> RefreshTokenStore::findTokenInDatabase(const std::string& h
                         "Failed to get database connection",
                         ERROR_LOCATION));
 
-   std::string username, jobUuid, tokenStatus, createdAtStr, expiresAtStr;
+   std::string jobUuid, tokenStatus, createdAtStr, expiresAtStr;
+   int userId;
    boost::optional<std::string> sessionId, revokedAtStr, revocationReason;
 
    Query query = connection->query(
-       "SELECT username, session_id, job_uuid, created_at, expires_at, "
+       "SELECT user_id, session_id, job_uuid, created_at, expires_at, "
        "token_status, revoked_at, revocation_reason "
        "FROM session_refresh_tokens WHERE refresh_token_key = :key")
        .withInput(hashedKey)
-       .withOutput(username)
+       .withOutput(userId)
        .withOutput(sessionId)
        .withOutput(jobUuid)
        .withOutput(createdAtStr)
@@ -387,11 +421,6 @@ Result<RefreshToken> RefreshTokenStore::findTokenInDatabase(const std::string& h
    Error error = connection->execute(query);
    if (error)
       return Unexpected(error);
-
-   if (username.empty())
-      return Unexpected(systemError(boost::system::errc::no_such_file_or_directory,
-                        "Token not found in database",
-                        ERROR_LOCATION));
 
    ptime createdAt, expiresAt;
    if (!date_time::parseUtcTimeFromIso8601String(createdAtStr, &createdAt))
@@ -406,7 +435,7 @@ Result<RefreshToken> RefreshTokenStore::findTokenInDatabase(const std::string& h
 
    RefreshToken token;
    token.refreshTokenKey = hashedKey;
-   token.username = username;
+   token.userId = userId;
    token.sessionId = sessionId;
    token.jobUuid = jobUuid;
    token.createdAt = createdAt;

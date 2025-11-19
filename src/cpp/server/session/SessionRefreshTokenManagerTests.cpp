@@ -14,6 +14,8 @@
  */
 
 #include <core/Database.hpp>
+#include <core/system/encryption/Encryption.hpp>
+#include <server_core/http/SecureCookie.hpp>
 #include <boost/filesystem.hpp>
 #include <tests/vendor/catch.hpp>
 
@@ -33,6 +35,7 @@ namespace session {
 namespace rpc_refresh {
 namespace tests {
 
+namespace {
 boost::shared_ptr<IConnection> getTestDatabaseConnection()
 {
    const char* dbProvider = std::getenv("RSTUDIO_TEST_DATABASE_PROVIDER");
@@ -78,9 +81,36 @@ void setupDb()
    }
 }
 
+core::Error setupSecureCookie()
+{
+   core::system::crypto::encryption::initialize();
+
+   // Create a temporary secure cookie key file for testing
+   // This follows the pattern used in other test files in the codebase
+   static bool initialized = false;
+   if (initialized)
+      return Success();
+   
+   static boost::filesystem::path tempPath = boost::filesystem::temp_directory_path() / boost::filesystem::unique_path();
+   static FilePath secureKeyPath = FilePath(tempPath.string()).completePath("test-secure-cookie-key");
+   
+   // Generate a test secure key (must be at least 32 characters for security)
+   std::string testSecureKey = core::system::generateUuid(false) + core::system::generateUuid(false);
+   
+   // Initialize the secure cookie system with the test key
+   core::Error error = core::http::secure_cookie::initialize(testSecureKey, secureKeyPath);
+   if (error)
+      return error;
+   
+   initialized = true;
+   return Success();
+}
+} // anonymous namespace
+
 TEST_CASE("SessionRefreshTokenManager - createTokenForSession creates token successfully")
 {
    setupDb();
+   REQUIRE_FALSE(setupSecureCookie());
 
    AuthTokenStore tokenStore(getTestDatabaseConnection);
    SessionRefreshTokenManager manager(getTestDatabaseConnection);
@@ -98,6 +128,7 @@ TEST_CASE("SessionRefreshTokenManager - createTokenForSession creates token succ
 TEST_CASE("SessionRefreshTokenManager - getActiveTokenForSession retrieves created token")
 {
    setupDb();
+   REQUIRE_FALSE(setupSecureCookie());
 
    AuthTokenStore tokenStore(getTestDatabaseConnection);
    SessionRefreshTokenManager manager(getTestDatabaseConnection);
@@ -109,7 +140,8 @@ TEST_CASE("SessionRefreshTokenManager - getActiveTokenForSession retrieves creat
    auto token = manager.allocateToken(username, jobuuid, sessionId, expiry);
    REQUIRE_FALSE(!token);
 
-   auto tokenHash = manager.recordTokenForID(token.value());
+   core::http::Cookie rpcCookie = manager.createRpcCookie(username);
+   auto tokenHash = manager.recordTokenForID(token.value(), rpcCookie);
 
    auto tokenResult = manager.getActiveTokenForSession(sessionId);
 

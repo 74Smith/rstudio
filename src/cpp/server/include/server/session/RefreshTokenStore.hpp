@@ -25,6 +25,7 @@
 
 #include <core/Result.hpp>
 #include <core/Database.hpp>
+#include <core/http/Cookie.hpp>
 #include <shared_core/Error.hpp>
 
 #include <server/session/RefreshToken.hpp>
@@ -55,7 +56,7 @@ public:
       const std::string& username,
       const std::string& jobUuid, 
       const boost::optional<std::string>& sessionId,
-      boost::posix_time::ptime expiresAt);
+      const boost::posix_time::ptime& expiresAt);
 
    /**
     * @brief Associates a token with an ID and stores in database
@@ -64,7 +65,7 @@ public:
     * @return Result containing RefreshToken on success, error otherwise
     */
    core::Result<RefreshToken> associateWithId(
-      const RefreshToken& token);
+      const RefreshToken& token, const core::http::Cookie& rpcCookie);
 
    /**
     * @brief Deletes a token by hashed key
@@ -119,13 +120,6 @@ public:
    core::Error revokeToken(const std::string& hashedKey);
 
 private:
-   /**
-    * @brief Loads all active tokens from database into cache
-    *
-    * @return Result containing success on success, error otherwise
-    */
-   core::Error loadTokensFromDatabase();
-
    /**
     * @brief Finds a token in cache by hashed key
     *

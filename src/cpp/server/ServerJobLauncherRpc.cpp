@@ -64,6 +64,7 @@
 #include <server/session/ServerSessionManager.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
 #include <server/session/ServerSessionRpc.hpp>
+#include <server/session/SessionRefreshTokenManager.hpp>
 #include <server/DBSessionStoragePolicy.hpp>
 
 #include <server/gatekeeper/FeatureGating.hpp>
@@ -2138,9 +2139,10 @@ void submitJob(const std::string& username,
    
    // Add an auth cookie with a generously-long lifetime to the job so that it
    // can make RPC calls.
-   addRpcEnvVars(username,
-      boost::posix_time::time_duration(24 * 7, 0, 0, 0),
-      pJob->environment);
+   http::Cookie rpcCookie = server::session::rpc_refresh::sessionRefreshTokenManager()
+      .createRpcCookie(username, 
+                       boost::posix_time::time_duration(24 * 7, 0, 0, 0));
+   addRpcEnvVars(rpcCookie, pJob->environment);
 
    // Set product environment variables
    pJob->environment.push_back({kRstudioProductEnvVar, kProductName});
@@ -2179,6 +2181,26 @@ void submitJob(const std::string& username,
          jobCompletionHandler(pJob);
          return;
       }
+
+      auto token = session::rpc_refresh::sessionRefreshTokenManager().allocateToken(username, uuid, boost::none);
+      if (!token)
+      {
+         Error error = token.error();
+         error.addProperty("description", "Failed to create session token for User: " + username + " job UUID: " + uuid);
+         onAuditedJobsError(error);
+         return;
+      }
+
+      auto tokenHash = session::rpc_refresh::sessionRefreshTokenManager().recordTokenForID(token.value(), rpcCookie);
+      if (!tokenHash)
+      {
+         Error error = tokenHash.error();
+         error.addProperty("description", "Failed to create session token for User: " + username + " job UUID: " + uuid);
+         onAuditedJobsError(error);
+         return;
+      }
+      auto hashId = token.value().identity + "****************************";
+      LOG_DEBUG_MESSAGE("Allocated " + hashId + " for User: " + username + " Job UUID: " + uuid);
 
       boost::optional<AuditedJob> maybeAuditedJob = boost::none;
       if (isAudited)

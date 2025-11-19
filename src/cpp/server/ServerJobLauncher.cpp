@@ -1687,6 +1687,7 @@ Error setProfile(const std::string& sessionUrl,
                  const core::system::User& user,
                  SessionContainerInfo containerInfo,
                  bool isSecureRequest,
+                 const http::Cookie& rpcCookie,
                  r_util::SessionLaunchProfile* pProfile)
 {
    bool isJupyter = pProfile->context.scope.isJupyter();
@@ -1698,12 +1699,11 @@ Error setProfile(const std::string& sessionUrl,
        {kRstudioProductEnvVar, kProductName});
    pProfile->config.environment.push_back({kPositProductEnvVar, kProductName});
 
-   // create an auth cookie for use by the job launcher session to pass back
-   // to us for authorization of RPCs - we create this cookie with an absurdly
-   // long expiration because it is only applicable to the job launcher session
-   // and users should always be able to continue to log in to their session
-   addRpcEnvVars(pProfile->context.username,
-                 boost::posix_time::time_duration(24 * 365, 0, 0, 0),
+   // Insert the RPC auth cookie into the session's environment variables
+   // The auth cookie is tied to the session via Refresh Tokens so that 
+   // the auth cookie can be refreshed by the session and so all auth 
+   // cookies for a session can be invalidated when the session ends
+   addRpcEnvVars(rpcCookie,
                  pProfile->config.environment);
 
    // Set the default Python package index for all sessions, if configured.
@@ -2732,6 +2732,9 @@ Error launchSession(
          // ssl, and proxy port caches are removed first
          removeSessionCaches(sessionIdentifier, profile.context.username);
 
+         // Keep 365 day validity for now. Lower to 1 hour when sessions can refresh the cookie
+         // Note: Jupyter doesn't use this cookie, but user code potentially could. Consider leaving at 365 (or a more reasonable 7 days?) for Jupyter? The token can be revoked when the session ends.
+         http::Cookie rpcCookie = session::rpc_refresh::sessionRefreshTokenManager().createRpcCookie(profile.context.username, boost::posix_time::time_duration(365 * 24, 0, 0, 0));
          Error profileError = setProfile(sessionUrl,
                                        project,
                                        shortSessionId,
@@ -2739,6 +2742,7 @@ Error launchSession(
                                        user,
                                        containerInfo,
                                        isSecureRequest,
+                                       rpcCookie,
                                        &profile);
          if (profileError)
          {
@@ -2795,7 +2799,7 @@ Error launchSession(
 
          // Insert the refresh token into the profile
          // We store it in the database and associate it with this session
-         // Just before we submit it to the job launcher below
+         // just before we submit it to the job launcher below
          auto token = session::rpc_refresh::sessionRefreshTokenManager().allocateToken(profile.context.username, jobUuid, profile.context.scope.sessionId());
          if (!token)
          {
@@ -2879,7 +2883,7 @@ Error launchSession(
             }
 
             // Record session's token to database, with default expiry
-            auto tokenHash = session::rpc_refresh::sessionRefreshTokenManager().recordTokenForID(token.value());
+            auto tokenHash = session::rpc_refresh::sessionRefreshTokenManager().recordTokenForID(token.value(), rpcCookie);
             if (!tokenHash)
             {
                error = tokenHash.error();
@@ -3380,14 +3384,11 @@ createLauncherClient(boost::asio::io_context& ioContext)
    }
 }
 
-void addRpcEnvVars(const std::string& username,
-                   const boost::posix_time::time_duration& validDuration,
+void addRpcEnvVars(const http::Cookie& cookie,
                    system::Options& env)
 {
-   const http::Cookie cookie = http::secure_cookie::createSecureCookie(
-       kUserIdCookie, username, http::Request(), validDuration, boost::none);
    env.push_back({kRstudioRpcCookieEnvVar, cookie.cookieHeaderValue()});
-
+      
    std::string addr = getServerStringOption(kLauncherSessionsCallbackAddress);
    if (addr.rfind("http", 0) != 0)
    {
