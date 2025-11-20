@@ -26,7 +26,7 @@ If you currently have RStudio Server Open Source installed and want to upgrade t
 
 1. Download the appropriate package for RStudio Workbench and install it using your package manager:
    ```bash
-   sudo gdebi <rstudio-server-package.deb>
+   sudo apt-get install ./<rstudio-server-package.deb>
    ```
    *or* <br>
    ```bash

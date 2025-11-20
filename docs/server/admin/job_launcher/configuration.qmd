@@ -219,13 +219,9 @@ After pulling the base image, create your own Dockerfile that extends from the `
 FROM rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
 ARG R_VERSION
 
-# install system dependencies
-RUN apt-get update
-    && apt-get install -y gdebi-core 
-
 # install desired version of R
 RUN curl -O https://cdn.rstudio.com/r/ubuntu-2204/pkgs/r-${R_VERSION}_1_amd64.deb \
-    && gdebi r-${R_VERSION}_1_amd64.deb
+    && apt-get install -y ./r-${R_VERSION}_1_amd64.deb
 
 # install R packages
 ...

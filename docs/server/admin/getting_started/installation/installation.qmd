@@ -67,9 +67,8 @@ Installing Python is optional unless you need to integrate Workbench with VS Cod
 
   ## Ubuntu / Debian
   ```bash
-  sudo apt-get install gdebi-core
   curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
-  sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
+  sudo apt-get install ./rstudio-workbench-{{< var version >}}-amd64.deb
   ```
 
   ## SUSE 15 SP6 / openSUSE 15.6

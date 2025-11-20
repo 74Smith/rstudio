@@ -44,9 +44,8 @@ These policy modules are compatible with the base policy provided by the `selinu
 
 #### Ubuntu 24 / 22 | Debian 12
 ```bash
-$ sudo apt-get install gdebi-core
 $ curl -O https://download2.rstudio.org/server/jammy/all/rstudio-workbench-selinux-jammy-{{< var version >}}-all.deb
-$ sudo gdebi rstudio-workbench-selinux-jammy-{{< var version >}}-all.deb
+$ sudo apt-get install ./rstudio-workbench-selinux-jammy-{{< var version >}}-all.deb
 ```
 
 ## SUSE 15 SP5 / openSUSE 15.5
