@@ -54,13 +54,6 @@ namespace {
    const std::string PARAM_PATH = ":" + COL_PATH;
    const std::string PARAM_EXECUTABLE = ":" + COL_EXECUTABLE;
 
-   const std::string SELECT_RUNTIME_BY_CLUSTER_PATH =
-      "SELECT " + COL_RUNTIME_ID + " FROM " + TABLE_NAME + " WHERE "
-      + COL_CLUSTER_NAME + " = " + PARAM_CLUSTER_NAME + " AND "
-      + "(" + COL_RESOURCE_ID + " = " + PARAM_RESOURCE_ID
-      + " OR (" + PARAM_RESOURCE_ID + " IS NULL AND " + COL_RESOURCE_ID + " IS NULL)) AND "
-      + COL_PATH + " = " + PARAM_PATH;
-
    const std::string SELECT_ALL_FIELDS =
       "SELECT " + COL_RUNTIME_ID + ", " + COL_CLUSTER_NAME + ", "
       + COL_RESOURCE_ID + ", " + COL_LANGUAGE + ", " + COL_DISPLAY_NAME + ", "
@@ -201,6 +194,25 @@ public:
                                       ERROR_LOCATION));
       }
 
+      // Build database-specific NULL-safe equality comparison for resource_id
+      std::string nullSafeCompare;
+      if (connection->driver() == database::Driver::Sqlite)
+      {
+         // SQLite uses IS for NULL-safe equality
+         nullSafeCompare = COL_RESOURCE_ID + " IS " + PARAM_RESOURCE_ID;
+      }
+      else
+      {
+         // PostgreSQL uses IS NOT DISTINCT FROM
+         nullSafeCompare = COL_RESOURCE_ID + " IS NOT DISTINCT FROM " + PARAM_RESOURCE_ID;
+      }
+
+      std::string selectRuntimeByClusterPath =
+         "SELECT " + COL_RUNTIME_ID + " FROM " + TABLE_NAME + " WHERE "
+         + COL_CLUSTER_NAME + " = " + PARAM_CLUSTER_NAME + " AND "
+         + nullSafeCompare + " AND "
+         + COL_PATH + " = " + PARAM_PATH;
+
       Transaction transaction(connection);
       Error error;
 
@@ -214,7 +226,7 @@ public:
 
          std::string languageStr = maybeLanguageStr.value();
          std::string existingRuntimeId;
-         Query checkQuery = connection->query(SELECT_RUNTIME_BY_CLUSTER_PATH)
+         Query checkQuery = connection->query(selectRuntimeByClusterPath)
             .withInput(runtimeCreate.clusterName, COL_CLUSTER_NAME)
             .withOptionalInput(runtimeCreate.resourceId, COL_RESOURCE_ID)
             .withInput(runtimeCreate.path, COL_PATH)
@@ -268,7 +280,7 @@ public:
       for (const RuntimeCreate& runtimeCreate : runtimeCreates)
       {
          std::string runtimeId;
-         Query idQuery = connection->query(SELECT_RUNTIME_BY_CLUSTER_PATH)
+         Query idQuery = connection->query(selectRuntimeByClusterPath)
             .withInput(runtimeCreate.clusterName, COL_CLUSTER_NAME)
             .withOptionalInput(runtimeCreate.resourceId, COL_RESOURCE_ID)
             .withInput(runtimeCreate.path, COL_PATH)
