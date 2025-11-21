@@ -34,7 +34,7 @@ func newInspectCommand() *cli.Command {
 
 	return &cli.Command{
 		Name:  "inspect",
-		Usage: "Inspect runtime environments",
+		Usage: "(preview) Inspect runtime environments",
 		Description: `Inspect available runtime environments in the cluster and resource specified.
 
 Examples:
