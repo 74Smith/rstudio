@@ -632,14 +632,6 @@ If an API key is needed to access authorized repositories on the Posit Package M
 Type: string  
 Default: `/etc/rstudio/ppm-api-key  `
   
-#### **inspection-user** 
-{{< tier Workbench >}}
-  
-Specifies the user account under which inspection jobs are run.  
-  
-Type: string  
-Default: `rstudio-server  `
-  
 #### **inspection-python-paths** 
 {{< tier Workbench >}}
   

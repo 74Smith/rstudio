@@ -289,9 +289,6 @@ void Options::addOverlayOptions(
       (kPositPackageManagerApiKeyPath,
       value<std::string>(&overlayOptions_[kPositPackageManagerApiKeyPath])->default_value("/etc/rstudio/ppm-api-key"),
       "If an API key is needed to access authorized repositories on the Posit Package Manager instance, this option can be used to specify the path to a file containing the API key.")
-      (kInspectionUser,
-      value<std::string>(&overlayOptions_[kInspectionUser])->default_value("rstudio-server"),
-      "Specifies the user account under which inspection jobs are run.")
       (kInspectionPythonPaths,
       value<std::string>(&overlayOptions_[kInspectionPythonPaths])->default_value("/opt/python"),
       "Specifies the Python paths to be used for inspection jobs.")

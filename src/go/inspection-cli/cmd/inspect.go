@@ -30,6 +30,7 @@ func newInspectCommand() *cli.Command {
 	var pythonPaths []string
 	var rPaths []string
 	var languages []string
+	var user string
 
 	return &cli.Command{
 		Name:  "inspect",
@@ -38,25 +39,31 @@ func newInspectCommand() *cli.Command {
 
 Examples:
   # Inspect all runtimes in a cluster
-  sudo rstudio-server runtimes inspect --cluster=Local
+  sudo rstudio-server runtimes inspect --cluster=Local --user=a-workbench-user
 
   # Inspect image in a cluster
-  sudo rstudio-server runtimes inspect --cluster=Kubernetes --image=rstudio/workbench-session:ubuntu2204-r4.4.3_4.3.3-py3.11.13_3.10.18
+  sudo rstudio-server runtimes inspect --cluster=Kubernetes --image=rstudio/workbench-session:ubuntu2204-r4.4.3_4.3.3-py3.11.13_3.10.18 --user=a-workbench-user
 
   # Inspect queue in a cluster
-  sudo rstudio-server runtimes inspect --cluster=Slurm --queue=high-mem
+  sudo rstudio-server runtimes inspect --cluster=Slurm --queue=high-mem --user=a-workbench-user
 
   # Inspect only Python runtimes
-  sudo rstudio-server runtimes inspect --cluster=Local --language=python
+  sudo rstudio-server runtimes inspect --cluster=Local --language=python --user=a-workbench-user
 
   # Inspect only R runtimes
-  sudo rstudio-server runtimes inspect --cluster=Local --language=r`,
+  sudo rstudio-server runtimes inspect --cluster=Local --language=r --user=a-workbench-user`,
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:        "cluster",
 				Aliases:     []string{"n"},
 				Usage:       "Inspect runtime by cluster name",
 				Destination: &cluster,
+			},
+			&cli.StringFlag{
+				Name:  "user",
+				Aliases: []string{"u"},
+				Usage: "User to inspect runtimes as. Required.",
+				Destination: &user,
 			},
 			&cli.StringFlag{
 				Name:        "image",
@@ -91,7 +98,7 @@ Examples:
 		},
 		Action: func(ctx context.Context, cmd *cli.Command) error {
 			client := getClient()
-			result, err := client.Inspect(cluster, image, queue, pythonPaths, rPaths, languages)
+			result, err := client.Inspect(cluster, image, queue, pythonPaths, rPaths, languages, user)
 			if err != nil {
 				client.Logger.Error("Error listing runtimes", "error", err)
 				return err

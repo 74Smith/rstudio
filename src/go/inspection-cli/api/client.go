@@ -140,7 +140,7 @@ func (c *RuntimeClient) DeleteRuntimesByResource(cluster string, resourceId stri
 }
 
 // Inspect a cluster and resource
-func (c *RuntimeClient) Inspect(cluster string, image string, queue string, pythonPaths []string, rPaths []string, languages []string) (string, error) {
+func (c *RuntimeClient) Inspect(cluster string, image string, queue string, pythonPaths []string, rPaths []string, languages []string, user string) (string, error) {
 	c.Logger.Debug("Inspecting runtimes from ", "cluster", cluster, "image", image, "queue", queue, "languages", languages)
 	paramsObj := map[string]any{}
 	if cluster != "" {
@@ -160,6 +160,9 @@ func (c *RuntimeClient) Inspect(cluster string, image string, queue string, pyth
 	}
 	if len(languages) > 0 {
 		paramsObj["languages"] = strings.Join(languages, ",")
+	}
+	if user != "" {
+		paramsObj["user"] = user
 	}
 	paramsObj["verbosity"] = c.Verbosity
 	params := []any{paramsObj}

@@ -546,12 +546,6 @@
             "description": "If an API key is needed to access authorized repositories on the Posit Package Manager instance, this option can be used to specify the path to a file containing the API key."
          }, 
          {
-            "name": {"constant": "kInspectionUser", "value": "inspection-user"},
-            "type": "string",
-            "defaultValue": "rstudio-server",
-            "description": "Specifies the user account under which inspection jobs are run."
-         },
-         {
             "name": {"constant": "kInspectionPythonPaths", "value": "inspection-python-paths"},
             "type": "string",
             "defaultValue": "/opt/python",

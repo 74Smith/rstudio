@@ -115,7 +115,6 @@
 #define kForceAdminUiEnabled                         "force-admin-ui-enabled"
 #define kPositPackageManagerUrl                      "posit-package-manager-url"
 #define kPositPackageManagerApiKeyPath               "posit-package-manager-api-key-path"
-#define kInspectionUser                              "inspection-user"
 #define kInspectionPythonPaths                       "inspection-python-paths"
 #define kInspectionRPaths                            "inspection-r-paths"
 #define kInspectionLanguages                         "inspection-languages"

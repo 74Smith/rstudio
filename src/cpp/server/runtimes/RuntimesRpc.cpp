@@ -34,6 +34,7 @@
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerOptionsOverlay.gen.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
 
 #include <server_core/ServerDatabase.hpp>
 
@@ -414,7 +415,7 @@ void handleInspectRuntimes(const std::string& username,
 
    // unpack parameters
    std::string cluster;
-   std::string jobUser = getServerStringOption(kInspectionUser);
+   std::string jobUser;
    std::vector<std::string> pythonPaths;
    std::vector<std::string> rPaths;
    std::vector<std::string> inspectionLanguages;
@@ -432,11 +433,36 @@ void handleInspectRuntimes(const std::string& username,
        "verbosity", verbosity,
        "pythonPaths", maybeRpcPythonPaths,
        "rPaths", maybeRpcRPaths,
-       "languages", maybeRpcLanguages);
+       "languages", maybeRpcLanguages,
+       "user", jobUser);
+       
    if (error)
    {
       LOG_ERROR(error);
       json::setJsonRpcError(error, &(pConnection->response()));
+      pConnection->writeResponse();
+      return;
+   }
+
+   // Validate that user is provided
+   if (jobUser.empty())
+   {
+      Error error = Error(json::errc::ParamMissing,
+                         "User parameter is required for inspection",
+                         ERROR_LOCATION);
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &(pConnection->response()));
+      pConnection->writeResponse();
+      return;
+   }
+
+   // Validate that user exists in the licensed_users table
+   Result<int> userIdResult = server::auth::handler::getUserId(jobUser);
+   if (!userIdResult)
+   {
+      Error validationError = userIdResult.error();
+      LOG_ERROR(validationError);
+      json::setJsonRpcError(validationError, &(pConnection->response()));
       pConnection->writeResponse();
       return;
    }
