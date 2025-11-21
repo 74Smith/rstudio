@@ -22,3 +22,57 @@ user-data-dir=<desired/user/path>
 {{< include ../_snippets/positron-vscode/user-settings.qmd >}}
 
 {{< include ../_snippets/positron/default-positron-user-settings.qmd >}}
+
+## Enforced Settings
+
+You can configure enforced settings on a per user or group basis by referencing a JSON file that contains the settings to be enforced.  
+
+Enforced settings behave like Positron user settings, but users cannot change them. Any attempt by the user to modify the value (e.g. through the UI) are not preserved. Extensions attempting to update the settings (e.g., through WorkspaceConfiguration APIs) also fail.
+
+For example, to apply autosave for files, set the following values in an enforced settings JSON file:
+
+```{.json filename="/etc/rstudio/enforced-settings.json"}
+{
+  "files.autoSave": true
+}
+```
+
+Then, to enforce these settings for all users, update the global (`*`) profile:
+
+```{.ini filename="/etc/rstudio/profiles"}
+[*]
+positron-enforced-settings = /etc/rstudio/enforced-settings.json
+```
+
+Lastly, restart the server.
+
+```
+sudo rstudio-server restart
+```
+
+Changes only apply to new sessions.
+
+### Example settings
+
+Enforced settings can be applied to any setting.
+
+#### Disable Positron Assistant
+
+To permanently disable Positron Assistant, you can use the following JSON:
+
+```json
+{
+  "positron.assistant.enable": false
+}
+```
+
+#### Enforce specific Positron Assistant providers
+
+To enable Positron Assistant with only AWS Bedrock , for example, and prevent others providers from being enabled, set the following values:
+
+```{.json filename="/etc/rstudio/enforced-settings.json"}
+{
+  "positron.assistant.enable": true,
+  "positron.assistant.enabledProviders": ["amazon-bedrock"]
+}
+```
