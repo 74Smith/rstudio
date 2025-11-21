@@ -4188,7 +4188,7 @@ void submitJobFromApi(
 void submitInspectionJob(
       const std::string& username,
       boost::shared_ptr<core::http::AsyncConnection> pConnection,
-      const json::Object& job, 
+      const json::Object& job,
       const std::string clusterName,
       const boost::optional<std::string>& resourceId)
 {
@@ -4259,7 +4259,7 @@ void submitInspectionJob(
    // Wait for completion with timeout
    boost::unique_lock<boost::mutex> lock(completionMutex);
    bool success = completionCV.wait_for(lock, boost::chrono::seconds(timout), [&operationCompleted]{ return operationCompleted; });
-   
+
    if (!success) {
       *timedOut = true;
       Error timeoutError = systemError(boost::system::errc::timed_out,
@@ -4278,11 +4278,30 @@ void submitInspectionJob(
       return;
    }
 
+   // Parse the JSON output
    json::Object jobOutputObj;
    Error parseError = jobOutputObj.parse(jobOutput);
    if (parseError)
    {
       onLauncherRpcError(pConnection, parseError);
+      return;
+   }
+
+   // Check if the output contains an error field
+   std::string errorMsg;
+   Error readErrorField = json::getOptionalParam(jobOutputObj, "error", std::string(), &errorMsg);
+   if (readErrorField)
+   {
+      onLauncherRpcError(pConnection, readErrorField);
+      return;
+   }
+
+   if (!errorMsg.empty())
+   {
+      Error inspectionError = systemError(boost::system::errc::invalid_argument,
+                                         errorMsg,
+                                         ERROR_LOCATION);
+      onLauncherRpcError(pConnection, inspectionError);
       return;
    }
 

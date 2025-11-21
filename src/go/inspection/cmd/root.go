@@ -33,17 +33,39 @@ func Execute() {
 
 // runDiscover is the main function that discovers and displays environments
 func runDiscover(cmd *cobra.Command, args []string) error {
+	// Validate that all provided Python paths exist
+	for _, path := range cfg.PythonPaths {
+		if _, err := os.Stat(path); os.IsNotExist(err) {
+			errorMsg := fmt.Sprintf("python-path does not exist: %s", path)
+			fmt.Printf("{\"error\": \"%s\"}\n", errorMsg)
+			os.Exit(1)
+		}
+	}
+
+	// Validate that all provided R paths exist
+	for _, path := range cfg.RPaths {
+		if _, err := os.Stat(path); os.IsNotExist(err) {
+			errorMsg := fmt.Sprintf("r-path does not exist: %s", path)
+			fmt.Printf("{\"error\": \"%s\"}\n", errorMsg)
+			os.Exit(1)
+		}
+	}
+
 	ctx := context.Background()
 	ctx = config.WithConfig(ctx, cfg)
 
 	environments, err := discovery.DiscoverEnvironment(ctx)
 	if err != nil {
-		return fmt.Errorf("failed to discover environments: %w", err)
+		errorMsg := fmt.Sprintf("failed to discover environments: %v", err)
+		fmt.Printf("{\"error\": \"%s\"}\n", errorMsg)
+		os.Exit(1)
 	}
 
 	json, err := environments.ToJSON()
 	if err != nil {
-		return fmt.Errorf("failed to convert environments to JSON: %w", err)
+		errorMsg := fmt.Sprintf("failed to convert environments to JSON: %v", err)
+		fmt.Printf("{\"error\": \"%s\"}\n", errorMsg)
+		os.Exit(1)
 	}
 	fmt.Println(json)
 	return nil

@@ -39,6 +39,7 @@
 #include <server_core/ServerDatabase.hpp>
 
 #include "../ServerJobLauncherRpc.hpp"
+#include "../ServerJobLauncher.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::server::job_launcher::rpc;
@@ -524,63 +525,184 @@ void handleInspectRuntimes(const std::string& username,
       inspectionLanguages = getServerStringsOption(kInspectionLanguages);
    }
 
-   // Create a new job
-   json::Object jobJson;
-   jobJson["exe"] = "/usr/lib/rstudio-server/bin/pwb-inspector";
-   json::Array argsJson;
-   argsJson.push_back("inspect");
-
-   if (inspectionLanguages.size() > 0)
+   // Validate cluster is not empty
+   if (cluster.empty())
    {
-      argsJson.push_back("--languages");
-      argsJson.push_back(boost::algorithm::join(inspectionLanguages, ","));
+      error = Error(boost::system::errc::invalid_argument,
+                    "Cluster name is required",
+                    ERROR_LOCATION);
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &(pConnection->response()));
+      pConnection->writeResponse();
+      return;
    }
 
-   if (rPaths.size() > 0)
-   {
-      argsJson.push_back("--r-paths");
-      argsJson.push_back(boost::algorithm::join(rPaths, ","));
-   }
+   // Validate cluster exists and check its properties
+   job_launcher::launcherClient()->getCluster(
+      cluster,
+      username,
+      [=](const json::Object& clusterInfo)
+      {
+         // Extract cluster properties
+         std::string clusterType;
+         json::Array queues;
+         bool supportsContainers = false;
+         std::string defaultQueue;
 
-   if (pythonPaths.size() > 0)
-   {
-      argsJson.push_back("--python-paths");
-      argsJson.push_back(boost::algorithm::join(pythonPaths, ","));
-   }
+         Error error = json::getOptionalParam(clusterInfo, "type", std::string(), &clusterType);
+         if (error)
+         {
+            LOG_ERROR(error);
+            json::setJsonRpcError(error, &(pConnection->response()));
+            pConnection->writeResponse();
+            return;
+         }
+         
+         // Validate queue is provided for slurm clusters
+         if (!queue && clusterType == "slurm")
+         {
+            
+            error = Error(boost::system::errc::invalid_argument,
+                        "Queue is required for slurm cluster '" + cluster + "'",
+                        ERROR_LOCATION);
+            LOG_ERROR(error);
+            json::setJsonRpcError(error, &(pConnection->response()));
+            pConnection->writeResponse();
+            return;
+         }
 
-   if (verbosity)
-   {
-      argsJson.push_back("--verbose");
-      argsJson.push_back(std::to_string(*verbosity));
-   }
+         // Validate image is provided for kubernetes clusters
+         if (!image && clusterType == "kubernetes")
+         {
+            error = Error(boost::system::errc::invalid_argument,
+                        "Image is required for kubernetes cluster '" + cluster + "'",
+                        ERROR_LOCATION);
+            LOG_ERROR(error);
+            json::setJsonRpcError(error, &(pConnection->response()));
+            pConnection->writeResponse();
+            return;
+         }
 
-   jobJson["args"] = argsJson;
-   jobJson["cluster"] = cluster;
+         // Check if the specified queue exists in the cluster's queue list
+         error = json::getOptionalParam(clusterInfo, "queues", json::Array(), &queues);
+         if (error)
+         {
+            LOG_ERROR(error);
+            json::setJsonRpcError(error, &(pConnection->response()));
+            pConnection->writeResponse();
+            return;
+         }
 
-   boost::optional<std::string> resourceId = boost::none;
-   if (image) {
-      json::Object containerObj;
-      containerObj["image"] = image.value();
-      jobJson["container"] = containerObj;
-      resourceId = image.value();
-   }
-   else if (queue) {
-      json::Array queuesArray;
-      queuesArray.push_back(queue.value());
-      jobJson["queues"] = queuesArray;
-      resourceId = queue.value();
-   }
+         if (queue)
+         {
+            bool queueFound = false;
+            for (const json::Value& queueValue : queues)
+            {
+               if (queueValue.isString() && queueValue.getString() == queue.value())
+               {
+                  queueFound = true;
+                  break;
+               }
+            }
 
-   jobJson["name"] = "Workbench Inspection";
-   jobJson["user"] = jobUser;
-   json::Array tags;
-   tags.push_back("pwb-inspection:true");
-   tags.push_back("pwb-needs-components");
-   jobJson["tags"] = tags;
+            if (!queueFound)
+            {
+               error = Error(boost::system::errc::invalid_argument,
+                           "Queue '" + queue.value() + "' not found in cluster '" + cluster + "'",
+                           ERROR_LOCATION);
+               LOG_ERROR(error);
+               json::setJsonRpcError(error, &(pConnection->response()));
+               pConnection->writeResponse();
+               return;
+            }
+         }
 
-   LOG_DEBUG_MESSAGE("Submitting workbench inspection job for user " + jobUser + ": " + jobJson.write());
+         // Validate container image parameter
+         error = json::getOptionalParam(clusterInfo, "supportsContainers", false, &supportsContainers);
+         if (error)
+         {
+            LOG_ERROR(error);
+            json::setJsonRpcError(error, &(pConnection->response()));
+            pConnection->writeResponse();
+            return;
+         }
+         
+         if (image && !supportsContainers)
+         {
+            error = Error(boost::system::errc::invalid_argument,
+                        "Cluster '" + cluster + "' does not support containers",
+                        ERROR_LOCATION);
+            LOG_ERROR(error);
+            json::setJsonRpcError(error, &(pConnection->response()));
+            pConnection->writeResponse();
+            return;
+         }
 
-   rstudio::server::job_launcher::rpc::submitInspectionJob(jobUser, pConnection, jobJson, cluster, resourceId);
+         // Validation passed, proceed with job creation and submission
+         // Create a new job
+         json::Object jobJson;
+         jobJson["exe"] = "/usr/lib/rstudio-server/bin/pwb-inspector";
+         json::Array argsJson;
+         argsJson.push_back("inspect");
+
+         if (inspectionLanguages.size() > 0)
+         {
+            argsJson.push_back("--languages");
+            argsJson.push_back(boost::algorithm::join(inspectionLanguages, ","));
+         }
+
+         if (rPaths.size() > 0)
+         {
+            argsJson.push_back("--r-paths");
+            argsJson.push_back(boost::algorithm::join(rPaths, ","));
+         }
+
+         if (pythonPaths.size() > 0)
+         {
+            argsJson.push_back("--python-paths");
+            argsJson.push_back(boost::algorithm::join(pythonPaths, ","));
+         }
+
+         if (verbosity)
+         {
+            argsJson.push_back("--verbose");
+            argsJson.push_back(std::to_string(*verbosity));
+         }
+
+         jobJson["args"] = argsJson;
+         jobJson["cluster"] = cluster;
+
+         boost::optional<std::string> resourceId = boost::none;
+         if (image) {
+            json::Object containerObj;
+            containerObj["image"] = image.value();
+            jobJson["container"] = containerObj;
+            resourceId = image.value();
+         }
+         else if (queue) {
+            json::Array queuesArray;
+            queuesArray.push_back(queue.value());
+            jobJson["queues"] = queuesArray;
+            resourceId = queue.value();
+         }
+
+         jobJson["name"] = "Workbench Inspection";
+         jobJson["user"] = jobUser;
+         json::Array tags;
+         tags.push_back("pwb-inspection:true");
+         tags.push_back("pwb-needs-components");
+         jobJson["tags"] = tags;
+
+         LOG_DEBUG_MESSAGE("Submitting workbench inspection job for user " + jobUser + ": " + jobJson.write());
+
+         rstudio::server::job_launcher::rpc::submitInspectionJob(jobUser, pConnection, jobJson, cluster, resourceId);
+      },
+      [=](const core::Error& error)
+      {
+         LOG_ERROR(error);
+         json::setJsonRpcError(error, &(pConnection->response()));
+         pConnection->writeResponse();
+      });
 }
 
 } // anonymous namespace
