@@ -250,7 +250,7 @@ void handleExchangeRefreshToken(const std::string& username,
        username, token.jobUuid);
 
    response.setField("refresh_token", token.plainTextToken);
-   response.setField("rpc_cookie", cookie.value());
+   response.setField("rpc_cookie", cookie.cookieHeaderValue());
    json::setJsonRpcResponse(response, pResponse);
 }
 

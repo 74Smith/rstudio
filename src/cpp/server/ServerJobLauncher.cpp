@@ -3386,7 +3386,12 @@ createLauncherClient(boost::asio::io_context& ioContext)
 void addRpcEnvVars(const http::Cookie& cookie,
                    system::Options& env)
 {
-   env.push_back({kRstudioRpcCookieEnvVar, cookie.value()});
+   // We intentionally send the HTTP Header style cookie here so it
+   // can be stamped into TCP requests made by the session.
+   // This contrasts with the non-HTTP cookie value we store in the database
+   // which works because validateSecureCookie() will de-HTTP-ize the
+   // cookie header before validating it with the database value
+   env.push_back({kRstudioRpcCookieEnvVar, cookie.cookieHeaderValue()});
       
    std::string addr = getServerStringOption(kLauncherSessionsCallbackAddress);
    if (addr.rfind("http", 0) != 0)

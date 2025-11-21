@@ -187,7 +187,7 @@ http::Cookie createSecureRpcCookie(const std::string& name,
    return http::Cookie(http::Request(), // dummy request
                        name,
                        signedCookieValue,
-                       std::string(), // path
+                       "/", // path
                        http::Cookie::SameSite::Undefined,
                        true, // HTTP only
                        false); // secure
