@@ -21,6 +21,7 @@
 #include <tests/vendor/catch.hpp>
 
 #include <server/session/RefreshTokenStore.hpp>
+#include <server/session/SessionRefreshTokenManager.hpp>
 #include <server/auth/api/AuthTokenStore.hpp>
 
 #include "../ServerDatabaseTests.hpp"
@@ -159,8 +160,7 @@ TEST_CASE("RefreshTokenStore - associateWithId stores token and RPC cookie in da
    std::string plainTextToken = token.plainTextToken;
 
    // Create RPC cookie
-   core::http::Cookie rpcCookie = core::http::secure_cookie::createSecureCookie(
-       "user-id", "test-user", core::http::Request(), boost::posix_time::hours(1), boost::none);
+   core::http::Cookie rpcCookie = sessionRefreshTokenManager().createRpcCookie("test-user", uuid);
    rpcCookie.setExpires(boost::posix_time::hours(1));
 
    // Associate token with ID
@@ -185,7 +185,7 @@ TEST_CASE("RefreshTokenStore - associateWithId stores token and RPC cookie in da
    REQUIRE(dbJobUuid == uuid);
 
    // Verify RPC cookie is stored in DB
-   auto cookieHash = AuthTokenStore::hashToken(rpcCookie.cookieHeaderValue());
+   auto cookieHash = AuthTokenStore::hashToken(rpcCookie.value());
    std::string dbCookieHash, dbRefreshTokenKey;
    Query cookieQuery = connection->query(
        "SELECT rpc_cookie_hash, refresh_token_key FROM rpc_cookies WHERE refresh_token_key = :key")
@@ -214,8 +214,8 @@ TEST_CASE("RefreshTokenStore - deleteToken removes from database and cache")
    REQUIRE(tokenResult);
    RefreshToken token = tokenResult.value();
    
-   core::http::Cookie rpcCookie = core::http::secure_cookie::createSecureCookie(
-       "user-id", "test-user", core::http::Request(), boost::posix_time::hours(1), boost::none);
+   core::http::Cookie rpcCookie = sessionRefreshTokenManager().createRpcCookie(
+       "test-user", uuid);
    rpcCookie.setExpires(boost::posix_time::hours(1));
    
    auto result = store.associateWithId(token, rpcCookie);
@@ -271,8 +271,8 @@ TEST_CASE("RefreshTokenStore - getTokenForSessionId retrieves active token")
    REQUIRE(tokenResult);
    RefreshToken token = tokenResult.value();
    
-   core::http::Cookie rpcCookie = core::http::secure_cookie::createSecureCookie(
-       "user-id", "test-user", core::http::Request(), boost::posix_time::hours(1), boost::none);
+   core::http::Cookie rpcCookie = sessionRefreshTokenManager().createRpcCookie(
+       "test-user", uuid);
    rpcCookie.setExpires(boost::posix_time::hours(1));
    
    auto result = store.associateWithId(token, rpcCookie);
@@ -307,8 +307,8 @@ TEST_CASE("RefreshTokenStore - getTokenForKey retrieves token by hashed key")
    REQUIRE(tokenResult);
    RefreshToken token = tokenResult.value();
    
-   core::http::Cookie rpcCookie = core::http::secure_cookie::createSecureCookie(
-       "user-id", "test-user", core::http::Request(), boost::posix_time::hours(1), boost::none);
+   core::http::Cookie rpcCookie = sessionRefreshTokenManager().createRpcCookie(
+       "test-user", uuid);
    rpcCookie.setExpires(boost::posix_time::hours(1));
    
    auto result = store.associateWithId(token, rpcCookie);
@@ -345,17 +345,16 @@ TEST_CASE("RefreshTokenStore - deleteTokensForJobUuid removes all tokens for job
       REQUIRE(tokenResult);
       RefreshToken token = tokenResult.value();
       
-      // set expiry to a different value for each RPC Cookie otherwise they're created quickly enough 
-      // that they'll have the same hash and cause the database insert to fail due to unique constraints
-      core::http::Cookie rpcCookie = core::http::secure_cookie::createSecureCookie(
-          "user-id", "test-user", core::http::Request(), boost::posix_time::hours(i), boost::none);
-      rpcCookie.setExpires(boost::posix_time::hours(i));
+      core::http::Cookie rpcCookie = sessionRefreshTokenManager().createRpcCookie(
+          "test-user", targetJobUuid);
+      rpcCookie.setExpires(boost::posix_time::hours(1));
       
       auto result = store.associateWithId(token, rpcCookie);
       if (!result)
          LOG_ERROR_MESSAGE(result.error().asString());
       REQUIRE(result);
       targetTokens.push_back(result.value());
+      sleep(1);
    }
    
    // Create token for different job UUID
@@ -364,8 +363,8 @@ TEST_CASE("RefreshTokenStore - deleteTokensForJobUuid removes all tokens for job
    REQUIRE(otherTokenResult);
    RefreshToken otherToken = otherTokenResult.value();
    
-   core::http::Cookie otherRpcCookie = core::http::secure_cookie::createSecureCookie(
-       "user-id", "test-user", core::http::Request(), boost::posix_time::hours(24), boost::none);
+   core::http::Cookie otherRpcCookie = sessionRefreshTokenManager().createRpcCookie(
+       "test-user", otherJobUuid);
    otherRpcCookie.setExpires(boost::posix_time::hours(24));
    
    auto otherResult = store.associateWithId(otherToken, otherRpcCookie);
@@ -426,8 +425,8 @@ TEST_CASE("RefreshTokenStore - revokeToken marks token as revoked")
    REQUIRE(tokenResult);
    RefreshToken token = tokenResult.value();
    
-   core::http::Cookie rpcCookie = core::http::secure_cookie::createSecureCookie(
-       "user-id", "test-user", core::http::Request(), boost::posix_time::hours(1), boost::none);
+   core::http::Cookie rpcCookie = sessionRefreshTokenManager().createRpcCookie(
+       "test-user", uuid);
    rpcCookie.setExpires(boost::posix_time::hours(1));
    
    auto result = store.associateWithId(token, rpcCookie);
@@ -471,6 +470,53 @@ TEST_CASE("RefreshTokenStore - revokeToken handles non-existent token")
    REQUIRE_FALSE(revokeError); // Should succeed even if token doesn't exist
 }
 
+TEST_CASE("RefreshTokenStore - can create multiple tokens quickly without hitting unique constraints")
+{
+   setupDb();
+   REQUIRE_FALSE(setupSecureCookie());
+
+   RefreshTokenStore store(getTestDatabaseConnection);
+
+   const int numTokens = 5;
+   const boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() + boost::posix_time::hours(1);
+   
+   // Create multiple tokens/cookies with the same expiry time in a loop
+   for (int i = 0; i < numTokens; ++i) {
+      std::string sessionId = "session-" + std::to_string(i);
+      const std::string jobUuid = "shared-job-uuid" + std::to_string(i);
+      
+      auto tokenResult = store.allocateToken("test-user", jobUuid, sessionId, expiry);
+      REQUIRE(tokenResult);
+      RefreshToken token = tokenResult.value();
+      
+      core::http::Cookie rpcCookie = sessionRefreshTokenManager().createRpcCookie(
+          "test-user", jobUuid);
+      rpcCookie.setExpires(boost::posix_time::hours(1));
+      
+      auto result = store.associateWithId(token, rpcCookie);
+      REQUIRE(result);
+   }
+   
+   auto connection = getTestDatabaseConnection();
+
+   int tokenCount = 0;
+   Query countQuery = connection->query(
+       "SELECT COUNT(*) FROM session_refresh_tokens WHERE user_id = :userId")
+       .withInput(1, "userId") // From setupDb()
+       .withOutput(tokenCount);
+   Error countError = connection->execute(countQuery);
+   REQUIRE_FALSE(countError);
+   REQUIRE(tokenCount == numTokens);
+   
+   int cookieCount = 0;
+   Query cookieCountQuery = connection->query(
+       "SELECT COUNT(*) FROM rpc_cookies")
+       .withOutput(cookieCount);
+   Error cookieCountError = connection->execute(cookieCountQuery);
+   REQUIRE_FALSE(cookieCountError);
+   REQUIRE(cookieCount == numTokens);
+}
+
 TEST_CASE("RefreshTokenStore - RPC cookie is cascade deleted with token")
 {
    setupDb();
@@ -486,8 +532,8 @@ TEST_CASE("RefreshTokenStore - RPC cookie is cascade deleted with token")
    REQUIRE(tokenResult);
    RefreshToken token = tokenResult.value();
    
-   core::http::Cookie rpcCookie = core::http::secure_cookie::createSecureCookie(
-       "user-id", "test-user", core::http::Request(), boost::posix_time::hours(2), boost::none);
+   core::http::Cookie rpcCookie = sessionRefreshTokenManager().createRpcCookie(
+       "test-user", uuid);
    rpcCookie.setExpires(boost::posix_time::hours(2));
    
    auto result = store.associateWithId(token, rpcCookie);
@@ -511,7 +557,7 @@ TEST_CASE("RefreshTokenStore - RPC cookie is cascade deleted with token")
    REQUIRE_FALSE(error);
    
    // Test RPC cookie hash generation
-   auto expectedHash = AuthTokenStore::hashToken(rpcCookie.cookieHeaderValue());
+   auto expectedHash = AuthTokenStore::hashToken(rpcCookie.value());
    REQUIRE(expectedHash);
    REQUIRE(dbCookieHash == expectedHash.value());
    
@@ -543,7 +589,7 @@ TEST_CASE("RefreshTokenStore - RPC cookie is cascade deleted with token")
        .withOutput(cookieCheck);
    error = connection->execute(cookieCheckQuery);
    REQUIRE_FALSE(error);
-   REQUIRE(cookieCheck.empty()); // Cookie should be deleted via cascade
+   REQUIRE(cookieCheck.empty());
 }
 
 } // namespace tests

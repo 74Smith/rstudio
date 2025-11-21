@@ -2281,7 +2281,6 @@ void constructJob(const std::string& sessionUrl,
 
    pJob->name = name;
 
-   jobUuid = core::system::generateUuid();
    pJob->tags = {sessionIdentifier,
                  project,
                  shortSessionId,
@@ -2734,7 +2733,8 @@ Error launchSession(
 
          // Keep 365 day validity for now. Lower to 1 hour when sessions can refresh the cookie
          // Note: Jupyter doesn't use this cookie, but user code potentially could. Consider leaving at 365 (or a more reasonable 7 days?) for Jupyter? The token can be revoked when the session ends.
-         http::Cookie rpcCookie = session::rpc_refresh::sessionRefreshTokenManager().createRpcCookie(profile.context.username, boost::posix_time::time_duration(365 * 24, 0, 0, 0));
+         std::string jobUuid = core::system::generateUuid();
+         http::Cookie rpcCookie = session::rpc_refresh::sessionRefreshTokenManager().createRpcCookie(profile.context.username, jobUuid, boost::posix_time::time_duration(365 * 24, 0, 0, 0));
          Error profileError = setProfile(sessionUrl,
                                        project,
                                        shortSessionId,
@@ -2751,7 +2751,6 @@ Error launchSession(
          }
 
          rstudio::job_launcher::impls::Job job;
-         std::string jobUuid;
          constructJob(sessionUrl,
                      project,
                      shortSessionId,
@@ -3387,7 +3386,7 @@ createLauncherClient(boost::asio::io_context& ioContext)
 void addRpcEnvVars(const http::Cookie& cookie,
                    system::Options& env)
 {
-   env.push_back({kRstudioRpcCookieEnvVar, cookie.cookieHeaderValue()});
+   env.push_back({kRstudioRpcCookieEnvVar, cookie.value()});
       
    std::string addr = getServerStringOption(kLauncherSessionsCallbackAddress);
    if (addr.rfind("http", 0) != 0)

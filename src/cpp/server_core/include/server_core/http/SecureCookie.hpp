@@ -54,6 +54,15 @@ http::Cookie createSecureCookie(const std::string& name,
                                 bool secure = false,
                                 http::Cookie::SameSite sameSite = http::Cookie::SameSite::Undefined);
 
+// Create an http::Cookie specific to RPC authentication.
+// An RPC Cookie contains the username followed by the job UUID
+// <username>:<job-uuid>|<expiry>|<HMAC>
+// When reading a cookie, the username is extracted from the job UUID
+http::Cookie createSecureRpcCookie(const std::string& name,
+                                const std::string& username,
+                                const std::string& uuid,
+                                const boost::posix_time::time_duration& validDuration);
+
 std::string readSecureCookie(const core::http::Request& request,
                              const std::string& name,
                              std::string* pDebugInfo = nullptr);

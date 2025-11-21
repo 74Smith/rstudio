@@ -80,8 +80,9 @@ public:
     * @param validDuration The duration for which the cookie should be valid
     * @return Result containing the created http::Cookie on success, error otherwise
     */
-   core::http::Cookie createRpcCookie(const std::string& username,
-                                const boost::posix_time::time_duration& validDuration = kDefaultRpcCookieDuration);
+   core::http::Cookie createRpcCookie(const std::string& username, 
+                                      const std::string& uuid,
+                                      const boost::posix_time::time_duration& validDuration = kDefaultRpcCookieDuration);
 
    /**
     * @brief Records a token and RPC Cookie in the database with an assigned ID

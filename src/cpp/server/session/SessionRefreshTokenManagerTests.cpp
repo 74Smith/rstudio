@@ -140,7 +140,7 @@ TEST_CASE("SessionRefreshTokenManager - getActiveTokenForSession retrieves creat
    auto token = manager.allocateToken(username, jobuuid, sessionId, expiry);
    REQUIRE_FALSE(!token);
 
-   core::http::Cookie rpcCookie = manager.createRpcCookie(username);
+   core::http::Cookie rpcCookie = manager.createRpcCookie(username, jobuuid);
    auto tokenHash = manager.recordTokenForID(token.value(), rpcCookie);
 
    auto tokenResult = manager.getActiveTokenForSession(sessionId);

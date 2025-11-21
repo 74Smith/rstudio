@@ -2139,8 +2139,10 @@ void submitJob(const std::string& username,
    
    // Add an auth cookie with a generously-long lifetime to the job so that it
    // can make RPC calls.
+   std::string uuid = core::system::generateUuid();
    http::Cookie rpcCookie = server::session::rpc_refresh::sessionRefreshTokenManager()
       .createRpcCookie(username, 
+                       uuid,    
                        boost::posix_time::time_duration(24 * 7, 0, 0, 0));
    addRpcEnvVars(rpcCookie, pJob->environment);
 
@@ -2149,7 +2151,6 @@ void submitJob(const std::string& username,
    pJob->environment.push_back({kPositProductEnvVar, kProductName});
 
    // We need a UUID to tie the refresh token to the job, whether it's audited or not
-   std::string uuid = core::system::generateUuid();
    pJob->tags.push_back(kPwbJobUuidTag ":" + uuid);
 
    // to send back audit details the audited job needs to know it's job id - so

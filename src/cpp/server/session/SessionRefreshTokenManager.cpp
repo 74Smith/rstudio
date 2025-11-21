@@ -57,11 +57,13 @@ Result<RefreshToken> SessionRefreshTokenManager::allocateToken(
    return refreshTokenStore_.allocateToken(username, jobUuid, sessionId, expiry);
 }
 
-http::Cookie SessionRefreshTokenManager::createRpcCookie(const std::string& username,
-                                              const boost::posix_time::time_duration& validDuration)
+http::Cookie SessionRefreshTokenManager::createRpcCookie(
+   const std::string& username, 
+   const std::string& uuid,
+   const boost::posix_time::time_duration& validDuration)
 {
-   http::Cookie rpcCookie = http::secure_cookie::createSecureCookie(
-       kUserIdCookie, username, http::Request(), validDuration, boost::none);
+   http::Cookie rpcCookie = http::secure_cookie::createSecureRpcCookie(
+       kUserIdCookie, username, uuid, validDuration);
    
    // createSecureCookeie does not set the expiry, so we set it here
    rpcCookie.setExpires(validDuration);
@@ -82,7 +84,7 @@ Result<RefreshToken> SessionRefreshTokenManager::createTokenForSession(
    const boost::optional<std::string>& sessionId,
    ptime expiry)
 {
-   http::Cookie rpcCookie = createRpcCookie(username);
+   http::Cookie rpcCookie = createRpcCookie(username, jobUuid);
    auto plainTextToken = allocateToken(username, jobUuid, sessionId, expiry);
    if (!plainTextToken)
       return Unexpected(plainTextToken.error());
@@ -120,7 +122,7 @@ core::Result<RefreshToken> SessionRefreshTokenManager::rotateToken(const std::st
       return Unexpected(error);
 
    // create RPC Cookie
-   http::Cookie rpcCookie = createRpcCookie(tokenResult.value().username);
+   http::Cookie rpcCookie = createRpcCookie(tokenResult.value().username, tokenResult.value().jobUuid);
 
    auto plainTextToken = allocateToken(tokenResult.value().username, tokenResult.value().jobUuid, tokenResult.value().sessionId);
    if (!plainTextToken)
@@ -244,11 +246,11 @@ void handleExchangeRefreshToken(const std::string& username,
 
    json::JsonRpcResponse response;
    response.setResult(true);
-   const http::Cookie cookie = http::secure_cookie::createSecureCookie(
-       kUserIdCookie, username, http::Request(), boost::posix_time::hours(1), boost::none);
+   const http::Cookie cookie = sessionRefreshTokenManager().createRpcCookie(
+       username, token.jobUuid);
 
    response.setField("refresh_token", token.plainTextToken);
-   response.setField("rpc_cookie", cookie.cookieHeaderValue());
+   response.setField("rpc_cookie", cookie.value());
    json::setJsonRpcResponse(response, pResponse);
 }
 

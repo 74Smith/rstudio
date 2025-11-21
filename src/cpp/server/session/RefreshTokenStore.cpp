@@ -113,7 +113,7 @@ Result<RefreshToken> RefreshTokenStore::associateWithId(
       return Unexpected(error);
 
    std::string rpcFormattedExpiresAt = date_time::format(rpcCookie.expires(), date_time::kIso8601Format);
-   auto cookieHash = AuthTokenStore::hashToken(rpcCookie.cookieHeaderValue());
+   auto cookieHash = AuthTokenStore::hashToken(rpcCookie.value());
    if (!cookieHash)
       return Unexpected(cookieHash.error());
 

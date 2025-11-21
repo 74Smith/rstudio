@@ -55,6 +55,7 @@ namespace {
 
 // cookie field delimiter
 const char * const kDelim = "|";
+const char * const kUserAndUuidDelim = ":";
 const char * const kExpiresDelim = ";";
 
 // secure cookie key
@@ -150,6 +151,48 @@ http::Cookie createSecureCookie(const std::string& name,
                        secure);
 }
 
+http::Cookie createSecureRpcCookie(const std::string& name,
+                                const std::string& username,
+                                const std::string& uuid,
+                                const boost::posix_time::time_duration& validDuration)
+{
+   // generate expires string
+   boost::posix_time::ptime startTime = boost::posix_time::second_clock::universal_time();
+   std::string expires = http::util::httpDate(startTime + validDuration);
+
+   std::string value = username + kUserAndUuidDelim + uuid;
+
+   // form signed cookie value (will simply be an empty string if an
+   // error occurs during encoding. this will cause the application to
+   // fail downstream which is what we want given that we couldn't properly
+   // secure the cookie)
+   std::string signedCookieValue;
+   std::string hmac;
+   Error error = base64HMAC(value, expires, &hmac);
+   if (error)
+   {
+      LOG_ERROR(error);
+      signedCookieValue = "";
+   }
+   else
+   {
+      signedCookieValue = http::util::urlEncode(value) +
+                          kDelim +
+                          http::util::urlEncode(expires) +
+                          kDelim +
+                          http::util::urlEncode(hmac);
+   }
+
+   // return the cookie
+   return http::Cookie(http::Request(), // dummy request
+                       name,
+                       signedCookieValue,
+                       std::string(), // path
+                       http::Cookie::SameSite::Undefined,
+                       true, // HTTP only
+                       false); // secure
+}
+
 std::string readSecureCookie(const core::http::Request& request,
                              const std::string& name,
                              std::string* pDebugInfo)
@@ -168,6 +211,15 @@ std::string readSecureCookie(const std::string& signedCookieValue, std::string* 
    boost::posix_time::ptime expires;
    boost::optional<boost::posix_time::ptime> loginExpiry;
    readSecureCookie(signedCookieValue, &value, &expires, &loginExpiry, pDebugInfo);
+
+   // check if kUserAndUuidDelim is present in value
+   if (boost::algorithm::contains(value, kUserAndUuidDelim))
+   {
+      // split username and uuid
+      std::string username = value.substr(0, value.find(kUserAndUuidDelim));
+      std::string uuid = value.substr(value.find(kUserAndUuidDelim) + 1);
+      value = username; // only return username
+   }
 
    // ok to return the value
    return value;
