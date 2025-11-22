@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS cluster_runtimes (
 
    -- Timestamps
    created_time TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
-   updated_time TEXT,
+   updated_time TEXT DEFAULT (to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
 
    -- Unique constraint on cluster information with path
    UNIQUE(cluster_name, resource_id, path)

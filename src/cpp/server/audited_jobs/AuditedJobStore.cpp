@@ -542,8 +542,8 @@ core::Result<std::vector<AuditedJob>> AuditedJobStore::listDeletableJobs(int day
    {
       // postgres + sqlite have different syntax for date arithmetic - this handles both cases the input is an int so it's just handled through string concatenation
       // rather then parameterized queries
-      std::string dateClause = connection->driver() == Driver::Sqlite ? 
-         "created < datetime('now', '-" + std::to_string(daysOld) + " days' )" : 
+      std::string dateClause = connection->driver() == Driver::Sqlite ?
+         "created < datetime('now', '-" + std::to_string(daysOld) + " days' )" :
          "TO_TIMESTAMP(created, 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') < CURRENT_TIMESTAMP - INTERVAL '" + std::to_string(daysOld) + " days'";
       selectSQL += " WHERE " + dateClause;
    }

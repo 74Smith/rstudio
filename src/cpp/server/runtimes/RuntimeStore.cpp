@@ -198,12 +198,10 @@ public:
       std::string nullSafeCompare;
       if (connection->driver() == database::Driver::Sqlite)
       {
-         // SQLite uses IS for NULL-safe equality
          nullSafeCompare = COL_RESOURCE_ID + " IS " + PARAM_RESOURCE_ID;
       }
       else
       {
-         // PostgreSQL uses IS NOT DISTINCT FROM
          nullSafeCompare = COL_RESOURCE_ID + " IS NOT DISTINCT FROM " + PARAM_RESOURCE_ID;
       }
 

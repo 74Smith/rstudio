@@ -59,7 +59,7 @@ Error addTestUser(const int userId = TEST_USER_ID,
 
    Query insertQuery = connection->query(
       "INSERT INTO licensed_users (id, user_name, user_id, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow, homedir) "
-      "VALUES (:id, :testUserName, 1, 0, '', 0, '', :testPosixName, 'Test User', '', '')")
+      "VALUES (:id, :testUserName, 1, CAST(0 AS BOOLEAN), '', CAST(0 AS BOOLEAN), '', :testPosixName, 'Test User', '', '')")
       .withInput(userId)
       .withInput(userName)
       .withInput(posixName);
@@ -528,7 +528,17 @@ TEST_CASE("AuditedJobStore tests - listDeletableJobs returns correct jobs")
    }
    auto jobs = jobsResult.value();
    REQUIRE(jobs.size() == 1);
-   REQUIRE(jobs[0].launcherJobId == launcherJobId1);
+   // Check that the returned job is the old one (launcher-job-1), regardless of order
+   bool foundOldJob = false;
+   for (const auto& job : jobs)
+   {
+      if (job.launcherJobId == launcherJobId1)
+      {
+         foundOldJob = true;
+         break;
+      }
+   }
+   REQUIRE(foundOldJob);
 }
 
 TEST_CASE("AuditedJobStore tests - listDeletableJobs returns correct jobs with 0 days old")
@@ -575,8 +585,18 @@ TEST_CASE("AuditedJobStore tests - listDeletableJobs returns correct jobs with 0
    }
    auto jobs = jobsResult.value();
    REQUIRE(jobs.size() == 2);
-   REQUIRE(jobs[0].launcherJobId == launcherJobId1);
-   REQUIRE(jobs[1].launcherJobId == launcherJobId2);
+   // Check that both jobs are present, regardless of order
+   bool foundJob1 = false;
+   bool foundJob2 = false;
+   for (const auto& job : jobs)
+   {
+      if (job.launcherJobId == launcherJobId1)
+         foundJob1 = true;
+      if (job.launcherJobId == launcherJobId2)
+         foundJob2 = true;
+   }
+   REQUIRE(foundJob1);
+   REQUIRE(foundJob2);
 }
 
 TEST_CASE("AuditedJobStore tests - listDeletableJobs returns no jobs correctly")

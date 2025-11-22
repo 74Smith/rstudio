@@ -14,6 +14,7 @@
  */
 #include <core/Database.hpp>
 #include <boost/filesystem.hpp>
+#include <boost/thread/thread.hpp>
 #include <tests/vendor/catch.hpp>
 
 #include "Runtime.hpp"
@@ -603,8 +604,8 @@ TEST_CASE("RuntimeStore tests - deleteRuntime fails with invalid ID")
 
    auto store = createRuntimeStore(getTestDatabaseConnection);
 
-   // Attempt to delete non-existent runtime
-   Error deleteError = store->deleteRuntime("999999");
+   // Attempt to delete non-existent runtime (use valid UUID format for PostgreSQL compatibility)
+   Error deleteError = store->deleteRuntime("00000000-0000-0000-0000-000000000000");
    REQUIRE(deleteError);
    REQUIRE(deleteError.getProperty("code") == "no_such_file_or_directory");
 }
@@ -684,6 +685,75 @@ TEST_CASE("RuntimeStore tests - deleteRuntimes removes runtimes with null resour
    auto listResult3 = store->listRuntimes("test-cluster-null-delete", boost::none);
    REQUIRE(listResult3);
    REQUIRE(listResult3.value().empty());
+}
+
+TEST_CASE("RuntimeStore tests - createRuntimes sets updated_time when updating existing runtime")
+{
+   setupDb();
+
+   auto store = createRuntimeStore(getTestDatabaseConnection);
+
+   // Create initial runtime
+   RuntimeCreate runtimeCreate1;
+   runtimeCreate1.clusterName = "test-cluster-timestamp";
+   runtimeCreate1.resourceId = "test-resource-timestamp";
+   runtimeCreate1.language = RuntimeLanguage::R;
+   runtimeCreate1.displayName = "Test Runtime";
+   runtimeCreate1.source = "user";
+   runtimeCreate1.path = "/path/to/runtime/timestamp";
+   runtimeCreate1.executable = "/path/to/r";
+
+   std::vector<RuntimeCreate> runtimeCreates1;
+   runtimeCreates1.push_back(runtimeCreate1);
+
+   auto result1 = store->createRuntimes(runtimeCreates1);
+   REQUIRE(result1);
+
+   auto runtimes1 = result1.value();
+   REQUIRE(runtimes1.size() == 1);
+   auto runtime1 = runtimes1[0];
+
+   // Verify created_time and updated_time are set
+   REQUIRE(!runtime1.createdTime.is_not_a_date_time());
+   REQUIRE(!runtime1.updatedTime.is_not_a_date_time());
+
+   // Store the original timestamps
+   boost::posix_time::ptime originalCreatedTime = runtime1.createdTime;
+   boost::posix_time::ptime originalUpdatedTime = runtime1.updatedTime;
+
+   // Sleep briefly to ensure timestamps will differ
+   boost::this_thread::sleep_for(boost::chrono::milliseconds(100));
+
+   // Update the runtime with new info but same cluster and path
+   RuntimeCreate runtimeCreate2;
+   runtimeCreate2.clusterName = "test-cluster-timestamp";
+   runtimeCreate2.resourceId = "test-resource-timestamp";
+   runtimeCreate2.language = RuntimeLanguage::Python;  // Changed
+   runtimeCreate2.displayName = "Updated Runtime";     // Changed
+   runtimeCreate2.source = "system";                   // Changed
+   runtimeCreate2.path = "/path/to/runtime/timestamp"; // Same (part of unique key)
+   runtimeCreate2.executable = "/path/to/python";      // Changed
+
+   std::vector<RuntimeCreate> runtimeCreates2;
+   runtimeCreates2.push_back(runtimeCreate2);
+
+   auto result2 = store->createRuntimes(runtimeCreates2);
+   REQUIRE(result2);
+
+   auto runtimes2 = result2.value();
+   REQUIRE(runtimes2.size() == 1);
+
+   auto runtime2 = runtimes2[0];
+
+   // Verify the runtime was updated, not replaced
+   REQUIRE(runtime2.runtimeId == runtime1.runtimeId);
+
+   // Verify created_time stayed the same
+   REQUIRE(runtime2.createdTime == originalCreatedTime);
+
+   // Verify updated_time was set and is different from the original
+   REQUIRE(!runtime2.updatedTime.is_not_a_date_time());
+   REQUIRE(runtime2.updatedTime > originalUpdatedTime);
 }
 
 } // namespace runtimes
