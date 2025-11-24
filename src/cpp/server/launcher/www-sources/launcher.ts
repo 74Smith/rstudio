@@ -569,17 +569,39 @@ class LauncherUI {
           url = "https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html"
         }
 
-        this.options.innerHTML = `
-        </br>
-        <p>
-          ${sessionName} Sessions cannot be started because a necessary dependency is not installed: ${lang}.
-            Please contact your system administrator for assistance.
-        </p>
-        </br>
-        <p>
-          More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
-        </p>`;
-        // `
+        // Clear any existing content
+        this.options.innerHTML = "";
+
+        // Create first break element
+        const br1 = document.createElement('br');
+        this.options.appendChild(br1);
+
+        // Create first paragraph with error message
+        const p1 = document.createElement('p');
+        p1.textContent = `${sessionName} Sessions cannot be started because a necessary dependency is not installed: ${lang}. Please contact your system administrator for assistance.`;
+        this.options.appendChild(p1);
+
+        // Create second break element
+        const br2 = document.createElement('br');
+        this.options.appendChild(br2);
+
+        // Create second paragraph with link if URL is available
+        if (url) {
+          const p2 = document.createElement('p');
+
+          const textNode = document.createTextNode(`More details about installing ${lang} can be found `);
+          p2.appendChild(textNode);
+
+          const link = document.createElement('a');
+          link.href = url;
+          link.target = "_blank";
+          link.textContent = "here";
+          p2.appendChild(link);
+
+          p2.appendChild(document.createTextNode('.'));
+          this.options.appendChild(p2);
+        }
+        // No more need for this comment since we're not using template literals
         // prevent vim/neovim syntax highlighting from breaking below this line
         // it doesn't play well with multi-line template literals
         return;

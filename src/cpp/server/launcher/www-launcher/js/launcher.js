@@ -1351,16 +1351,26 @@ class LauncherUI {
             else if (lang === "code-server") {
                 url = "https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html";
             }
-            this.options.innerHTML = `
-        </br>
-        <p>
-          ${sessionName} Sessions cannot be started because a necessary dependency is not installed: ${lang}.
-            Please contact your system administrator for assistance.
-        </p>
-        </br>
-        <p>
-          More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
-        </p>`;
+            this.options.innerHTML = "";
+            const br1 = document.createElement('br');
+            this.options.appendChild(br1);
+            const p1 = document.createElement('p');
+            p1.textContent = `${sessionName} Sessions cannot be started because a necessary dependency is not installed: ${lang}. Please contact your system administrator for assistance.`;
+            this.options.appendChild(p1);
+            const br2 = document.createElement('br');
+            this.options.appendChild(br2);
+            if (url) {
+                const p2 = document.createElement('p');
+                const textNode = document.createTextNode(`More details about installing ${lang} can be found `);
+                p2.appendChild(textNode);
+                const link = document.createElement('a');
+                link.href = url;
+                link.target = "_blank";
+                link.textContent = "here";
+                p2.appendChild(link);
+                p2.appendChild(document.createTextNode('.'));
+                this.options.appendChild(p2);
+            }
             return;
         }
         const filterFunc = (property, item) => {
