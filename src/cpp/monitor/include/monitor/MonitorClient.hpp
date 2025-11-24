@@ -21,10 +21,13 @@
 #include <boost/asio/io_context.hpp>
 
 #include <core/system/System.hpp>
+#include <core/http/Request.hpp>
 
 #include <monitor/audit/ConsoleAction.hpp>
 #include <monitor/events/Event.hpp>
 #include <monitor/metrics/Metric.hpp>
+
+#include <core/SocketRpc.hpp>
 
 #include "MonitorConstants.hpp"
 
@@ -58,14 +61,15 @@ protected:
           bool useSsl,
           bool verifySslCerts,
           const std::string& prefixUri,
-          const std::string& auth,
+          core::socket_rpc::RpcAuthCallback authCallback,
           bool useSharedSecret)
       : address_(tcpAddress),
         port_(tcpPort),
         useSsl_(useSsl),
         verifySslCerts_(verifySslCerts),
         prefixUri_(prefixUri),
-        auth_(auth),
+        auth_(std::string()),
+        authCallback_(authCallback),
         useSharedSecret_(useSharedSecret)
    {
    }
@@ -101,6 +105,9 @@ public:
    bool useSharedSecret() const { return useSharedSecret_; }
    const std::string& auth() const { return auth_; }
 
+   // Callback used by workbench to set auth headers in the request
+   core::socket_rpc::RpcAuthCallback authCallback() const { return authCallback_; }
+
 private:
    // local connections
    std::string metricsSocket_;
@@ -113,6 +120,7 @@ private:
    std::string prefixUri_;
 
    std::string auth_;
+   core::socket_rpc::RpcAuthCallback authCallback_;
    bool useSharedSecret_;
 };
 
@@ -130,7 +138,7 @@ void initializeMonitorClient(const std::string& tcpAddress,
                              bool useSsl,
                              bool verifySslCerts,
                              const std::string& prefixUri,
-                             const std::string& auth,
+                             core::socket_rpc::RpcAuthCallback authCallback,
                              bool useSharedSecret = false);
 
 void initializeMonitorClient(const std::string& tcpAddress,
@@ -138,7 +146,7 @@ void initializeMonitorClient(const std::string& tcpAddress,
                              bool useSsl,
                              bool verifySslCerts,
                              const std::string& prefixUri,
-                             const std::string& auth,
+                             core::socket_rpc::RpcAuthCallback authCallback,
                              boost::asio::io_context& ioContext,
                              bool useSharedSecret = false);
 

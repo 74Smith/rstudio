@@ -37,6 +37,7 @@
 
 #include <shared_core/Error.hpp>
 #include <shared_core/system/encryption/EncryptionConfiguration.hpp>
+#include <shared_core/system/SyslogDestination.hpp>
 
 #include <server_core/RVersionsScanner.hpp>
 #include <server_core/system/PAMSession.hpp>
@@ -109,60 +110,73 @@ void executePrivileged(boost::function<void()> func)
    }
 }
 
+
+void saveServerRpcAuthCookie(const std::string& sessionRuntimeDir, const std::string& refreshToken)
+{
+   const FilePath sessionRuntimeDirPath = FilePath(sessionRuntimeDir);
+   const FilePath refreshTokenFile = sessionRuntimeDirPath.completePath("refresh");
+
+   Error error = refreshTokenFile.ensureFile(true);
+   if (error)
+      system::safeLogToSyslog(kProgramIdentity, log::LogLevel::ERR, error.asString());
+
+   error = sessionRuntimeDirPath.changeFileMode(FileMode::USER_READ_WRITE_EXECUTE);
+   if (error)
+      system::safeLogToSyslog(kProgramIdentity, log::LogLevel::ERR, error.asString());
+
+   error = refreshTokenFile.changeFileMode(FileMode::USER_READ_WRITE);
+   if (error)
+      system::safeLogToSyslog(kProgramIdentity, log::LogLevel::ERR, error.asString());
+
+   error = core::writeStringToFile(refreshTokenFile, refreshToken);
+   if (error)
+      system::safeLogToSyslog(kProgramIdentity, log::LogLevel::ERR, error.asString());
+}
+
+bool getEnvVarFromOptions(const core::system::Options& environment, const std::string& varName, std::string* pResult)
+{
+   core::system::Options::const_iterator it = std::find_if(environment.begin(), environment.end(),
+                                                     [varName](const core::system::Option& value)
+                                                     {
+                                                        return value.first == varName;
+                                                     });
+
+   if (it == environment.end())
+      return false;
+
+   *pResult = it->second;
+   return true;
+}
+
 bool initServerRpcAuthCookie(r_util::SessionLaunchProfile& profile)
 {
+   std::string rpcCookie, refreshToken;
+
    // obtain the RPC cookie from the profile itself
    // this cookie authenticates and identifies the user
-   core::system::Options::iterator it = std::find_if(profile.config.environment.begin(),
-                                                     profile.config.environment.end(),
-                                                     [](const core::system::Option& value)
-                                                     {
-                                                        return value.first == kRstudioRpcCookieEnvVar;
-                                                     });
-   if (it == profile.config.environment.end())
+   if (!getEnvVarFromOptions(profile.config.environment, kRstudioRpcCookieEnvVar, &rpcCookie))
    {
       LOG_ERROR_MESSAGE("Could not find the auth cookie for user " + profile.context.username +
                         " session " + profile.context.scope.id());
       return false;
    }
-   core::system::setenv(kRstudioRpcCookieEnvVar, it->second);
+   // Set this in the environment to be used for the new process
+   core::system::setenv(&profile.config.environment, kRstudioRpcCookieEnvVar, rpcCookie);
 
-   it = std::find_if(profile.config.environment.begin(),
-                     profile.config.environment.end(),
-                     [](const core::system::Option& value)
-                     {
-                        return value.first == kRstudioRefreshTokenEnvVar;
-                     });
-   if (it == profile.config.environment.end())
+   if (!getEnvVarFromOptions(profile.config.environment, kRstudioRefreshTokenEnvVar, &refreshToken))
    {
-      LOG_ERROR_MESSAGE("Could not find the refresh token for user " + profile.context.username +
+      LOG_DEBUG_MESSAGE("No refresh token for " + profile.context.username +
                         " session " + profile.context.scope.id());
 
-      return false;
    }
    else
    {
-      // Set the token in the runtime dir
-      // If these fail, we don't return false so that the session will still start,
-      // but it can create errors about missing refresh tokens in a more visible way
+      // Set the token in the runtime dir if we have a token
       const FilePath sessionRuntimeDir =
-          options().runtimeDir().completePath(profile.context.scope.sessionId());
+            options().runtimeDir().completePath(profile.context.scope.sessionId());
       system::setenv(
-          &profile.config.environment, "PWB_SESSION_RUNTIME_DIR", sessionRuntimeDir.getAbsolutePath());
-
-      const FilePath refreshTokenFile = sessionRuntimeDir.completePath("refresh");
-
-      Error error = refreshTokenFile.ensureFile(true);
-      if (error)
-         LOG_ERROR(error);
-
-      error = refreshTokenFile.changeFileMode(FileMode::USER_READ_WRITE);
-      if (error)
-         LOG_ERROR(error);
-
-      error = core::writeStringToFile(refreshTokenFile, it->second);
-      if (error)
-         LOG_ERROR(error);
+            &profile.config.environment, "PWB_SESSION_RUNTIME_DIR", sessionRuntimeDir.getAbsolutePath());
+      LOG_DEBUG_MESSAGE("Using refresh token for " + profile.context.username + " session " + profile.context.scope.id());
    }
 
    return true;
@@ -424,19 +438,39 @@ std::vector<core::r_util::RVersion> readRVersions(r_util::SessionLaunchProfile& 
    return versions;
 }
 
+void setupRpcAuthCookie(const std::string &runtimeDir, const std::string& refreshToken,
+                        const system::User& user, system::ProcessConfig* pProcessConfig)
+{
+   if (!refreshToken.empty())
+      saveServerRpcAuthCookie(runtimeDir, refreshToken);
+}
+
 Error setupSession(r_util::SessionLaunchProfile& profile,
                   const std::vector<core::r_util::RVersion>& rVersions,
                   boost::shared_ptr<PAMSession>& pPAM,
                   core::system::ProcessConfigFilter* pProcessConfigFilter)
 {
+   std::string runtimeDir, refreshToken;
+
+   bool hasToken = true;
+   if (!getEnvVarFromOptions(profile.config.environment, "PWB_SESSION_RUNTIME_DIR", &runtimeDir))
+      hasToken = false;
+   if (!getEnvVarFromOptions(profile.config.environment, kRstudioRefreshTokenEnvVar, &refreshToken))
+      hasToken = false;
+   else // Remove this from the environment - the session will read it from the file
+      core::system::unsetenv(&profile.config.environment, kRstudioRefreshTokenEnvVar);
+
    if (!profile.context.scope.isJupyter() && 
        !profile.context.scope.isVSCode() &&
        !profile.context.scope.isPositron())
    {
       // add process config filter if we aren't in development mode
       *pProcessConfigFilter = session::processConfigFilter(
-         [](const system::User& user, const core::FilePath& userScratchPath)
+         [hasToken, runtimeDir, refreshToken](const system::User& user, const core::FilePath& userScratchPath)
          {
+            if (hasToken)
+               saveServerRpcAuthCookie(runtimeDir, refreshToken);
+
             if (options().sessionUseFileStorage())
                return std::shared_ptr<core::r_util::IActiveSessionsStorage>(new r_util::FileActiveSessionsStorage(userScratchPath));
             else
@@ -466,6 +500,10 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
          rVersions,
          options().projectSharingEnabled(),
          options().sharedStoragePath());
+   }
+   else if ((profile.context.scope.isVSCode() || profile.context.scope.isPositron()) && hasToken)
+   {
+      *pProcessConfigFilter = boost::bind(setupRpcAuthCookie, runtimeDir, refreshToken, _1, _2);
    }
 
    // determine execution path for jupyter or vscode sessions

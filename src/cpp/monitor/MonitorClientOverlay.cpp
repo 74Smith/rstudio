@@ -73,6 +73,7 @@ void stderrErrorHandler(const Error& error)
 
 void createMonitorRequest(const std::string& auth,
                           bool useSharedSecret,
+                          socket_rpc::RpcAuthCallback authCallback,
                           const std::string& uri,
                           const core::json::Value& bodyJson,
                           core::http::Request* pRequest)
@@ -82,7 +83,9 @@ void createMonitorRequest(const std::string& auth,
    pRequest->setHeader("Accept", "*/*");
    pRequest->setHeader("Connection", "close");
 
-   if (useSharedSecret)
+   if (authCallback)
+      authCallback(pRequest);
+   else if (useSharedSecret)
       pRequest->setHeader(kMonitorSharedSecretHeader, auth);
    else
       pRequest->setHeader(kRStudioRpcCookieHeader, auth);
@@ -93,6 +96,7 @@ void createMonitorRequest(const std::string& auth,
 void createMonitorRequest(const std::string& tcpAddress,
                           const std::string& auth,
                           bool useSharedSecret,
+                          socket_rpc::RpcAuthCallback authCallback,
                           const std::string& uri,
                           const core::json::Value& bodyJson,
                           core::http::Request* pRequest)
@@ -100,19 +104,20 @@ void createMonitorRequest(const std::string& tcpAddress,
    // add additional Host header (needed for TCP connections)
    pRequest->setHost(tcpAddress);
 
-   createMonitorRequest(auth, useSharedSecret, uri, bodyJson, pRequest);
+   createMonitorRequest(auth, useSharedSecret, authCallback, uri, bodyJson, pRequest);
 }
 
 void sendMonitorRequestImpl(const std::string& metricsSocket,
                             const std::string& auth,
                             bool useSharedSecret,
+                            socket_rpc::RpcAuthCallback authCallback,
                             const std::string& uri,
                             const core::json::Value& bodyJson,
                             const core::http::ErrorHandler& errorHandler =
                                                               logErrorHandler)
 {
    core::http::Request request;
-   createMonitorRequest(auth, useSharedSecret, uri, bodyJson, &request);
+   createMonitorRequest(auth, useSharedSecret, authCallback, uri, bodyJson, &request);
    core::http::Response response;
    Error error = core::http::sendRequest(FilePath(metricsSocket),
                                          request,
@@ -130,15 +135,16 @@ void sendMonitorRequestImpl(const std::string& tcpAddress,
                             const std::string& tcpPort,
                             bool useSsl,
                             bool verifySslCerts,
-                            const std::string& auth,
+                            std::string auth,
                             bool useSharedSecret,
+                            socket_rpc::RpcAuthCallback authCallback,
                             const std::string& uri,
                             const core::json::Value& bodyJson,
                             const core::http::ErrorHandler& errorHandler =
                                                               logErrorHandler)
 {
    core::http::Request request;
-   createMonitorRequest(tcpAddress, auth, useSharedSecret, uri, bodyJson, &request);
+   createMonitorRequest(tcpAddress, auth, useSharedSecret, authCallback, uri, bodyJson, &request);
    core::http::Response response;
 
    Error error;
@@ -178,6 +184,7 @@ void sendMonitorRequestImpl(const SyncClient& client,
       sendMonitorRequestImpl(client.metricsSocket(),
                              client.auth(),
                              client.useSharedSecret(),
+                             client.authCallback(),
                              uri,
                              bodyJson,
                              errorHandler);
@@ -190,6 +197,7 @@ void sendMonitorRequestImpl(const SyncClient& client,
                              client.verifySslCerts(),
                              client.auth(),
                              client.useSharedSecret(),
+                             client.authCallback(),
                              client.prefixUri() + uri,
                              bodyJson,
                              errorHandler);
@@ -200,6 +208,7 @@ void sendMonitorRequestAsyncImpl(boost::asio::io_context& ioContext,
                                  const std::string& metricsSocket,
                                  const std::string& auth,
                                  bool useSharedSecret,
+                                 socket_rpc::RpcAuthCallback authCallback,
                                  const std::string& uri,
                                  const core::json::Value& bodyJson,
                                  const core::http::ErrorHandler& errorHandler =
@@ -209,7 +218,7 @@ void sendMonitorRequestAsyncImpl(boost::asio::io_context& ioContext,
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
        new core::http::LocalStreamAsyncClient(ioContext, streamPath, true));
 
-   createMonitorRequest(auth, useSharedSecret, uri, bodyJson, &(pClient->request()));
+   createMonitorRequest(auth, useSharedSecret, authCallback, uri, bodyJson, &(pClient->request()));
 
    pClient->execute(responseHandler, errorHandler);
 }
@@ -221,6 +230,7 @@ void sendMonitorRequestAsyncImpl(boost::asio::io_context& ioContext,
                                  bool verifySslCerts,
                                  const std::string& auth,
                                  bool useSharedSecret,
+                                 socket_rpc::RpcAuthCallback authCallback,
                                  const std::string& uri,
                                  const core::json::Value& bodyJson,
                                  const core::http::ErrorHandler& errorHandler =
@@ -232,7 +242,7 @@ void sendMonitorRequestAsyncImpl(boost::asio::io_context& ioContext,
    else
       pClient.reset(new core::http::TcpIpAsyncClient(ioContext, tcpAddress, tcpPort));
 
-   createMonitorRequest(tcpAddress, auth, useSharedSecret, uri, bodyJson, &(pClient->request()));
+   createMonitorRequest(tcpAddress, auth, useSharedSecret, authCallback, uri, bodyJson, &(pClient->request()));
 
    pClient->execute(responseHandler, errorHandler);
 }
@@ -248,6 +258,7 @@ void sendMonitorRequestAsyncImpl(const AsyncClient& client,
                                   client.metricsSocket(),
                                   client.auth(),
                                   client.useSharedSecret(),
+                                  client.authCallback(),
                                   uri,
                                   bodyJson,
                                   errorHandler);
@@ -261,6 +272,7 @@ void sendMonitorRequestAsyncImpl(const AsyncClient& client,
                                   client.verifySslCerts(),
                                   client.auth(),
                                   client.useSharedSecret(),
+                                  client.authCallback(),
                                   client.prefixUri() + uri,
                                   bodyJson,
                                   errorHandler);
@@ -289,6 +301,7 @@ void sendMetricsImpl(const SyncClient& client,
       sendMonitorRequestImpl(client.metricsSocket(),
                              client.auth(),
                              client.useSharedSecret(),
+                             client.authCallback(),
                              uri,
                              createLogMetricsJson(metrics));
    }
@@ -300,6 +313,7 @@ void sendMetricsImpl(const SyncClient& client,
                              client.verifySslCerts(),
                              client.auth(),
                              client.useSharedSecret(),
+                             client.authCallback(),
                              client.prefixUri() + uri,
                              createLogMetricsJson(metrics));
    }
@@ -316,6 +330,7 @@ void sendMetricsAsyncImpl(const AsyncClient& client,
                                   client.metricsSocket(),
                                   client.auth(),
                                   client.useSharedSecret(),
+                                  client.authCallback(),
                                   uri,
                                   createLogMetricsJson(metrics));
    }
@@ -328,6 +343,7 @@ void sendMetricsAsyncImpl(const AsyncClient& client,
                                   client.verifySslCerts(),
                                   client.auth(),
                                   client.useSharedSecret(),
+                                  client.authCallback(),
                                   client.prefixUri() + uri,
                                   createLogMetricsJson(metrics));
    }

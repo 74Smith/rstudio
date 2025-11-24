@@ -201,6 +201,7 @@
 #define kAuthPamSessionsUsePassword                  "auth-pam-sessions-use-password"
 #define kAuthPamSessionsClose                        "auth-pam-sessions-close"
 #define kLauncherPath                                "launcher-path"
+#define kAuthRefreshTokens                           "auth-refresh-tokens"
 #define kAuthApiEnabled                              "workbench-api-enabled"
 #define kAuthAdminApiEnabled                         "workbench-api-admin-enabled"
 #define kAuthSuperAdminApiEnabled                    "workbench-api-super-admin-enabled"

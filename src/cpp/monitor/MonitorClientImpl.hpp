@@ -36,9 +36,9 @@ public:
               bool useSsl,
               bool verifySslCerts,
               const std::string& prefixUri,
-              const std::string& auth,
+              core::socket_rpc::RpcAuthCallback authCallback,
               bool useSharedSecret = false)
-      : Client(tcpAddress, tcpPort, useSsl, verifySslCerts, prefixUri, auth, useSharedSecret)
+      : Client(tcpAddress, tcpPort, useSsl, verifySslCerts, prefixUri, authCallback, useSharedSecret)
    {
    }
 
@@ -72,10 +72,10 @@ public:
                bool useSsl,
                bool verifySslCerts,
                const std::string& prefixUri,
-               const std::string& auth,
+               core::socket_rpc::RpcAuthCallback authCallback,
                boost::asio::io_context& ioContext,
                bool useSharedSecret = false)
-      : Client(tcpAddress, tcpPort, useSsl, verifySslCerts, prefixUri, auth, useSharedSecret),
+      : Client(tcpAddress, tcpPort, useSsl, verifySslCerts, prefixUri, authCallback, useSharedSecret),
         ioContext_(ioContext)
    {
    }

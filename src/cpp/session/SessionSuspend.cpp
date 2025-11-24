@@ -35,6 +35,8 @@
 #include <shared_core/Error.hpp>
 #include <shared_core/json/Json.hpp>
 
+#include <core/SocketRpc.hpp>
+
 #include <r/RExec.hpp>
 #include <r/session/RBusy.hpp>
 #include <r/session/RSession.hpp>
@@ -353,7 +355,12 @@ bool suspendSession(bool force, int status)
    module_context::activeSession().setSuspensionTime();
 
    // perform the suspend (does not return if successful)
-   return r::session::suspend(force, status, session::options().ephemeralEnvVars());
+   std::string noSaveVars = session::options().ephemeralEnvVars();
+   if (noSaveVars.empty())
+      noSaveVars = kRstudioRpcCookieEnvVar;
+   else
+      noSaveVars = noSaveVars + ":" + kRstudioRpcCookieEnvVar;
+   return r::session::suspend(force, status, noSaveVars);
 }
 
 void checkForIdleSuspend(const boost::function<bool()>& allowSuspend)

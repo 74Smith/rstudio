@@ -1438,7 +1438,7 @@ Default: `0  `
 #### **workbench-api-enabled** 
 {{< tier Workbench >}}
   
-Enable use of the workbench API - that allows user specific api-tokens to enable additional apis to manage that user's sessions (preview feature - see doc for details).  
+Enable use of the workbench API - that allows user specific api-tokens to enable additional apis to manage that user's sessions.  
   
 Type: bool  
 Default: `0  `
@@ -1446,7 +1446,7 @@ Default: `0  `
 #### **workbench-api-admin-enabled** 
 {{< tier Workbench >}}
   
-Enables used of the workbench API with admin-level tokens. These permit read-only access to user information but do not allow launching of sessions or impersonation of users to modify their information (preview feature - see doc for details).  
+Enables used of the workbench API with admin-level tokens. These permit read-only access to user information but do not allow launching of sessions or impersonation of users to modify their information.  
   
 Type: bool  
 Default: `0  `
@@ -1454,7 +1454,7 @@ Default: `0  `
 #### **workbench-api-super-admin-enabled** 
 {{< tier Workbench >}}
   
-Enables used of the workbench API with super-admin-level tokens that do permit api tokens that start sessions on the user's behalf (preview feature - see doc for details)  
+Enables used of the workbench API with super-admin-level tokens that do permit api tokens that start sessions on the user's behalf  
   
 Type: bool  
 Default: `0  `

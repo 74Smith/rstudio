@@ -45,8 +45,16 @@
 
 using namespace rstudio::core;
 
+
 namespace rstudio {
 namespace session {  
+
+namespace server_rpc::overlay {
+
+void serverRpcAuthHandler(core::http::Request* pRequest);
+
+}
+
 namespace modules {
 namespace overlay {
 
@@ -83,6 +91,8 @@ Error initialize()
 {
    using namespace rstudio::core;
 
+   LOG_DEBUG_MESSAGE("RStudio - initializing workbench features start");
+
    ExecBlock initialize;
    initialize.addFunctions()
          (modules::collab::initialize)
@@ -100,7 +110,11 @@ Error initialize()
          (modules::git_credentials::initialize)
          (initializeDistributedEvents);
 
-   return initialize.execute();
+   Error error = initialize.execute();
+
+   LOG_DEBUG_MESSAGE("RStudio - initializing workbench features end");
+
+   return error;
 }
 
 bool isSuspendable()
@@ -173,7 +187,7 @@ void initMonitorClient(boost::asio::io_context& ioContext)
                                           false,
                                           false,
                                           "/monitor",
-                                          core::system::getenv(kRstudioRpcCookieEnvVar),
+                                          server_rpc::overlay::serverRpcAuthHandler,
                                           ioContext);
       }
       else
@@ -184,7 +198,7 @@ void initMonitorClient(boost::asio::io_context& ioContext)
                                           url.protocol() == "https",
                                           options().getOverlayOption(kRServerVerifySslCerts) == "1",
                                           url.path() + "/monitor",
-                                          core::system::getenv(kRstudioRpcCookieEnvVar),
+                                          server_rpc::overlay::serverRpcAuthHandler,
                                           ioContext);
       }
    }

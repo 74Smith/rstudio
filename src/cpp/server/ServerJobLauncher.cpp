@@ -2807,7 +2807,8 @@ Error launchSession(
             errorHandler(error);
             return;
          }
-         profile.config.environment.push_back(std::make_pair(kRstudioRefreshTokenEnvVar, token.value().plainTextToken));
+         if (getServerBoolOption(kAuthRefreshTokens))
+            profile.config.environment.push_back(std::make_pair(kRstudioRefreshTokenEnvVar, token.value().plainTextToken));
 
          // write the profile to a string, which will be written to the
          // launcher process via stdin

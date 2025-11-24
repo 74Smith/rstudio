@@ -18,8 +18,10 @@
 
 #include <boost/asio/io_context.hpp>
 #include <boost/function.hpp>
-#include <shared_core/json/Json.hpp>
 #include <boost/date_time/posix_time/posix_time.hpp>
+
+#include <shared_core/json/Json.hpp>
+#include <core/http/Request.hpp>
 
 #define kServerRpcSecretEnvVar        "RS_SESSION_SERVER_RPC_SECRET"
 #define kRstudioRpcCookieEnvVar       "RS_SESSION_RPC_COOKIE"
@@ -39,10 +41,15 @@ namespace socket_rpc {
 typedef boost::function<void(const core::json::Value&)> RpcResultHandler;
 typedef boost::function<void(const core::Error&)> RpcErrorHandler;
 
+typedef boost::function<void(core::http::Request *pRequest)> RpcAuthCallback;
+
 core::Error initialize();
 core::Error initializeSecret(const std::string& rpcSecret);
 
 #ifndef _WIN32
+
+void setRpcAuthCallback(RpcAuthCallback handler);
+
 core::Error invokeRpc(const core::FilePath& socketPath,
                       const std::string& endpoint,
                       const core::json::Object& request,

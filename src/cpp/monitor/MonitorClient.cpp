@@ -89,11 +89,11 @@ void initializeMonitorClient(const std::string& tcpAddress,
                              bool useSsl,
                              bool verifySslCerts,
                              const std::string& prefixUri,
-                             const std::string& auth,
+                             core::socket_rpc::RpcAuthCallback authCallback,
                              bool useSharedSecret)
 {
    BOOST_ASSERT(s_pClient == NULL);
-   s_pClient = new SyncClient(tcpAddress, tcpPort, useSsl, verifySslCerts, prefixUri, auth, useSharedSecret);
+   s_pClient = new SyncClient(tcpAddress, tcpPort, useSsl, verifySslCerts, prefixUri, authCallback, useSharedSecret);
 }
 
 void initializeMonitorClient(const std::string& tcpAddress,
@@ -101,12 +101,12 @@ void initializeMonitorClient(const std::string& tcpAddress,
                              bool useSsl,
                              bool verifySslCerts,
                              const std::string& prefixUri,
-                             const std::string& auth,
+                             core::socket_rpc::RpcAuthCallback authCallback,
                              boost::asio::io_context& ioContext,
                              bool useSharedSecret)
 {
    BOOST_ASSERT(s_pClient == NULL);
-   s_pClient = new AsyncClient(tcpAddress, tcpPort, useSsl, verifySslCerts, prefixUri, auth, ioContext, useSharedSecret);
+   s_pClient = new AsyncClient(tcpAddress, tcpPort, useSsl, verifySslCerts, prefixUri, authCallback, ioContext, useSharedSecret);
 }
 
 Client& client()

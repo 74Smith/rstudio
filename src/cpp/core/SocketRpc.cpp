@@ -45,6 +45,8 @@ namespace {
 
 std::string s_sessionSharedSecret;
 
+RpcAuthCallback s_authCallback;
+
 void constructRequest(const std::string& endpoint,
                       const json::Object& payload,
                       http::Request* pRequest)
@@ -232,10 +234,17 @@ void constructTcpRequest(const std::string& address,
 {
    constructRequest(endpoint, request, pRequest);
 
-   // stamp auth cookie on the request
-   // this lets the server know the RPC is coming from a trusted sourcce,
-   // and on behalf of which user
-   pRequest->setHeader(kRStudioRpcCookieHeader, core::system::getenv(kRstudioRpcCookieEnvVar));
+   if (s_authCallback)
+   {
+      s_authCallback(pRequest);
+   }
+   else
+   {
+      // stamp auth cookie on the request
+      // this lets the server know the RPC is coming from a trusted sourcce,
+      // and on behalf of which user
+      pRequest->setHeader(kRStudioRpcCookieHeader, core::system::getenv(kRstudioRpcCookieEnvVar));
+   }
 
    // add additional Host header (needed for TCP connections)
    pRequest->setHost(address);
@@ -244,6 +253,12 @@ void constructTcpRequest(const std::string& address,
 } // anonymous namespace
 
 #ifndef _WIN32
+
+void setRpcAuthCallback(RpcAuthCallback handler)
+{
+   s_authCallback = handler;
+}
+
 Error invokeRpc(const FilePath& socketPath,
                 const std::string& endpoint,
                 const json::Object& request,

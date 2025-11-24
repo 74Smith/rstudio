@@ -38,6 +38,12 @@ using namespace rstudio::core;
 
 namespace rstudio {
 namespace session {
+
+namespace server_rpc::overlay
+{
+   core::Error initialize();
+}
+
 namespace overlay {
 
 namespace {
@@ -254,6 +260,9 @@ Error initialize()
 
 Error initializeSessionProxy()
 {
+   Error error = rstudio::session::server_rpc::overlay::initialize();
+   if (error)
+      return error;
    return session_proxy::initialize();
 }
 
