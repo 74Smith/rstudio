@@ -821,6 +821,11 @@ class LauncherUI {
          // If this cluster has queues, add them
          let control = new QueueControl(cluster.queues, cluster.defaultQueue);
          this.queue = control;
+
+         this.queue.onChange = () => {
+          this.onLaunchSpecModified?.(this.getLaunchSpec());
+       };
+
          this.options.appendChild(control.make(this.uiOptions));
 
          // Enable/disable the queue and set its value based on the resource

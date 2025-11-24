@@ -359,15 +359,21 @@ class QueueControl extends LauncherControl {
                 this.select.appendChild(option);
             }
         }
+        this.select.addEventListener("change", () => {
+            var _a;
+            (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this, this.select.value);
+        });
         group.appendChild(this.select);
     }
     value() {
         return this.select.options[this.select.selectedIndex].value;
     }
     set(value) {
+        var _a;
         for (let i = 0; i < this.select.options.length; i++) {
             if (this.select.options[i].value === value) {
                 this.select.selectedIndex = i;
+                (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this, value);
                 break;
             }
         }
@@ -1538,6 +1544,10 @@ class LauncherUI {
         if (this.hasCollection(cluster.queues)) {
             let control = new QueueControl(cluster.queues, cluster.defaultQueue);
             this.queue = control;
+            this.queue.onChange = () => {
+                var _a;
+                (_a = this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(this, this.getLaunchSpec());
+            };
             this.options.appendChild(control.make(this.uiOptions));
             if (this.resourceProfile) {
                 const queue = this.resourceProfile.queue();

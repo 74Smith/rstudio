@@ -37,6 +37,9 @@ class QueueControl extends LauncherControl {
             this.select.appendChild(option);
          }
       }
+      this.select.addEventListener("change", () => {
+        this.onChange?.(this.select.value);
+      })
       group.appendChild(this.select);
    }
    
@@ -48,9 +51,11 @@ class QueueControl extends LauncherControl {
       for (let i = 0; i < this.select.options.length; i++) {
          if (this.select.options[i].value === value) {
             this.select.selectedIndex = i;
+            this.onChange?.(value)
             break;
          }
       }
+
    }
 
    label(): string {
