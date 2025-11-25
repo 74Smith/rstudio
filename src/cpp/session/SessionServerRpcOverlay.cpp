@@ -267,7 +267,9 @@ Error initialize()
 
    boost::posix_time::time_duration nextPollTime = updateRpcCookie(initialCookie, true);
 
+#ifndef _WIN32
    socket_rpc::setRpcAuthCallback(serverRpcAuthHandler);
+#endif
 
    // Refresh the first cookie shortly after startup
    module_context::scheduleDelayedWork(nextPollTime, refreshRpcCookie);
