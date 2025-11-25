@@ -157,17 +157,17 @@ If you need to build custom Docker images yourself (for example, to use a differ
 
 The following Dockerfiles can be used as a reference (in order of inheritance):
 
-- [rstudio/product-base](https://github.com/rstudio/rstudio-docker-products/blob/dev/product/base/Dockerfile.ubuntu2204)
+- [rstudio/product-base](https://github.com/rstudio/rstudio-docker-products/blob/main/product/base/Dockerfile.ubuntu2204)
    - Installs and configures the following:
       - System packages
       - R versions
       - Python versions
       - Locale settings
-- [rstudio/product-base-pro](https://github.com/rstudio/rstudio-docker-products/blob/dev/product/pro/Dockerfile.ubuntu2204)
+- [rstudio/product-base-pro](https://github.com/rstudio/rstudio-docker-products/blob/main/product/pro/Dockerfile.ubuntu2204)
    - Inherits from `rstudio/product-base`
    - Installs and configures the following:
       - RStudio Professional Drivers
-- [rstudio/workbench-session](https://github.com/rstudio/rstudio-docker-products/blob/dev/workbench-session/Dockerfile.ubuntu2204)
+- [rstudio/workbench-session](https://github.com/rstudio/rstudio-docker-products/blob/main/workbench-session/Dockerfile.ubuntu2204)
    - Inherits from `rstudio/product-base-pro`
    - Installs and configures the following:
       - System dependencies required for Posit Workbench sessions
@@ -210,4 +210,4 @@ Where `<DOCKER_REGISTRY>` is the name or URL of your Docker registry.
 
 You can view a full list of the available `rstudio/workbench-session` images on Docker Hub:
 
-https://hub.docker.com/r/rstudio/workbench-session
+<https://hub.docker.com/r/rstudio/workbench-session>
