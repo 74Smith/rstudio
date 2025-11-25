@@ -601,9 +601,6 @@ class LauncherUI {
           p2.appendChild(document.createTextNode('.'));
           this.options.appendChild(p2);
         }
-        // No more need for this comment since we're not using template literals
-        // prevent vim/neovim syntax highlighting from breaking below this line
-        // it doesn't play well with multi-line template literals
         return;
       }
 
