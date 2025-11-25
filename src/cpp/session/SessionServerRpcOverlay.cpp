@@ -68,6 +68,7 @@ void setRpcCookie(const std::string& newCookie, boost::posix_time::ptime expiry)
       s_rpcCookie = newCookie;
       s_rpcCookieExpiry = expiry;
    }
+#ifndef _WIN32
    if (!s_rpcCookieFilePath.exists())
    {
       // We don't have a utility to create a file and change it's mode so create it with a dummy cookie,
@@ -78,6 +79,7 @@ void setRpcCookie(const std::string& newCookie, boost::posix_time::ptime expiry)
    else
       s_rpcCookieFilePath.changeFileMode(FileMode::USER_READ_WRITE);
    core::writeStringToFile(s_rpcCookieFilePath, newCookie);
+#endif
 }
 
 std::string getRpcCookie()
