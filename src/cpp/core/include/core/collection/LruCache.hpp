@@ -110,6 +110,22 @@ public:
       END_LOCK_MUTEX
    }
 
+   void clear()
+   {
+      // Don't just map.clear() because it won't free the nodes' memory
+      // Remove the front node until there's no front node to remove
+      LOCK_MUTEX(mutex_)
+      {
+         while (frontNode_)
+         {
+            auto node = frontNode_;
+            removeNode(node);
+            map_.erase(node->key);
+         }
+      }
+      END_LOCK_MUTEX
+   }
+
    size_t size()
    {
       LOCK_MUTEX(mutex_)

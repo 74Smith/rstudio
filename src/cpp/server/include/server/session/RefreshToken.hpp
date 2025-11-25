@@ -25,13 +25,6 @@ namespace server {
 namespace session {
 namespace rpc_refresh{
 
-enum class EntityType : int
-{
-   UNKNOWN = 0,
-   SESSION = 1,
-   JOB = 2
-};
-
 const std::string kRefreshTokenActive = "active";
 const std::string kRefreshTokenRevoked = "revoked";
 

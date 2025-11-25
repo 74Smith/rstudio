@@ -267,6 +267,22 @@ test_context("LruCache")
 
       expect_true(cache.size() == 0);
    }
+
+   test_that("Clear empties the cache")
+   {
+      LruCache<int, int> cache(100);
+
+      for (int i = 0; i < 1000; ++i)
+      {
+         cache.insert(i, i);
+      }
+
+      expect_true(cache.size() == 100);
+
+      cache.clear();
+
+      expect_true(cache.size() == 0);
+   }
 }
 
 test_context("Options")

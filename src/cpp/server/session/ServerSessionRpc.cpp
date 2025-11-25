@@ -26,6 +26,7 @@
 
 #include <server/ServerPaths.hpp>
 #include <server/session/ServerSessionManager.hpp>
+#include <server/session/SessionRefreshTokenManager.hpp>
 
 #define kInvalidSecretEndpoint "/invalid_secret"
 
@@ -101,6 +102,15 @@ bool validateSecureCookie(boost::shared_ptr<core::http::AsyncConnection> pConnec
    {
       if (!fallbackAllowed)
          LOG_WARNING_MESSAGE("Invalid auth cookie supplied for server RPC call");
+      return false;
+   }
+
+
+   auto cookieInStore = session::rpc_refresh::sessionRefreshTokenManager().isCookieInStore(cookieValue);
+   if ( !cookieInStore ||cookieInStore.value() == false )
+   {
+      if (!fallbackAllowed)
+         LOG_WARNING_MESSAGE("Auth cookie not found in store for server RPC call");
       return false;
    }
 

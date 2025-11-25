@@ -46,6 +46,13 @@ public:
     * @param getConnection Factory function for database connections
     */
    SessionRefreshTokenManager(core::database::DatabaseConnectionFactory getConnection);
+
+   /**
+    * @brief Initializes the refresh token management class
+    *
+    * @return Success on success, error otherwise
+    */
+   core::Error initialize();
    
    /**
     * @brief Calculates the token expiry from now.
@@ -140,8 +147,28 @@ public:
     */
    core::Result<RefreshToken> rotateToken(const std::string& tokenString);
 
-private:
+   /**
+    * @brief Checks if a given cookie string exists in the RefreshTokenStore
+    *
+    * @param cookieString The cookie string to look for
+    * @return Result containing boolean (true if found, false if not) on success, error otherwise
+    */
+   core::Result<bool> isCookieInStore(const std::string& cookieString);
+
+ private:
    RefreshTokenStore refreshTokenStore_;
+   bool statsMonitorInitialized_;
+   int statsMonitorMinutes_;
+   
+   /**
+    * @brief Initialize stats monitoring
+    */
+   void initStatsMonitor();
+   
+   /**
+    * @brief Log cache stats and return true to continue monitoring
+    */
+   bool logCacheStatsMonitor();
 };
 
 /**

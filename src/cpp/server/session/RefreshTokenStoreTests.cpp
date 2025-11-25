@@ -592,6 +592,163 @@ TEST_CASE("RefreshTokenStore - RPC cookie is cascade deleted with token")
    REQUIRE(cookieCheck.empty());
 }
 
+TEST_CASE("RefreshTokenStore - loadRpcCookieCacheFromDatabase cleans up invalid data and loads valid cookies")
+{
+   setupDb();
+   REQUIRE_FALSE(setupSecureCookie());
+
+   RefreshTokenStore store(getTestDatabaseConnection);
+   auto connection = getTestDatabaseConnection();
+
+   // Create an active session for valid token testing
+   Query insertSession = connection->query(
+      "INSERT INTO active_session_metadata (session_id, user_id, workbench, created, last_used, activity_state, label, launch_parameters, project) "
+      "VALUES ('valid-session', 1, 'r', '2025-11-21T10:00:00Z', '2025-11-21T10:00:00Z', 'running', 'Test Session', '{}', 'test-project')");
+   Error sessionError = connection->execute(insertSession);
+   REQUIRE_FALSE(sessionError);
+
+   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
+   boost::posix_time::ptime futureTime = now + boost::posix_time::hours(1);
+   boost::posix_time::ptime pastTime = now - boost::posix_time::hours(1);
+
+   // Helper function to create and store tokens
+   auto createToken = [&](const std::string& sessionId, const boost::posix_time::ptime& expiry) -> std::pair<RefreshToken, std::string> {
+      auto tokenResult = store.allocateToken("test-user", sessionId + "test-project", sessionId + "test-project", expiry);
+      REQUIRE(tokenResult);
+      
+      core::http::Cookie rpcCookie = sessionRefreshTokenManager().createRpcCookie("test-user", sessionId + "test-project");
+      rpcCookie.setExpires(boost::posix_time::hours(1));
+      
+      auto result = store.associateWithId(tokenResult.value(), rpcCookie);
+      REQUIRE(result);
+      
+      auto cookieHash = AuthTokenStore::hashToken(rpcCookie.value());
+      REQUIRE(cookieHash);
+      
+      return {result.value(), cookieHash.value()};
+   };
+
+   // Create valid token with matching session
+   auto [validToken, validCookieHash] = createToken("valid-session", futureTime);
+
+   // Create expired token 
+   auto [expiredToken, expiredCookieHash] = createToken("expired-session", pastTime);
+
+   // Create token with invalid session (no matching active_session_metadata)
+   auto [invalidSessionToken, invalidSessionCookieHash] = createToken("nonexistent-session", futureTime);
+
+   // Create revoked token
+   auto [revokedToken, revokedCookieHash] = createToken("revoked-session", futureTime);
+   Error revokeError = store.revokeToken(revokedToken.refreshTokenKey);
+   REQUIRE_FALSE(revokeError);
+
+   // Manually create an additional expired RPC cookie linked to valid token
+   std::string expiredRpcOnlyCookieValue = "expired-rpc-only-cookie";
+   auto expiredRpcOnlyHash = AuthTokenStore::hashToken(expiredRpcOnlyCookieValue);
+   REQUIRE(expiredRpcOnlyHash);
+   std::string expiredTimeStr = date_time::format(pastTime, date_time::kIso8601Format);
+   Query insertExpiredRpc = connection->query(
+      "INSERT INTO rpc_cookies (rpc_cookie_hash, refresh_token_key, user_id, expires_at, status) "
+      "VALUES (:hash, :key, 1, :expires, 'active')")
+      .withInput(expiredRpcOnlyHash.value(), "hash")
+      .withInput(validToken.refreshTokenKey, "key")
+      .withInput(expiredTimeStr, "expires");
+   REQUIRE_FALSE(connection->execute(insertExpiredRpc));
+
+   // Manually create a revoked RPC cookie linked to valid token
+   std::string revokedRpcOnlyCookieValue = "revoked-rpc-only-cookie";
+   auto revokedRpcOnlyHash = AuthTokenStore::hashToken(revokedRpcOnlyCookieValue);
+   REQUIRE(revokedRpcOnlyHash);
+   std::string futureTimeStr = date_time::format(futureTime, date_time::kIso8601Format);
+   Query insertRevokedRpc = connection->query(
+      "INSERT INTO rpc_cookies (rpc_cookie_hash, refresh_token_key, user_id, expires_at, status) "
+      "VALUES (:hash, :key, 1, :expires, 'revoked')")
+      .withInput(revokedRpcOnlyHash.value(), "hash")
+      .withInput(validToken.refreshTokenKey, "key")
+      .withInput(futureTimeStr, "expires");
+   REQUIRE_FALSE(connection->execute(insertRevokedRpc));
+
+   // Verify all test data was inserted (4 tokens, 6 RPC cookies)
+   int initialTokenCount = 0, initialCookieCount = 0;
+   Query countTokens = connection->query("SELECT COUNT(*) FROM session_refresh_tokens").withOutput(initialTokenCount);
+   Query countCookies = connection->query("SELECT COUNT(*) FROM rpc_cookies").withOutput(initialCookieCount);
+   REQUIRE_FALSE(connection->execute(countTokens));
+   REQUIRE_FALSE(connection->execute(countCookies));
+   REQUIRE(initialTokenCount == 4); // valid, expired, invalid-session, revoked
+   REQUIRE(initialCookieCount == 6); // 4 from tokens + 2 manually added
+
+   // Test the cache loading function
+   Error loadError = store.cleanupInvalidTokensAndCookies();
+   REQUIRE_FALSE(loadError);
+
+   // Verify cleanup: only valid token should remain
+   int finalTokenCount = 0, finalCookieCount = 0;
+   Query countTokensFinal = connection->query("SELECT COUNT(*) FROM session_refresh_tokens").withOutput(finalTokenCount);
+   Query countCookiesFinal = connection->query("SELECT COUNT(*) FROM rpc_cookies").withOutput(finalCookieCount);
+   REQUIRE_FALSE(connection->execute(countTokensFinal));
+   REQUIRE_FALSE(connection->execute(countCookiesFinal));
+   REQUIRE(finalTokenCount == 1);    // Only valid token remains
+   REQUIRE(finalCookieCount == 1);   // Only valid RPC cookie remains
+
+   // Verify the remaining token and cookie are the valid ones
+   std::string remainingTokenKey, remainingCookieHash;
+   Query getRemaining = connection->query("SELECT refresh_token_key FROM session_refresh_tokens").withOutput(remainingTokenKey);
+   Query getRemainingCookie = connection->query("SELECT rpc_cookie_hash FROM rpc_cookies").withOutput(remainingCookieHash);
+   REQUIRE_FALSE(connection->execute(getRemaining));
+   REQUIRE_FALSE(connection->execute(getRemainingCookie));
+   REQUIRE(remainingTokenKey == validToken.refreshTokenKey);
+   REQUIRE(remainingCookieHash == validCookieHash);
+}
+
+TEST_CASE("RefreshTokenStore - Cache Stats")
+{
+   setupDb();
+   REQUIRE_FALSE(setupSecureCookie());
+
+   RefreshTokenStore store(getTestDatabaseConnection);
+
+   // manually insert token and rpc cookie into database, bypassing cache
+   auto connection = getTestDatabaseConnection();
+   std::string validHash = "test-cookie-hash-12345";
+   std::string tokenKey = "test-token-key-12345";
+   std::string formattedExpiry = date_time::format(
+       boost::posix_time::second_clock::universal_time() + boost::posix_time::hours(1), 
+       date_time::kIso8601Format);
+   
+   Query tokenInsert = connection->query(
+       "INSERT INTO session_refresh_tokens (refresh_token_key, user_id, job_uuid, created_at, expires_at, token_status) "
+       "VALUES (:key, 1, 'test-job', :created, :expires, 'active')")
+       .withInput(tokenKey, "key")
+       .withInput(formattedExpiry, "created")
+       .withInput(formattedExpiry, "expires");
+   REQUIRE_FALSE(connection->execute(tokenInsert));
+
+   Query cookieInsert = connection->query(
+       "INSERT INTO rpc_cookies (rpc_cookie_hash, refresh_token_key, user_id, expires_at, status) "
+       "VALUES (:hash, :token_key, 1, :expires_at, 'active')")
+       .withInput(validHash, "hash")
+       .withInput(tokenKey, "token_key")
+       .withInput(formattedExpiry, "expires_at");
+   REQUIRE_FALSE(connection->execute(cookieInsert));
+
+   // Cache miss
+   REQUIRE(store.isCookieHashInStore(validHash).value() == true);
+   
+   // Cache hit  
+   REQUIRE(store.isCookieHashInStore(validHash).value() == true);
+   
+   // Unknown hash
+   REQUIRE(store.isCookieHashInStore("unknown-hash").value() == false);
+
+   // Check final stats
+   auto stats = store.getCacheStatsSnapshot(false);
+   REQUIRE(stats.cacheHits == 1);
+   REQUIRE(stats.cacheMisses == 2);
+   REQUIRE(stats.unknownLookup == 1);
+   REQUIRE(stats.cacheSize == 1);
+}
+
+
 } // namespace tests
 } // namespace rpc_refresh
 } // namespace session

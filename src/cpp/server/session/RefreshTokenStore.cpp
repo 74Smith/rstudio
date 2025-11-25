@@ -14,6 +14,7 @@
  */
 
 #include <server/session/RefreshTokenStore.hpp>
+#include <server/session/RpcCookie.hpp>
 
 #include <core/Database.hpp>
 #include <core/DateTime.hpp>
@@ -34,9 +35,23 @@ namespace server {
 namespace session {
 namespace rpc_refresh {
 
+// RPC Cookie cache size should attempt to balance the following considerations:
+// 1) It shouldn't become prohibitively large in memory usage
+// 2) It should be large enough to hold the majority of active RPC cookies to avoid
+//    frequent database lookups. Special consideration for Load Testing with 5000 users.
+// Note that this is a max size it can grow to, not a pre-allocated size.
+const int kRpcCookieCacheMaxSize = 10000;
+
+// LRU Cache is a key:value map. We don't need the value since we use the cache
+// Just to quickly check key existence. We could re-implement LruCache to be a set,
+// but for virtually zero speed gains, so we can just use a value placeholder instead
+const int kNotUsed = 1;
+
 RefreshTokenStore::RefreshTokenStore(DatabaseConnectionFactory getConnection)
-    : getConnection_(getConnection)
+    : getConnection_(getConnection),
+      rpcCookieCache_(kRpcCookieCacheMaxSize)
 {
+   stats_.reset();
 }
 
 Result<RefreshToken> RefreshTokenStore::allocateToken(
@@ -135,7 +150,8 @@ Result<RefreshToken> RefreshTokenStore::associateWithId(
    RefreshToken cachedToken = token;
    cachedToken.userId = userId;
    cachedToken.plainTextToken.clear(); // Don't cache plain text token value
-   validTokens_[cachedToken.refreshTokenKey] = cachedToken;
+
+   rpcCookieCache_.insert(cookieHash.value(), kNotUsed);
 
    return cachedToken;
 }
@@ -148,15 +164,35 @@ Error RefreshTokenStore::deleteToken(const std::string& hashedKey)
                         "Failed to get database connection",
                         ERROR_LOCATION);
 
-   Query query = connection->query(
+   Transaction transaction(connection);
+   
+   // Get all RPC cookies that will be cascade deleted first
+   Query selectCookiesQuery = connection->query(
+       "SELECT rpc_cookie_hash FROM rpc_cookies WHERE refresh_token_key = :key")
+       .withInput(hashedKey);
+   
+   Rowset cookieRows;
+   Error error = connection->execute(selectCookiesQuery, cookieRows);
+   if (error)
+      return error;
+   
+   // Delete token will cascade delete related RPC cookies
+   Query deleteQuery = connection->query(
        "DELETE FROM session_refresh_tokens WHERE refresh_token_key = :key")
        .withInput(hashedKey);
 
-   Error error = connection->execute(query);
+   error = connection->execute(deleteQuery);
    if (error)
       return error;
+   
+   transaction.commit();
 
-   validTokens_.erase(hashedKey);
+   for (const auto& row : cookieRows)
+   {
+      std::string cookieHash = row.get<std::string>(0);
+      if (!cookieHash.empty())
+         rpcCookieCache_.remove(cookieHash);
+   }
 
    return Success();
 }
@@ -318,39 +354,41 @@ Error RefreshTokenStore::deleteTokensForJobUuid(
                         "Failed to get database connection",
                         ERROR_LOCATION);
 
-   // First, get all token keys for this UUID so we can clean cache
-   std::vector<std::string> tokenKeys;
-   {
-      Query selectQuery = connection->query(
-          "SELECT refresh_token_key FROM session_refresh_tokens "
-          "WHERE job_uuid = :job_uuid")
-          .withInput(jobUuid, "job_uuid");
+   Transaction transaction(connection);
+   
+   // Deleting tokens cascade deletes associated RPC cookies
+   // So we make sure to gather affected cookies to update our cache
+   Query selectQuery = connection->query(
+       "SELECT rc.rpc_cookie_hash "
+       "FROM session_refresh_tokens srt "
+       "LEFT JOIN rpc_cookies rc ON srt.refresh_token_key = rc.refresh_token_key "
+       "WHERE srt.job_uuid = :job_uuid")
+       .withInput(jobUuid, "job_uuid");
+   
+   Rowset rows;
+   Error error = connection->execute(selectQuery, rows);
+   if (error)
+      return error;
 
-      Rowset rows;
-      Error error = connection->execute(selectQuery, rows);
-      if (error)
-         return error;
-
-      for (const Row& row : rows)
-      {
-         std::string key = row.get<std::string>(0);
-         if (!key.empty())
-            tokenKeys.push_back(key);
-      }
-   }
-
+   // Delete token(s) (cascade deletes RPC cookies)
    Query deleteQuery = connection->query(
        "DELETE FROM session_refresh_tokens "
        "WHERE job_uuid = :job_uuid")
        .withInput(jobUuid);
 
-   Error error = connection->execute(deleteQuery);
+   error = connection->execute(deleteQuery);
    if (error)
       return error;
-
-   for (const auto& key : tokenKeys)
+   
+   transaction.commit();
+   
+   // Now update cache to remove any deleted cookies
+   for (const auto& row : rows)
    {
-      validTokens_.erase(key);
+      std::string cookieHash = row.get<std::string>(0);
+      
+      if (!cookieHash.empty())
+         rpcCookieCache_.remove(cookieHash);
    }
 
    return Success();
@@ -379,17 +417,7 @@ Error RefreshTokenStore::revokeToken(const std::string& hashedKey)
    if (error)
       return error;
 
-   validTokens_.erase(hashedKey);
-
    return Success();
-}
-
-boost::optional<RefreshToken> RefreshTokenStore::findTokenByHashedKey(const std::string& hashedKey)
-{
-   auto it = validTokens_.find(hashedKey);
-   if (it != validTokens_.end())
-      return it->second;
-   return boost::none;
 }
 
 Result<RefreshToken> RefreshTokenStore::findTokenInDatabase(const std::string& hashedKey)
@@ -455,15 +483,148 @@ Result<RefreshToken> RefreshTokenStore::findTokenInDatabase(const std::string& h
    return token;
 }
 
-RefreshTokenStore& refreshTokenStore()
+core::Result<RpcCookie> RefreshTokenStore::getCookieForHashFromDatabase(
+      const std::string& cookieHash)
 {
-   static const auto getConnection = []()
-   {
-      return server_core::database::getConnection();
-   };
+   const auto connection = getConnection_();
+   if (!connection)
+      return Unexpected(systemError(boost::system::errc::resource_unavailable_try_again,
+                        "Failed to get database connection",
+                        ERROR_LOCATION));
+   RpcCookie rpcCookie;
+   std::string expiresAtStr;
+   boost::optional<std::string> revokedAtStr;
+   Query query = connection->query(
+         "SELECT rpc_cookie_hash, refresh_token_key, user_id, expires_at, status, revoked_at, revocation_reason "
+         "FROM rpc_cookies WHERE rpc_cookie_hash = :cookie_hash")
+         .withInput(cookieHash, "cookie_hash")
+         .withOutput(rpcCookie.rpcCookieHash)
+         .withOutput(rpcCookie.refreshTokenKey)
+         .withOutput(rpcCookie.userId)
+         .withOutput(expiresAtStr)
+         .withOutput(rpcCookie.status)
+         .withOutput(revokedAtStr)
+         .withOutput(rpcCookie.revocationReason);
 
-   static RefreshTokenStore instance(getConnection);
-   return instance;
+   Error error = connection->execute(query);
+   if (error)
+      return Unexpected(error);
+
+   ptime expiresAt, revokedAt;
+   if (!expiresAtStr.empty() && !date_time::parseUtcTimeFromIso8601String(expiresAtStr, &expiresAt))
+      return Unexpected(systemError(boost::system::errc::invalid_argument,
+                        "Failed to parse expires_at timestamp",
+                        ERROR_LOCATION)); 
+                        
+   if (!revokedAtStr.has_value() || revokedAtStr.value().empty())
+      rpcCookie.revokedAt = boost::none;
+   else 
+   {
+      ptime revokedAt;
+      if (date_time::parseUtcTimeFromIso8601String(revokedAtStr.value(), &revokedAt))
+         rpcCookie.revokedAt = revokedAt;
+   }
+   rpcCookie.expiresAt = expiresAt;
+
+   if (!rpcCookie.rpcCookieHash.empty())
+   {
+      rpcCookieCache_.insert(rpcCookie.rpcCookieHash, kNotUsed);
+      return rpcCookie;
+   }
+
+   return Unexpected(systemError(boost::system::errc::no_such_file_or_directory,
+                        "No RPC cookie found for hash: " + cookieHash,
+                        ERROR_LOCATION));
+}
+
+core::Result<bool> RefreshTokenStore::isCookieHashInStore(const std::string& cookieHash)
+{
+   int notUsed;
+   if (rpcCookieCache_.get(cookieHash, &notUsed))
+   {
+      stats_.cacheHits.fetch_add(1, std::memory_order_relaxed);
+      return true;
+   }
+   
+   boost::posix_time::ptime queryStart = boost::posix_time::microsec_clock::universal_time();
+   
+   auto cookieResult = getCookieForHashFromDatabase(cookieHash);
+   
+   boost::posix_time::time_duration queryTime = 
+       boost::posix_time::microsec_clock::universal_time() - queryStart;
+   stats_.cacheMisses.fetch_add(1, std::memory_order_relaxed);
+   stats_.totalQueryTimeMs.fetch_add(queryTime.total_milliseconds(), std::memory_order_relaxed);
+   
+   if (cookieResult)
+   {
+      return true;
+   }
+
+   stats_.unknownLookup.fetch_add(1, std::memory_order_relaxed);
+   LOG_INFO_MESSAGE("RPC cookie hash not found in store: " + cookieHash);
+   
+   return false;
+}
+
+core::Error RefreshTokenStore::cleanupInvalidTokensAndCookies() 
+{
+   const auto connection = getConnection_();
+   if (!connection)
+      return systemError(boost::system::errc::resource_unavailable_try_again,
+                        "Failed to get database connection",
+                        ERROR_LOCATION);
+
+   Transaction transaction(connection);
+
+   std::string dateClause = connection->driver() == Driver::Sqlite ?
+      "datetime(expires_at) <= datetime('now')" : 
+      "TO_TIMESTAMP(expires_at, 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') <= CURRENT_TIMESTAMP";
+   
+   // Delete all tokens that are 
+   //    1. expired, 
+   //    2. not active, or
+   //    3. don't have a valid session (if session_id is set)
+   Query cleanupTokensQuery = connection->query(
+      "DELETE FROM session_refresh_tokens "
+      "WHERE token_status != 'active' "
+      "OR " + dateClause + " "
+      "OR (session_id IS NOT NULL "
+           "AND NOT EXISTS ("
+               "SELECT 1 FROM active_session_metadata asm "
+               "WHERE session_refresh_tokens.session_id = asm.session_id || COALESCE(asm.project, '')"
+           "))");
+
+   Error error = connection->execute(cleanupTokensQuery);
+   if (error)
+      return error;
+
+   // Delete all RPC cookies that are
+   //    1. not active, or
+   //    2. expired
+   Query cleanupCookiesQuery = connection->query(
+      "DELETE FROM rpc_cookies "
+      "WHERE \"status\" != 'active' "
+      "OR " + dateClause);
+
+   error = connection->execute(cleanupCookiesQuery);
+   if (error)
+      return error;
+
+   transaction.commit();
+
+   return Success();
+}
+
+CookieCacheStats RefreshTokenStore::getCacheStatsSnapshot(bool reset)
+{
+   CookieCacheStats snapshot = stats_;
+   snapshot.cacheSize = rpcCookieCache_.size();
+   
+   if (reset) {
+      stats_.reset();
+   }
+   
+   return snapshot;
 }
 
 } // namespace rpc_refresh

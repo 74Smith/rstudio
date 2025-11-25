@@ -17,14 +17,18 @@
 
 #include <core/Database.hpp>
 #include <core/DateTime.hpp>
+#include <core/PeriodicCommand.hpp>
+#include <core/StringUtils.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/system/System.hpp>
+
 #include <shared_core/SafeConvert.hpp>
-
-#include <server_core/http/SecureCookie.hpp>
 #include <server_core/ServerDatabase.hpp>
+#include <server_core/http/SecureCookie.hpp>
 
+#include <server/ServerScheduler.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/auth/api/AuthTokenStore.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 
@@ -37,14 +41,17 @@ using namespace boost::posix_time;
 
 namespace rstudio::server::session::rpc_refresh {
 
+const int kDefaultStatsMonitorMinutes = 10;
+
 struct RefreshTokenExchangeRequest
 {
-   bool shouldFail; // Debug test flag to request that the exchange should fail. Remove before release
    std::string refreshToken;
 };
 
 SessionRefreshTokenManager::SessionRefreshTokenManager(DatabaseConnectionFactory getConnection)
-    : refreshTokenStore_(getConnection)
+    : refreshTokenStore_(getConnection),
+      statsMonitorInitialized_(false),
+      statsMonitorMinutes_(kDefaultStatsMonitorMinutes)
 {
 }
 
@@ -136,6 +143,70 @@ core::Result<RefreshToken> SessionRefreshTokenManager::rotateToken(const std::st
    return plainTextToken.value();
 }
 
+core::Result<bool> SessionRefreshTokenManager::isCookieInStore(const std::string& cookieString)
+{
+   auto cookieHash = AuthTokenStore::hashToken(cookieString);
+   if (!cookieHash)
+      return Unexpected(cookieHash.error());
+   
+   return refreshTokenStore_.isCookieHashInStore(cookieHash.value());
+}
+
+core::Error SessionRefreshTokenManager::initialize()
+{
+   // Cleanup invalid tokens and cookies on startup
+   // If this fails, just log error and continue as failure can be
+   // expected in load balanced environments
+   Error error = refreshTokenStore_.cleanupInvalidTokensAndCookies();
+   if (error)
+      LOG_DEBUG_MESSAGE("Error initializing RefreshTokenStore: " + error.getMessage());
+   
+   initStatsMonitor();
+   return Success();
+}
+
+void SessionRefreshTokenManager::initStatsMonitor()
+{
+   if (!statsMonitorInitialized_ && statsMonitorMinutes_ > 0) {
+      statsMonitorInitialized_ = true;
+      
+
+      scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
+      new PeriodicCommand(boost::posix_time::minutes(statsMonitorMinutes_),
+                          []() -> bool {
+                               return sessionRefreshTokenManager().logCacheStatsMonitor();
+                          },
+                          true)));
+   }
+}
+
+bool SessionRefreshTokenManager::logCacheStatsMonitor()
+{
+   auto stats = refreshTokenStore_.getCacheStatsSnapshot(true);
+   
+   if (stats.cacheHits > 0 || stats.cacheMisses > 0) {
+      long totalRequests = stats.cacheHits + stats.cacheMisses;
+      double hitRate = totalRequests > 0 ? 
+                      static_cast<double>(stats.cacheHits) / totalRequests * 100.0 : 0.0;
+      
+      double avgQueryTimeMs = stats.cacheMisses > 0 ? 
+                             static_cast<double>(stats.totalQueryTimeMs) / stats.cacheMisses : 0.0;
+      
+      LOG_DEBUG_MESSAGE(std::string("RefreshTokenStore cache stats - ") +
+                      "cache size: " + std::to_string(stats.cacheSize) +
+                      ", hits: " + std::to_string(stats.cacheHits) + 
+                      ", misses: " + std::to_string(stats.cacheMisses) +
+                      ", hit rate: " + core::string_utils::formatDouble(hitRate, 1) + "%" +
+                      ", avg missed query time: " + core::string_utils::formatDouble(avgQueryTimeMs, 2) + "ms");
+   } else {
+      LOG_DEBUG_MESSAGE(std::string("RefreshTokenStore cache stats - no activity for: ") +
+                        std::to_string(statsMonitorMinutes_) + " minutes" +
+                        ", cache size: " + std::to_string(stats.cacheSize));
+   }
+   
+   return true; // Continue monitoring
+}
+
 SessionRefreshTokenManager& sessionRefreshTokenManager()
 {
    static const auto getConnection = []()
@@ -150,17 +221,6 @@ Result<RefreshTokenExchangeRequest> parseTokenRequestParams(
    RefreshTokenExchangeRequest params;
    if (rpcRequest.kwparams.getSize() > 0)
    {
-      if (rpcRequest.kwparams.hasMember("shouldFail"))
-      {
-         if (!rpcRequest.kwparams["shouldFail"].isBool())
-         {
-            const auto error = systemError(boost::system::errc::protocol_error,
-                                "Invalid 'scope' parameter: must be string", ERROR_LOCATION);
-            return Unexpected(error);
-         }
-         params.shouldFail = rpcRequest.kwparams["shouldFail"].getBool();
-      }
-
       if (rpcRequest.kwparams.hasMember("refresh_token"))
       {
          if (!rpcRequest.kwparams["refresh_token"].isString())
@@ -208,16 +268,6 @@ void handleExchangeRefreshToken(const std::string& username,
 
    // @todo add more robust checks like locked user, if RPC Cookie belongs to user, if token is revoked, etc.
 
-   if (params.shouldFail)
-   {
-      error = Error("Failed because reasons", 1, ERROR_LOCATION);
-      error.addProperty("user", username);
-      error.addOrUpdateProperty("description",
-                                "Failed to exchange Token for RPC Cookie: failure requested");
-      json::setJsonRpcError(error, pResponse, true);
-      return;
-   }
-
    auto hashedToken = AuthTokenStore::hashToken(params.refreshToken);
    if (!hashedToken)
    {
@@ -261,7 +311,16 @@ core::Error initialize()
       handleExchangeRefreshToken(username, pConn->request(), &pConn->response());
       pConn->writeResponse();
    };
-   session_rpc::addHttpProxyHandler("/rpc_refresh", exchangeRefreshToken);
+
+   if (getServerBoolOption(kAuthRefreshTokens))
+      session_rpc::addHttpProxyHandler("/rpc_refresh", exchangeRefreshToken);
+
+   Error error = sessionRefreshTokenManager().initialize();
+   if (error)
+   {
+      error.addOrUpdateProperty("description", "Failed to initialize SessionRefreshTokenManager");
+      LOG_ERROR(error);
+   }   
 
    return Success();
 }

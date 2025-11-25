@@ -19,21 +19,69 @@
 #include <string>
 #include <unordered_map>
 #include <functional>
+#include <atomic>
 
 #include <boost/optional.hpp>
 #include <boost/date_time/posix_time/posix_time.hpp>
 
-#include <core/Result.hpp>
 #include <core/Database.hpp>
+#include <core/Result.hpp>
+#include <core/collection/LruCache.hpp>
 #include <core/http/Cookie.hpp>
 #include <shared_core/Error.hpp>
 
 #include <server/session/RefreshToken.hpp>
+#include <server/session/RpcCookie.hpp>
 
 namespace rstudio {
 namespace server {
 namespace session {
 namespace rpc_refresh {
+
+/**
+ * @brief Stats structure for cookie cache performance monitoring
+ */
+struct CookieCacheStats {
+   CookieCacheStats() = default;
+
+   CookieCacheStats(const CookieCacheStats& other) 
+      : cacheHits(other.cacheHits.load()),
+        cacheMisses(other.cacheMisses.load()),
+        totalQueryTimeMs(other.totalQueryTimeMs.load()),
+        unknownLookup(other.unknownLookup.load()),
+        cacheSize(other.cacheSize),
+        statsStartTime(other.statsStartTime)
+   {}
+   
+   CookieCacheStats& operator=(const CookieCacheStats& other) {
+      if (this != &other) {
+         cacheHits.store(other.cacheHits.load());
+         cacheMisses.store(other.cacheMisses.load());
+         totalQueryTimeMs.store(other.totalQueryTimeMs.load());
+         unknownLookup.store(other.unknownLookup.load());
+         cacheSize = other.cacheSize;
+         statsStartTime = other.statsStartTime;
+      }
+      return *this;
+   }
+
+   void reset() {
+      cacheHits.store(0);
+      cacheMisses.store(0);
+      totalQueryTimeMs.store(0);
+      unknownLookup.store(0);
+      cacheSize = 0;
+      statsStartTime = boost::posix_time::microsec_clock::universal_time();
+   }
+
+   std::atomic<long> cacheHits{0};
+   std::atomic<long> cacheMisses{0};
+   std::atomic<long> totalQueryTimeMs{0};
+   std::atomic<long> unknownLookup{0}; // RPC Cookie that's not in cache or DB
+   long cacheSize = 0;
+   
+   boost::posix_time::ptime statsStartTime;
+};
 
 /**
  * @brief Database storage layer for session refresh tokens
@@ -119,14 +167,39 @@ public:
     */
    core::Error revokeToken(const std::string& hashedKey);
 
-private:
    /**
-    * @brief Finds a token in cache by hashed key
-    *
-    * @param hashedKey The hashed key to look for
-    * @return Optional containing RefreshToken if found in cache, empty otherwise
+    * @brief Gets an RPC cookie by its hash from the database
+    * 
+    * @param cookieHash The hashed cookie value to look for
+    * @return Result containing RpcCookie on success, error otherwise
     */
-   boost::optional<RefreshToken> findTokenByHashedKey(const std::string& hashedKey);
+   core::Result<RpcCookie> getCookieForHashFromDatabase(
+      const std::string& cookieHash);
+
+   /**
+    * @brief Checks if a given cookie hash exists in the either the cache or database
+    * 
+    * @param cookieHash The cookie hash to look for
+    * @return Result containing boolean (true if found, false if not) on success, error otherwise
+    */
+   core::Result<bool> isCookieHashInStore(
+      const std::string& cookieHash);
+
+   /**
+    * @brief Cleans up invalid/expired tokens and associated cookies from the database
+    * @return Error indicating success or failure
+    */
+   core::Error cleanupInvalidTokensAndCookies();
+
+   /**
+    * @brief Get a snapshot of current cache stats
+    *
+    * @param reset Whether to reset stats after taking snapshot
+    * @return Current cache statistics
+    */
+   CookieCacheStats getCacheStatsSnapshot(bool reset = false);
+
+private:
 
    /**
     * @brief Queries database for a token by hashed key
@@ -137,15 +210,9 @@ private:
    core::Result<RefreshToken> findTokenInDatabase(const std::string& hashedKey);
 
    core::database::DatabaseConnectionFactory getConnection_;
-   std::unordered_map<std::string, RefreshToken> validTokens_;
+   core::collection::LruCache<std::string, int> rpcCookieCache_;
+   CookieCacheStats stats_;
 };
-
-/**
- * @brief Get the singleton RefreshTokenStore instance
- *
- * @return Reference to singleton RefreshTokenStore instance
- */
-RefreshTokenStore& refreshTokenStore();
 
 } // namespace rpc_refresh
 } // namespace session
