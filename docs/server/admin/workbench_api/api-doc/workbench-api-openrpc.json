@@ -37,6 +37,14 @@
           }
         },
         {
+          "name": "project_id",
+          "required": false,
+          "summary": "A project_id returned from /api/get_sessions to launch a session for a project.",
+          "schema": {
+             "type": "string"
+          }
+        },
+        {
           "name": "open_file",
           "required": false,
           "summary": "A file to open by default in the launched IDE session. This is supported for RStudio and Jupyter Notebook sessions.",
@@ -47,7 +55,7 @@
         {
           "name": "working_directory",
           "required": false,
-          "summary": "The current directory for the new session.",
+          "summary": "The current directory or project directory for the new session.",
           "schema": {
              "type": "string"
           }
@@ -306,9 +314,33 @@
           }
         },
         {
+          "name": "timestamp",
+          "required": false,
+          "summary": "If you want the server to wait for more immediate notification of session and job statuses, provide the timestamp returned from the most recent call as a parameter to the next one. A get_session API call without a timestamp returns all of the information immediately. Each result object returned includes a timestamp value that can be used as parameter in the next request. When a timestamp is provided, the get_session api returns immediately once it sees a change that was not returned on the previous call. If nothing has changed, the server waits to send a response for a maximum of 30 seconds.",
+          "schema": {
+             "type": "number"
+          }
+        },
+        {
+          "name": "include_projects",
+          "required": false,
+          "summary": "Set to true to include projects for the current user in the response.",
+          "schema": {
+             "type": "boolean"
+          }
+        },
+        {
           "name": "include_jobs",
           "required": false,
           "summary": "Set to true to include job information in the response.",
+          "schema": {
+             "type": "boolean"
+          }
+        },
+        {
+          "name": "include_all_jobs",
+          "required": false,
+          "summary": "Set to true to include all jobs, including the jobs for sessions, in the response.",
           "schema": {
              "type": "boolean"
           }
@@ -332,6 +364,16 @@
                   "items": {
                      "$ref": "#/components/schema/WorkbenchJob"
                   }
+               },
+               "projects": {
+                  "type": "array",
+                  "items": {
+                     "$ref": "#/components/schema/WorkbenchProject"
+                  }
+               },
+               "timestamp": {
+                  "type": "number",
+                  "summary": "If you want the server to wait for more immediate notification of session and job statuses, provide this returned timestamp from the most recent call as the timestamp parameter to your next API call. A call without a timestamp returns all the information immediately and includes this timestamp that can be used in the next request. When a timestamp parameter is provided, the get_session api returns immediately once it sees a change that was not returned on the first call. If nothing has changed, the server waits for a maximum of 30 seconds before sending a response."
                }
             }
          },
@@ -1078,6 +1120,29 @@
              "lastUpdateTime": { "type": "string", "summary": "ISO 8601 formatted string when the job was last updated" },
              "terminatedTime": { "type": "string", "summary": "(†)ISO 8601 formatted string when the job ended" },
              "runningTimestamp": { "type": "string", "summary": "(†)ISO 8601 formatted string when the job transitioned to a Running state" }
+         }
+      },
+      "WorkbenchProject": {
+         "summary": "The metadata workbench uses for a given user's project in the get_session API when include_projects is true.",
+         "properties": {
+             "name": { "type": "string", "summary": "Project's name" },
+             "path": { "type": "string", "summary": "The name of the compute environment to run the job - e.g. Local, Slurm, Kubernetes" },
+             "project_paths": { "type": "array", "summary": "List of extra paths used by the project.", "items": {"type": "string"} },
+             "canonical_path": { "type": "string", "summary": "Expanded form of the path for the project (i.e. without the ~)."},
+             "display_name": { "type": "string", "summary": "The display name of the project." },
+             "id": { "type": "string", "summary": "The id for the project. Use this with the project_id parameter to /api/launch_session to create a session for a project." },
+             "last_session_id": { "type": "string", "summary": "The id of the last session opened on this project." },
+             "last_editor": { "type": "string", "summary": "The IDE last used with this project, e.g. RStudio, Positron, VS Code." },
+             "editors": { "type": "array", "items": { "type": "string" }, "summary": "List of all IDE names used with this project." },
+             "last_r_version": { "type": "string", "summary": "The R version last used with this project." },
+             "last_python_version": { "type": "string", "summary": "The Python version last used with this project" },
+             "last_used": {"type": "number(\\*) or string(†)", "summary": "Unix timestamp in milliseconds of when the project was last used."},
+             "created": {"type": "number(\\*) or string(†)", "summary": "Unix timestamp in milliseconds of when the project was created."},
+             "workspace": { "type": "string", "summary": "For VS Code/Positron projects, the workspace file if one is used to define this project." },
+             "rstudioProject": { "type": "boolean", "summary": "Set to true if this is an RStudio project." },
+             "not_found": { "type": "boolean", "summary": "Set to true if there were problems accessing the resources of this project." },
+             "owner": { "type": "string", "summary": "The username of the project's owner."},
+             "launch_parameters": { "$ref": "#/components/schemas/LaunchParameters" }
          }
       },
       "WorkbenchAuditedJob": {

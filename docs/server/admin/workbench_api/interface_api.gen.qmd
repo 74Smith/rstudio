@@ -31,8 +31,9 @@ POST /api/launch_session {
 | workbench (required)   | string                                | The IDE name to use: one of: `RStudio`, `Positron`, `JupyterLab`, `Jupyter Notebook`, `VS Code`. |
 | username               | string                                | Start the session on behalf of this user. If not provided, the auth-token's username is used. |
 | name                   | string                                | The new session's name, as it appears in the homepage. |
+| project_id             | string                                | A project_id returned from /api/get_sessions to launch a session for a project. |
 | open_file              | string                                | A file to open by default in the launched IDE session. This is supported for RStudio and Jupyter Notebook sessions. |
-| working_directory      | string                                | The current directory for the new session. |
+| working_directory      | string                                | The current directory or project directory for the new session. |
 | launch_parameters      | [LaunchParameters](#launchparameters) | Provides additional launch config, required when launcher sessions are enabled. |
 | start_hooks            | [SessionHook](#sessionhook)           | Provides hooks that should be run when the session is started. |
 | stop_hooks             | [SessionHook](#sessionhook)           | Provides hooks that should be run when the session is stopped. |
@@ -318,7 +319,10 @@ POST /api/get_session {
 | session_id             | string                                | Return info for a specific session identified by the ID provided. |
 | user                   | string                                | Return sessions for the given user, defaulting to the api token's username. The token must have at least read-only admin or super-admin permissions with read access to get the session info for a different user. |
 | fields                 | array of string                       | Array of field names returned by the session to filter whats returned. |
+| timestamp              | number                                | If you want the server to wait for more immediate notification of session and job statuses, provide the timestamp returned from the most recent call as a parameter to the next one. A get_session API call without a timestamp returns all of the information immediately. Each result object returned includes a timestamp value that can be used as parameter in the next request. When a timestamp is provided, the get_session api returns immediately once it sees a change that was not returned on the previous call. If nothing has changed, the server waits to send a response for a maximum of 30 seconds. |
+| include_projects       | boolean                               | Set to true to include projects for the current user in the response. |
 | include_jobs           | boolean                               | Set to true to include job information in the response. |
+| include_all_jobs       | boolean                               | Set to true to include all jobs, including the jobs for sessions, in the response. |
 
 
 #### Result
@@ -333,6 +337,8 @@ On error, either a 40x, 50x http status code, or a JSON RPC error will be return
 |------------------|----------------------|------------------------------------|
 | sessions         | array of [WorkbenchSession](#workbenchsession) |  |
 | jobs             | array of [WorkbenchJob](#workbenchjob) |  |
+| projects         | array of [WorkbenchProject](#workbenchproject) |  |
+| timestamp        | number               | If you want the server to wait for more immediate notification of session and job statuses, provide this returned timestamp from the most recent call as the timestamp parameter to your next API call. A call without a timestamp returns all the information immediately and includes this timestamp that can be used in the next request. When a timestamp parameter is provided, the get_session api returns immediately once it sees a change that was not returned on the first call. If nothing has changed, the server waits for a maximum of 30 seconds before sending a response. |
 
 
 
@@ -1186,6 +1192,38 @@ The metadata workbench manages for a given session.
 | lastUpdateTime   | string               | ISO 8601 formatted string when the job was last updated |
 | terminatedTime   | string               | (†)ISO 8601 formatted string when the job ended |
 | runningTimestamp | string               | (†)ISO 8601 formatted string when the job transitioned to a Running state |
+
+
+
+
+#### WorkbenchProject
+
+The metadata workbench uses for a given user&#39;s project in the get_session API when include_projects is true.
+
+
+
+##### Properties
+
+| Property name    | Type                 | Summary                            |
+|------------------|----------------------|------------------------------------|
+| name             | string               | Project's name |
+| path             | string               | The name of the compute environment to run the job - e.g. Local, Slurm, Kubernetes |
+| project_paths    | array of string      | List of extra paths used by the project. |
+| canonical_path   | string               | Expanded form of the path for the project (i.e. without the ~). |
+| display_name     | string               | The display name of the project. |
+| id               | string               | The id for the project. Use this with the project_id parameter to /api/launch_session to create a session for a project. |
+| last_session_id  | string               | The id of the last session opened on this project. |
+| last_editor      | string               | The IDE last used with this project, e.g. RStudio, Positron, VS Code. |
+| editors          | array of string      | List of all IDE names used with this project. |
+| last_r_version   | string               | The R version last used with this project. |
+| last_python_version | string               | The Python version last used with this project |
+| last_used        | number(\*) or string(†) | Unix timestamp in milliseconds of when the project was last used. |
+| created          | number(\*) or string(†) | Unix timestamp in milliseconds of when the project was created. |
+| workspace        | string               | For VS Code/Positron projects, the workspace file if one is used to define this project. |
+| rstudioProject   | boolean              | Set to true if this is an RStudio project. |
+| not_found        | boolean              | Set to true if there were problems accessing the resources of this project. |
+| owner            | string               | The username of the project's owner. |
+| launch_parameters |                      |  |
 
 
 
