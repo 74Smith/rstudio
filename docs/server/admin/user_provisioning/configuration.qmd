@@ -133,7 +133,7 @@ To configure the NSS module in these cases, create a custom `authselect` profile
 1. Verify that the `pam_oddjob_mkhomedir` module is present and `oddjobd` service is enabled and active by running:
 
     ```{.bash filename="terminal"}
-    systemctl enable --now oddjobd.service
+    sudo systemctl enable --now oddjobd.service
     ```
 
 ## NSCD caching
