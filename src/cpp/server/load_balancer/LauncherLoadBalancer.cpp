@@ -18,12 +18,12 @@
 #include <atomic>
 
 #include <core/ExponentialBackoff.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 
 #include <server_core/launcher/LauncherConstants.hpp>
-#include <server_core/SecureKeyFile.hpp>
 #include <server_core/AuditDatabase.hpp>
 
 #include <shared_core/Error.hpp>
@@ -568,7 +568,7 @@ void initAuditedJobsKey()
    std::string auditedJobKeyPath = getServerStringOption(kAuditedJobsPrivateKeyPath);
 
    std::string newValue;
-   Error error = key_file::readSecureKeyFile(auditedJobKeyPath, &newValue);
+   Error error = core::readStringFromFile(FilePath(auditedJobKeyPath), &newValue);
    if (error)
    {
       if (s_auditedJobsKey.empty())
