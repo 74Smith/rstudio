@@ -140,6 +140,14 @@ public:
    core::Result<bool> deleteTokensForJobUuid(const std::string& jobUuid);
 
    /**
+    * @brief Removes all tokens and cookies for a given user
+    *
+    * @param username The username of the user whose tokens will be removed.
+    * @return Returns a Result containing true if the operation is successful, otherwise an error.
+    */
+   core::Result<bool> deleteUserTokens(const std::string& username);
+
+   /**
     * @brief Rotates a refresh token by creating a new one and invalidating the old
     *
     * @param tokenString The current token string to rotate
@@ -154,6 +162,13 @@ public:
     * @return Result containing boolean (true if found, false if not) on success, error otherwise
     */
    core::Result<bool> isCookieInStore(const std::string& cookieString);
+
+   /**
+    * @brief Clears any in-memory caches of tokens - to be called when users are removed from the system and
+    * tokens cleared from the database on another node.
+    */
+   void clearCookieCache();
+
 
  private:
    RefreshTokenStore refreshTokenStore_;

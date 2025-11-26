@@ -40,6 +40,7 @@
 #include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
+#include <server/session/SessionRefreshTokenManager.hpp>
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
@@ -567,41 +568,44 @@ Error lockUser(boost::asio::io_context& ioContext,
       }
    }
 
-   boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
-      return dbUnavailableError("Cannot lock user", username, ERROR_LOCATION);
+      boost::shared_ptr<IConnection> connection;
+      if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
+      {
+         return dbUnavailableError("Cannot lock user", username, ERROR_LOCATION);
+      }
+
+      LOG_DEBUG_MESSAGE("In lock user - locking: " + username);
+
+      Transaction transaction(connection);
+
+      std::string queryStr = "UPDATE licensed_users SET locked = true WHERE posix_name = :user";
+      if (connection->driver() == Driver::Sqlite)
+         boost::replace_all(queryStr, "true", "1");
+
+      Query query = connection->query(queryStr)
+            .withInput(username);
+
+      Error error = connection->execute(query);
+      if (error)
+         return error;
+
+      transaction.commit();
+
+      // Update license metadata - this will cause existing users that are signed in to be required to sign back in
+      // to ensure that they are not locked out
+      error = updateLicenseMetaData(connection);
+      if (error)
+         return error;
    }
 
-   LOG_DEBUG_MESSAGE("In lock user - locking: " + username);
-
-   Transaction transaction(connection);
-
-   std::string queryStr = "UPDATE licensed_users SET locked = true WHERE posix_name = :user";
-   if (connection->driver() == Driver::Sqlite)
-      boost::replace_all(queryStr, "true", "1");
-
-   Query query = connection->query(queryStr)
-         .withInput(username);
-
-   Error error = connection->execute(query);
-   if (error)
-      return error;
-
-   transaction.commit();
-
-   // Update license metadata - this will cause existing users that are signed in to be required to sign back in
-   // to ensure that they are not locked out
-   error = updateLicenseMetaData(connection);
-   if (error)
-      return error;
-
-   // Evidently, anything that sends a distributed event will cause a deadlock here.
-   // Posting to boost::asio again is a workaround.
-   //   I suspect the blockingclient that is used is trying to create another ioservice in addition to the one we already have here
-   //   and run it on the same thread, which is not allowed, causing deadlocks and/or UB.
+   // After the connection has been returned, invalidate the user session and
    auth::handler::UserSession::invalidateUserSession(username);
    syncNamedUsersState(std::vector<std::string>{username});
+
+   auto result = session::rpc_refresh::sessionRefreshTokenManager().deleteUserTokens(username);
+   if (!result)
+      LOG_ERROR(result.error());
 
    return Success();
 }
@@ -1138,6 +1142,9 @@ void handleDistributedEvent(const DistributedEvent& event)
          boost::unique_lock<boost::mutex> lock(s_mutex);
          s_userListUid = uid;
       }
+      // Since one or more users were locked on a remote node, and their rpc cookies
+      // removed from the database, need to clear the in-memory cache of cookies on this node.
+      session::rpc_refresh::sessionRefreshTokenManager().clearCookieCache();
    }
 }
 

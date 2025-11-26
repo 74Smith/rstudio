@@ -118,6 +118,20 @@ core::Result<bool> SessionRefreshTokenManager::deleteTokensForJobUuid(const std:
    return true;
 }
 
+core::Result<bool> SessionRefreshTokenManager::deleteUserTokens(const std::string& username)
+{
+   Error error = refreshTokenStore_.deleteUserTokens(username);
+   if (error)
+      return Unexpected(error);
+
+   return true;
+}
+
+void SessionRefreshTokenManager::clearCookieCache()
+{
+   refreshTokenStore_.clearCookieCache();
+}
+
 core::Result<RefreshToken> SessionRefreshTokenManager::rotateToken(const std::string& tokenString)
 {
    auto tokenResult = refreshTokenStore_.getTokenForKey(tokenString);

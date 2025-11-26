@@ -25,6 +25,7 @@
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/api/AuthTokenStore.hpp>
+#include <server/DBSessionStoragePolicy.hpp>
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
@@ -392,6 +393,45 @@ Error RefreshTokenStore::deleteTokensForJobUuid(
    }
 
    return Success();
+}
+
+Error RefreshTokenStore::deleteUserTokens(const std::string& username)
+{
+   int userId;
+   Error error = storage::getLicensedUserKeyForUsername(username, userId);
+   if (error)
+   {
+      error.addProperty("description", "No user in database found for revokeUserTokens");
+      error.addProperty("username", username);
+      return error;
+   }
+
+   const auto connection = getConnection_();
+
+   // rpc_cookie table rows are removed with cascade delete
+   Query deleteTokensQuery = connection->query(
+       "DELETE FROM session_refresh_tokens "
+       "WHERE user_id = :user_id")
+       .withInput(userId);
+
+   error = connection->execute(deleteTokensQuery);
+   if (error)
+      return error;
+
+   int numTokensRemoved = deleteTokensQuery.getAffectedRows();
+
+   LOG_DEBUG_MESSAGE("Revoked " + std::to_string(numTokensRemoved) + " tokens for user: " + username +
+                     " clearing cookie cache - removing: " + std::to_string(rpcCookieCache_.size()) + " cookies");
+
+   rpcCookieCache_.clear();
+
+   return Success();
+}
+
+void RefreshTokenStore::clearCookieCache()
+{
+   LOG_DEBUG_MESSAGE("Clearing RPC cookie cache - removing: " + std::to_string(rpcCookieCache_.size()) + " cookies");
+   rpcCookieCache_.clear();
 }
 
 Error RefreshTokenStore::revokeToken(const std::string& hashedKey)

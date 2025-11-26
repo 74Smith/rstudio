@@ -168,6 +168,14 @@ public:
    core::Error revokeToken(const std::string& hashedKey);
 
    /**
+    * @brief Removes all tokens and cookies for a given user
+    *
+    * @param username The username of the user whose tokens will be removed.
+    * @return Returns an error if the user does not exist or there is a database failure.
+    */
+   core::Error deleteUserTokens(const std::string& username);
+
+   /**
     * @brief Gets an RPC cookie by its hash from the database
     * 
     * @param cookieHash The hashed cookie value to look for
@@ -190,6 +198,11 @@ public:
     * @return Error indicating success or failure
     */
    core::Error cleanupInvalidTokensAndCookies();
+
+   /**
+    * @brief Clears any memory caches, like when a user is locked and tokens removed on another node.
+    */
+   void clearCookieCache();
 
    /**
     * @brief Get a snapshot of current cache stats
