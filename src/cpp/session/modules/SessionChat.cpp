@@ -38,6 +38,7 @@
 #include <boost/regex.hpp>
 
 #include <core/Exec.hpp>
+#include <core/FileInfo.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
@@ -51,6 +52,7 @@
 #include <r/ROptions.hpp>
 #include <r/RRoutines.hpp>
 #include <r/RSexp.hpp>
+#include <r/RUtil.hpp>
 
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionOptions.hpp>
@@ -950,23 +952,212 @@ void handleExecuteCode(core::system::ProcessOperations& ops,
    // Echo source code with prompts (like evaluate does)
    echoSourceCode(code);
 
-   // Evaluate the code using existing RExec infrastructure
-   // evaluateString wraps in try(..., silent=TRUE) for error handling
+   // Evaluate the code. For multi-line code, we parse it into separate expressions
+   // and evaluate each one, mimicking REPL behavior where each line is evaluated
+   // and visible results are auto-printed. This is necessary because wrapping
+   // multi-statement code in withVisible({...}) causes only the last statement's
+   // result to be captured, losing intermediate htmlwidgets or other visible results.
+   //
+   // IMPORTANT ASSUMPTIONS:
+   // 1. This assumes complete, well-formed expressions. Incomplete expressions
+   //    (e.g., multi-line function definitions without braces on first line) will
+   //    fail to parse.
+   // 2. Expression-by-expression evaluation matches R REPL behavior but differs
+   //    from evaluate::evaluate() for some edge cases.
+   // 3. Each expression is evaluated independently in the global environment.
+   //
+   // Examples:
+   //   Supported:     x <- 1; y <- 2; x + y
+   //   Supported:     f <- function() { x <- 1; x + 1 }
+   //   NOT supported: f <- function()\n{\n  x <- 1\n}  (parse error)
    r::sexp::Protect protect;
-   SEXP resultSEXP = R_NilValue;
-   error = r::exec::evaluateString(code, R_GlobalEnv, &resultSEXP, &protect);
 
-   // Handle parse/runtime errors from evaluateString.
-   // evaluateString uses silent=TRUE, so errors don't automatically go to console.
+   // Parse the code into expressions
+   SEXP parsedSEXP = R_NilValue;
+   error = r::exec::RFunction("parse")
+      .addParam("text", code)
+      .addParam("keep.source", false)
+      .call(&parsedSEXP, &protect);
+
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Failed to parse code: " + error.getMessage());
+   }
+
+   // Evaluate each expression with withVisible() to capture visibility
+   // Declare these outside the block so they're available for error reporting
+   int numExpressions = 0;
+   int currentExpressionIndex = 0;
+   std::string currentExpressionText;
+
+   if (!error && parsedSEXP != R_NilValue && TYPEOF(parsedSEXP) == EXPRSXP)
+   {
+      numExpressions = Rf_length(parsedSEXP);
+
+      // Evaluate each expression
+      for (int i = 0; i < numExpressions && !error; i++)
+      {
+         // Check for cancellation before each expression
+         {
+            boost::mutex::scoped_lock lock(s_executionTrackingMutex);
+            if (s_cancelledTrackingIds.count(trackingId) > 0)
+            {
+               s_cancelledTrackingIds.erase(trackingId);
+               error = Error(boost::system::errc::operation_canceled,
+                            "Execution cancelled", ERROR_LOCATION);
+               break;
+            }
+         }
+
+         SEXP exprSEXP = VECTOR_ELT(parsedSEXP, i);
+         SEXP withVisibleResultSEXP = R_NilValue;
+
+         // Store current expression index for error reporting
+         currentExpressionIndex = i;
+
+         // Evaluate this expression with withVisible()
+         error = r::exec::RFunction("withVisible")
+            .addParam(exprSEXP)
+            .call(&withVisibleResultSEXP, &protect);
+
+         if (error)
+            break;
+
+         // Extract result and visibility for this expression
+         // withVisible() should return a list with two elements: value and visible
+         if (withVisibleResultSEXP == R_NilValue)
+         {
+            // This shouldn't happen - withVisible() returned NULL
+            LOG_ERROR_MESSAGE("withVisible() returned NULL for expression " +
+               std::to_string(i + 1) + " of " + std::to_string(numExpressions));
+            continue;  // Skip to next expression
+         }
+
+         if (TYPEOF(withVisibleResultSEXP) != VECSXP)
+         {
+            // Unexpected type - withVisible() should always return a list
+            LOG_ERROR_MESSAGE("withVisible() returned unexpected type " +
+               r::sexp::typeAsString(withVisibleResultSEXP) + " (expected list) for expression " +
+               std::to_string(i + 1) + " of " + std::to_string(numExpressions));
+            continue;  // Skip to next expression
+         }
+
+         if (Rf_length(withVisibleResultSEXP) < 2)
+         {
+            // Malformed result - withVisible() should return 2-element list
+            LOG_ERROR_MESSAGE("withVisible() returned list with length " +
+               std::to_string(Rf_length(withVisibleResultSEXP)) + " (expected 2) for expression " +
+               std::to_string(i + 1) + " of " + std::to_string(numExpressions));
+            continue;  // Skip to next expression
+         }
+
+         // All validations passed - extract result and visibility
+         SEXP exprResult = VECTOR_ELT(withVisibleResultSEXP, 0);
+         SEXP visibleSEXP = VECTOR_ELT(withVisibleResultSEXP, 1);
+
+         // Validate visibility flag type and length
+         if (visibleSEXP == R_NilValue || TYPEOF(visibleSEXP) != LGLSXP ||
+             Rf_length(visibleSEXP) == 0)
+         {
+            LOG_ERROR_MESSAGE("withVisible() returned invalid visibility flag (NULL, wrong type, or zero-length) for expression " +
+               std::to_string(i + 1) + " of " + std::to_string(numExpressions));
+            continue;  // Skip printing this result
+         }
+
+         int visibleValue = Rf_asLogical(visibleSEXP);
+         if (visibleValue == NA_LOGICAL)
+         {
+            // NA visibility - treat as FALSE but log warning
+            LOG_ERROR_MESSAGE("withVisible() returned NA for visibility flag, treating as FALSE for expression " +
+               std::to_string(i + 1) + " of " + std::to_string(numExpressions));
+            visibleValue = FALSE;
+         }
+
+         bool exprVisible = (visibleValue == TRUE);
+
+         // Print visible results immediately (mimics REPL)
+         if (exprVisible)
+         {
+            Error printError = r::exec::RFunction("print")
+               .addParam(exprResult)
+               .call();
+
+            if (printError)
+            {
+               // Print errors should be visible to users, not just logged
+               std::string printErrorMsg = "Error printing result: " + printError.getMessage();
+               LOG_ERROR_MESSAGE(printErrorMsg);
+
+               // Also show to user via console (similar to how R handles print errors)
+               std::string userMsg = "Warning: " + printErrorMsg + "\n";
+               module_context::events().onConsoleOutput(
+                  module_context::ConsoleOutputError, userMsg);
+               module_context::consoleWriteError(userMsg);
+            }
+         }
+      }
+   }
+
+   // Handle parse/runtime errors
    // We need to both:
    // 1. Fire the onConsoleOutput signal so our callback can capture it
    // 2. Write to console UI via consoleWriteError for user visibility
    if (error)
    {
       std::string errorMsg = error.getMessage();
-      // Ensure consistent "Error: " prefix
-      if (errorMsg.find("Error: ") != 0 && errorMsg.find("Error in ") != 0)
-         errorMsg = "Error: " + errorMsg;
+
+      // Add expression context for multi-statement code
+      if (numExpressions > 1)
+      {
+         std::string contextPrefix = "Error in expression " +
+            std::to_string(currentExpressionIndex + 1) + " of " +
+            std::to_string(numExpressions);
+
+         // Try to deparse the failing expression (only on error, avoids S4 issues for successful code)
+         // If deparse fails (e.g., S4 objects like ggplot2), we just show expression number without text
+         if (currentExpressionIndex >= 0 && parsedSEXP != R_NilValue &&
+             TYPEOF(parsedSEXP) == EXPRSXP && currentExpressionIndex < Rf_length(parsedSEXP))
+         {
+            SEXP failedExprSEXP = VECTOR_ELT(parsedSEXP, currentExpressionIndex);
+            SEXP deparsedSEXP = R_NilValue;
+
+            // Try to deparse - if it fails, that's okay, we'll just skip the text
+            Error deparseError = r::exec::RFunction("deparse")
+               .addParam(failedExprSEXP)
+               .addParam("width.cutoff", 80)
+               .call(&deparsedSEXP, &protect);
+
+            // Only include expression text if deparse succeeded
+            if (!deparseError && deparsedSEXP != R_NilValue &&
+                TYPEOF(deparsedSEXP) == STRSXP && Rf_length(deparsedSEXP) > 0)
+            {
+               std::string exprText = r::sexp::asString(deparsedSEXP);
+               // Truncate if multi-line
+               size_t newlinePos = exprText.find('\n');
+               if (newlinePos != std::string::npos)
+                  exprText = exprText.substr(0, newlinePos) + " ...";
+
+               if (!exprText.empty())
+                  contextPrefix += " (" + exprText + ")";
+            }
+         }
+
+         contextPrefix += ": ";
+
+         // Strip existing "Error: " or "Error in " prefix to avoid duplication
+         if (errorMsg.find("Error: ") == 0)
+            errorMsg = errorMsg.substr(7);
+         else if (errorMsg.find("Error in ") == 0)
+            errorMsg = errorMsg.substr(9);
+
+         errorMsg = contextPrefix + errorMsg;
+      }
+      else
+      {
+         // Single expression - ensure consistent "Error: " prefix
+         if (errorMsg.find("Error: ") != 0 && errorMsg.find("Error in ") != 0)
+            errorMsg = "Error: " + errorMsg;
+      }
 
       std::string errorOutput = errorMsg + "\n";
 
@@ -977,6 +1168,11 @@ void handleExecuteCode(core::system::ProcessOperations& ops,
       // Also write to console UI
       module_context::consoleWriteError(errorOutput);
    }
+
+   // NOTE: We no longer need to print results here because we print each visible
+   // expression immediately as we evaluate them in the loop above. This mimics
+   // REPL behavior where each line's visible result is printed before the next
+   // line is evaluated.
 
    // Handle plots if requested
    // NOTE: This only captures the final plot state. If code creates multiple plots
@@ -1122,6 +1318,376 @@ void handleCancelExecution(const json::Object& params)
    }
 }
 
+// ============================================================================
+// Workspace File Content Handlers (for databot file operations)
+// ============================================================================
+
+// Convert internal document type to standard language ID
+// Based on SessionCopilot.cpp:languageIdFromDocument()
+std::string languageIdFromDocument(boost::shared_ptr<source_database::SourceDocument> pDoc)
+{
+   // R files: r_source, r_markdown, quarto_markdown all map to "r"
+   if (pDoc->isRMarkdownDocument() || pDoc->isRFile())
+      return "r";
+
+   // Special cases for Makefiles and Dockerfiles
+   FilePath docPath(pDoc->path());
+   std::string name = docPath.getFilename();
+   std::string stem = docPath.getStem();
+   if (name == "Makefile" || name == "makefile")
+      return "makefile";
+   else if (stem == "Dockerfile")
+      return "dockerfile";
+
+   // Default: lowercase the internal type (cpp → cpp, python → python, etc.)
+   return boost::algorithm::to_lower_copy(pDoc->type());
+}
+
+// Convert file:// URI to file system path (cross-platform)
+std::string uriToPath(const std::string& uri)
+{
+   std::string filePrefix("file://");
+   if (uri.find(filePrefix) == 0)
+   {
+      // Windows uses file:/// for drive letters (e.g., file:///C:/path)
+      // Unix/Mac use file:// (e.g., file:///path)
+#ifdef _WIN32
+      if (uri.find(filePrefix + "/") == 0)
+         filePrefix = filePrefix + "/";
+#endif
+
+      std::string path = uri.substr(filePrefix.length());
+      path = core::http::util::urlDecode(path);
+      path = r::util::fixPath(path);  // Clean up double slashes
+
+      return path;
+   }
+
+   // If no file:// prefix, assume it's already a path
+   return uri;
+}
+
+// Find an open document by document ID
+// Used for untitled documents which have no file path
+boost::shared_ptr<source_database::SourceDocument> findOpenDocumentById(const std::string& docId)
+{
+   boost::shared_ptr<source_database::SourceDocument> pDoc(
+      new source_database::SourceDocument());
+   Error error = source_database::get(docId, pDoc);
+   if (error)
+   {
+      WLOG("Failed to get document by ID {}: {}", docId, error.getMessage());
+      return nullptr;
+   }
+   return pDoc;
+}
+
+// Find an open document by file path with proper alias/symlink handling
+// Note: Untitled documents (never saved) cannot be matched by path
+boost::shared_ptr<source_database::SourceDocument> findOpenDocument(const std::string& path)
+{
+   if (path.empty())
+      return nullptr;  // Cannot match untitled documents by path
+
+   // Method 1: Use source_database::getId() - fast, handles aliased paths
+   // This converts the path to RStudio's internal aliased format and looks it up
+   FilePath inputPath = module_context::resolveAliasedPath(path);
+   std::string id;
+   Error error = source_database::getId(inputPath, &id);
+   if (!error)
+   {
+      boost::shared_ptr<source_database::SourceDocument> pDoc(
+         new source_database::SourceDocument());
+      error = source_database::get(id, pDoc);
+      if (!error)
+         return pDoc;
+   }
+
+   // Method 2: Fallback to path comparison
+   // Handles: symlinks (when both exist), deleted files, path aliasing differences
+   std::vector<boost::shared_ptr<source_database::SourceDocument>> docs;
+   error = source_database::list(&docs);
+   if (error)
+   {
+      WLOG("Failed to list source documents: {}", error.getMessage());
+      return nullptr;
+   }
+
+   for (const auto& doc : docs)
+   {
+      if (doc->path().empty())
+         continue;  // Skip untitled documents
+
+      FilePath docPath = module_context::resolveAliasedPath(doc->path());
+
+      // Try filesystem-aware comparison first (handles symlinks when both exist)
+      if (inputPath.exists() && docPath.exists())
+      {
+         if (docPath.isEquivalentTo(inputPath))
+            return doc;
+      }
+      else
+      {
+         // Fallback: string comparison of absolute paths
+         // This works when file is open but deleted/moved on disk
+         if (docPath.getAbsolutePath() == inputPath.getAbsolutePath())
+            return doc;
+      }
+   }
+
+   return nullptr;
+}
+
+// Read file content from editor buffer if open, otherwise from disk
+// Handles aliased paths (~/file.R), symlinks, project-relative paths, and untitled documents
+void handleReadFileContent(core::system::ProcessOperations& ops,
+                           const json::Value& requestId,
+                           const json::Object& params)
+{
+   DLOG("Handling workspace/readFileContent request");
+
+   // Extract URI parameter
+   std::string uri;
+   Error error = json::readObject(params, "uri", uri);
+   if (error)
+   {
+      sendJsonRpcError(ops, requestId, -32602, "Invalid params: uri required");
+      return;
+   }
+
+   boost::shared_ptr<source_database::SourceDocument> doc;
+
+   // Check for untitled: URI scheme
+   if (boost::starts_with(uri, "untitled:"))
+   {
+      std::string docId = uri.substr(9);  // Remove "untitled:" prefix
+      doc = findOpenDocumentById(docId);
+      if (!doc)
+      {
+         sendJsonRpcError(ops, requestId, -32602, "Untitled document not found: " + uri);
+         return;
+      }
+
+      DLOG("Found untitled document by ID: {}", docId);
+   }
+   else
+   {
+      // Handle file:// URIs
+      std::string path = uriToPath(uri);
+
+      if (path.empty())
+      {
+         sendJsonRpcError(ops, requestId, -32602, "Invalid URI format: " + uri);
+         return;
+      }
+
+      // Check if file is open in editor
+      doc = findOpenDocument(path);
+
+      if (!doc)
+      {
+         // File not open - read from disk
+         std::string content;
+         error = core::readStringFromFile(FilePath(path), &content);
+
+         if (error)
+         {
+            // Check if it's a "not found" error
+            if (error.getCode() == boost::system::errc::no_such_file_or_directory)
+            {
+               sendJsonRpcError(ops, requestId, -32602, "File not found: " + path);
+            }
+            else if (error.getCode() == boost::system::errc::permission_denied)
+            {
+               sendJsonRpcError(ops, requestId, -32603, "Permission denied: " + path);
+            }
+            else
+            {
+               sendJsonRpcError(ops, requestId, -32603, "Failed to read file: " + path);
+            }
+            return;
+         }
+
+         json::Object result;
+         result["content"] = content;
+         result["isModified"] = false;
+         // No languageId for files not open in editor
+
+         DLOG("Read file content from disk: {}", path);
+         sendJsonRpcResponse(ops, requestId, result);
+         return;
+      }
+   }
+
+   // Common logic for open documents (both untitled and file-based)
+   json::Object result;
+   result["content"] = doc->contents();
+   result["isModified"] = doc->dirty();
+   result["languageId"] = languageIdFromDocument(doc);
+
+   DLOG("Read file content from editor buffer (modified: {})", doc->dirty());
+
+   sendJsonRpcResponse(ops, requestId, result);
+}
+
+// Write content to editor buffer if open, otherwise to disk
+// Handles aliased paths (~/file.R), symlinks, project-relative paths, and untitled documents
+void handleWriteFileContent(core::system::ProcessOperations& ops,
+                            const json::Value& requestId,
+                            const json::Object& params)
+{
+   DLOG("Handling workspace/writeFileContent request");
+
+   // Extract parameters
+   std::string uri;
+   std::string content;
+   Error error = json::readObject(params, "uri", uri);
+   if (error)
+   {
+      sendJsonRpcError(ops, requestId, -32602, "Invalid params: uri required");
+      return;
+   }
+
+   error = json::readObject(params, "content", content);
+   if (error)
+   {
+      sendJsonRpcError(ops, requestId, -32602, "Invalid params: content required");
+      return;
+   }
+
+   boost::shared_ptr<source_database::SourceDocument> doc;
+   std::string path;  // Only needed for disk writes
+
+   // Check for untitled: URI scheme
+   if (boost::starts_with(uri, "untitled:"))
+   {
+      std::string docId = uri.substr(9);  // Remove "untitled:" prefix
+      doc = findOpenDocumentById(docId);
+      if (!doc)
+      {
+         sendJsonRpcError(ops, requestId, -32602, "Untitled document not found: " + uri);
+         return;
+      }
+
+      DLOG("Found untitled document by ID: {}", docId);
+      // path stays empty - untitled documents can't be written to disk
+   }
+   else
+   {
+      // Handle file:// URIs
+      path = uriToPath(uri);
+      if (path.empty())
+      {
+         sendJsonRpcError(ops, requestId, -32602, "Invalid URI format: " + uri);
+         return;
+      }
+
+      doc = findOpenDocument(path);
+   }
+
+   json::Object result;
+
+   if (doc)
+   {
+      // File/untitled doc is open - update source database and notify client via editor event
+
+      // 1. Update document contents in source database
+      doc->setContents(content);
+      doc->setDirty(true);
+
+      // 2. Write to source database with proper event firing
+      error = source_database::put(doc);
+      if (error)
+      {
+         sendJsonRpcError(ops, requestId, -32603,
+                         "Failed to update source database");
+         return;
+      }
+
+      // Fire the critical onDocUpdated event (updates search index, code intelligence, etc.)
+      source_database::events().onDocUpdated(doc);
+
+      // 3. Calculate document dimensions for replace range
+      // Split content into lines to get lastRow and lastCol
+      std::vector<std::string> lines;
+      boost::split(lines, content, boost::is_any_of("\n"));
+      int lastRow = static_cast<int>(lines.size()) - 1;
+      int lastCol = lines.empty() ? 0 : static_cast<int>(lines.back().length());
+
+      // 4. Send editor command to replace entire document content
+      // This updates the editor buffer with an undo point, without writing to disk
+      json::Object eventData;
+      eventData["type"] = "replace_ranges";
+
+      json::Object data;
+      data["id"] = doc->id();
+
+      // Create range covering entire document: [0, 0, lastRow, lastCol]
+      json::Array ranges;
+      json::Array range;
+      range.push_back(0);           // startRow
+      range.push_back(0);           // startCol
+      range.push_back(lastRow);     // endRow
+      range.push_back(lastCol);     // endCol
+      ranges.push_back(range);
+      data["ranges"] = ranges;
+
+      // Replacement text
+      json::Array text;
+      text.push_back(content);
+      data["text"] = text;
+
+      eventData["data"] = data;
+
+      // Emit the editor command event
+      ClientEvent event(client_events::kEditorCommand, eventData);
+      module_context::enqueClientEvent(event);
+
+      result["success"] = true;
+
+      DLOG("Sent editor command to replace document content");
+   }
+   else
+   {
+      // File not open - write to disk (only for file:// URIs)
+      if (path.empty())
+      {
+         // This shouldn't happen (untitled docs are always open or error earlier)
+         sendJsonRpcError(ops, requestId, -32603, "Cannot write to disk: not a file URI");
+         return;
+      }
+
+      error = core::writeStringToFile(FilePath(path), content);
+
+      if (error)
+      {
+         if (error.getCode() == boost::system::errc::permission_denied)
+         {
+            sendJsonRpcError(ops, requestId, -32603, "Permission denied: " + path);
+         }
+         else if (error.getCode() == boost::system::errc::no_such_file_or_directory)
+         {
+            // Parent directory doesn't exist
+            FilePath filePath(path);
+            std::string parentDir = filePath.getParent().getAbsolutePath();
+            sendJsonRpcError(ops, requestId, -32603,
+                           "Directory does not exist: " + parentDir);
+         }
+         else
+         {
+            sendJsonRpcError(ops, requestId, -32603, "Failed to write file: " + path);
+         }
+         return;
+      }
+
+      result["success"] = true;
+
+      DLOG("Wrote file content to disk: {}", path);
+   }
+
+   sendJsonRpcResponse(ops, requestId, result);
+}
+
 void handleGetProtocolVersion(core::system::ProcessOperations& ops,
                                const json::Value& requestId,
                                const json::Object& params)
@@ -1167,6 +1733,14 @@ void handleRequest(core::system::ProcessOperations& ops,
    else if (method == "protocol/getVersion")
    {
       handleGetProtocolVersion(ops, requestId, params);
+   }
+   else if (method == "workspace/readFileContent")
+   {
+      handleReadFileContent(ops, requestId, params);
+   }
+   else if (method == "workspace/writeFileContent")
+   {
+      handleWriteFileContent(ops, requestId, params);
    }
    else
    {

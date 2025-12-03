@@ -97,29 +97,37 @@ target_link_libraries(
 
 # define executable (for running unit tests)
 if (RSTUDIO_UNIT_TESTS_ENABLED)
+   # Use gtest from vendor directory
+   set(GTEST_SOURCE_DIR ${CMAKE_SOURCE_DIR}/src/cpp/tests/cpp/tests/vendor/gtest)
+   include_directories(${GTEST_SOURCE_DIR}/include)
 
-if (NOT DEFINED SKIP_DOCKER_UNIT_TESTS)
-   # check if docker is available
-   find_program(DOCKER_EXECUTABLE docker)
-
-   if(DOCKER_EXECUTABLE)
-      if(UNAME_M STREQUAL aarch64 OR UNAME_M STREQUAL arm64)
-         set(DOCKER_PLATFORM "linux/arm64")
-      else()
-         set(DOCKER_PLATFORM "linux/amd64")
-      endif()
-
-      # add a custom target that builds the Dockerfile for the server core tests
-      add_custom_target(build_dockerfile ALL 
-         ${DOCKER_EXECUTABLE} build --build-arg PLATFORM='${DOCKER_PLATFORM}' -t rstudio-server-core-tests -f Dockerfile .
-         COMMENT "Building Dockerfile for server core tests."
-         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
-   else()
-      message(WARNING "Docker not found. Skipping build_dockerfile target.")
+   # Add Google Test if not already added
+   if(NOT TARGET gtest)
+      add_subdirectory(${GTEST_SOURCE_DIR} gtest-build EXCLUDE_FROM_ALL)
    endif()
-else()
-   message(WARNING "SKIP_DOCKER_UNIT_TESTS is defined. Skipping build_dockerfile target.")
-endif()
+
+   if (NOT DEFINED SKIP_DOCKER_UNIT_TESTS)
+      # check if docker is available
+      find_program(DOCKER_EXECUTABLE docker)
+
+      if(DOCKER_EXECUTABLE)
+         if(UNAME_M STREQUAL aarch64 OR UNAME_M STREQUAL arm64)
+            set(DOCKER_PLATFORM "linux/arm64")
+         else()
+            set(DOCKER_PLATFORM "linux/amd64")
+         endif()
+
+         # add a custom target that builds the Dockerfile for the server core tests
+         add_custom_target(build_dockerfile ALL
+            ${DOCKER_EXECUTABLE} build --build-arg PLATFORM='${DOCKER_PLATFORM}' -t rstudio-server-core-tests -f Dockerfile .
+            COMMENT "Building Dockerfile for server core tests."
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+      else()
+         message(WARNING "Docker not found. Skipping build_dockerfile target.")
+      endif()
+   else()
+      message(WARNING "SKIP_DOCKER_UNIT_TESTS is defined. Skipping build_dockerfile target.")
+   endif()
 
    file(GLOB_RECURSE SERVER_CORE_TEST_FILES "*Tests.cpp")
    add_executable(rstudio-server-core-tests
@@ -132,5 +140,11 @@ endif()
       rstudio-server-core
       ${Boost_LIBRARIES}
       ${CORE_SYSTEM_LIBRARIES}
+      gtest
+      pthread
    )
+   
+   enable_testing()
+   include(GoogleTest)
+   gtest_discover_tests(rstudio-server-core-tests)
 endif()

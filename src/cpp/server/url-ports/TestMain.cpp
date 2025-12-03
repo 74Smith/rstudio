@@ -1,5 +1,5 @@
 /*
- * Main.cpp
+ * TestMain.cpp
  *
  * Copyright (C) 2022 by Posit Software, PBC
  *
@@ -13,4 +13,10 @@
  *
  */
 
-#include <tests/TestMain.hpp>
+#include <gtest/gtest.h>
+
+int main(int argc, char* argv[])
+{
+   ::testing::InitGoogleTest(&argc, argv);
+   return RUN_ALL_TESTS();
+}
