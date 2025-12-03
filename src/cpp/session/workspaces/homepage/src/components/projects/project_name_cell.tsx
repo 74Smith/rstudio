@@ -2,7 +2,7 @@ import { FolderXIcon } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
 import { ProjectLogo } from "../icons/project_logo"
 import { cn } from "@/lib/utils"
-import { type Workbench } from "@/lib/workbenches"
+import { Positron, type Workbench } from "@/lib/workbenches"
 
 export function ProjectNameCell({
   name,
@@ -34,7 +34,10 @@ export function ProjectNameCell({
               workbenches.map((workbench) => (
                 <div
                   key={workbench}
-                  className={cn("size-max rounded-full outline outline-primary-foreground drop-shadow-md/20")}
+                  className={cn(
+                    "size-max outline outline-primary-foreground drop-shadow-md/20",
+                    workbench === Positron ? "rounded-sm" : "rounded-full"
+                  )}
                 >
                   <ProjectLogo workbench={workbench} />
                 </div>
