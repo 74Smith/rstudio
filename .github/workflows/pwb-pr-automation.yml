@@ -1,0 +1,95 @@
+name: PWB PR Automation
+on:
+  pull_request:
+    paths:
+      - 'docker/workbench-pr/**'
+      - 'src/**'
+      - '.github/workflows/pwb-pr-automation.yml'
+      - 'dependencies/**'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  wait-for-build:
+    name: Wait for PR Build from Jenkins
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.PYPI_PUBLISH_AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ secrets.PYPI_PUBLISH_AWS_REGION }}
+      - name: Wait for PR Build
+        run: |
+          PR_NUMBER="${{ github.event.pull_request.number }}"
+          COMMIT_SHA_SHORT="${{ github.event.pull_request.head.sha }}"
+          COMMIT_SHA_SHORT="${COMMIT_SHA_SHORT:0:8}"
+          BUCKET="pwb-pr-builds"
+          PREFIX="PR-${PR_NUMBER}"
+          MAX_WAIT_SECONDS=3600  # 60 minutes
+          CHECK_INTERVAL=30
+
+          echo "Waiting for Jenkins PR build to complete..."
+          echo "Looking for installer with commit hash ${COMMIT_SHA_SHORT} in s3://${BUCKET}/${PREFIX}/"
+
+          elapsed=0
+          while [ $elapsed -lt $MAX_WAIT_SECONDS ]; do
+            echo "Checking S3 bucket (${elapsed}s elapsed)..."
+
+            # List files in the S3 bucket prefix and look for one containing the commit hash
+            if aws s3 ls "s3://${BUCKET}/${PREFIX}/" | grep -q "${COMMIT_SHA_SHORT}"; then
+              echo "Found installer file with commit hash ${COMMIT_SHA_SHORT}!"
+              aws s3 ls "s3://${BUCKET}/${PREFIX}/" | grep "${COMMIT_SHA_SHORT}"
+              exit 0
+            fi
+
+            echo "Installer not found yet. Waiting ${CHECK_INTERVAL} seconds..."
+            sleep $CHECK_INTERVAL
+            elapsed=$((elapsed + CHECK_INTERVAL))
+          done
+
+          echo "Timeout: No installer found after ${MAX_WAIT_SECONDS} seconds"
+          exit 1
+
+  pr-automation:
+    name: PWB PR Automation
+    runs-on: ubuntu-latest-8x
+    needs: wait-for-build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-compose-action@v1
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.PYPI_PUBLISH_AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ secrets.PYPI_PUBLISH_AWS_REGION }}
+      - name: Download PR build
+        run: |
+          COMMIT_SHA_SHORT="${{ github.event.pull_request.head.sha }}"
+          COMMIT_SHA_SHORT="${COMMIT_SHA_SHORT:0:8}"
+          ./download-installer.sh pwb-pr-builds ${{ github.event.pull_request.number }} "${COMMIT_SHA_SHORT}"
+        working-directory: ./docker/workbench-pr
+      - name: Build and run Workbench PR Docker Compose
+        run: |
+         docker compose -f docker/workbench-pr/docker-compose.yml up --build -d
+        env:
+          RSW_LICENSE_KEY: ${{ secrets.RSW_LICENSE_KEY }}
+      - name: Wait for Workbench to be ready
+        run: |
+          MAX_WAIT_SECONDS=300  # 5 minutes
+          elapsed=0
+
+          echo "Waiting for Workbench to be ready..."
+          until curl -s http://localhost:8787 > /dev/null; do
+            if [ $elapsed -ge $MAX_WAIT_SECONDS ]; then
+              echo "Timeout: Workbench did not become ready after ${MAX_WAIT_SECONDS} seconds"
+              exit 1
+            fi
+            echo "Still waiting... (${elapsed}s elapsed)"
+            sleep 5
+            elapsed=$((elapsed + 5))
+          done
+          echo "Workbench is ready!"

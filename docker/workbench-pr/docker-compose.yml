@@ -1,0 +1,11 @@
+services:
+  workbench:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - PR_NUMBER=${PR_NUMBER}
+    ports:
+      - "8787:8787"
+    environment:
+      - RSW_LICENSE_KEY=${RSW_LICENSE_KEY}

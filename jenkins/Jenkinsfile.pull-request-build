@@ -22,7 +22,12 @@ pipeline {
     FLAVOR = 'default'
     TYPE = 'DEB'
     AWS_ACCOUNT_ID = '749683154838'
-    RSTUDIO_VERSION_FLOWER = ''
+    RSTUDIO_VERSION = ""
+    RSTUDIO_VERSION_FLOWER = ""
+    RSTUDIO_VERSION_MAJOR = ""
+    RSTUDIO_VERSION_MINOR = ""
+    RSTUDIO_VERSION_PATCH = ""
+    RSTUDIO_VERSION_SUFFIX = ""
     IS_PRO = false
     BASE_IMAGE = ""
   }
@@ -64,6 +69,18 @@ pipeline {
           doGenerateSubmoduleConfigurations: true,
           extensions: scm.extensions + [[$class: 'SubmoduleOption', parentCredentials: true]],
           userRemoteConfigs: scm.userRemoteConfigs])
+      }
+    }
+
+    stage('Versioning') {
+      steps {
+        script {
+          (RSTUDIO_VERSION,
+                RSTUDIO_VERSION_MAJOR,
+                RSTUDIO_VERSION_MINOR,
+                RSTUDIO_VERSION_PATCH,
+                RSTUDIO_VERSION_SUFFIX) = utils.getVersion(false, "${GIT_COMMIT[0..7]}")
+        }
       }
     }
 
@@ -252,6 +269,12 @@ pipeline {
           expression {
             return utils.hasChangesIn('dependencies/')
           }
+          expression {
+            return utils.hasChangesIn('docker/workbench-pr/')
+          }
+          expression {
+            return utils.hasChangesIn('.github/workflows/pwb-pr-automation.yml')
+          }
         }
       }
 
@@ -260,7 +283,7 @@ pipeline {
           when {
             anyOf {
               expression {
-                return utils.hasChangesIn('docker/')
+                return utils.hasChangesIn('docker/jenkins/')
               }
               expression {
                 return utils.hasChangesIn('dependencies/')
@@ -298,6 +321,10 @@ pipeline {
             stage('Build Package') {
               environment {
                 STAGE_NODE_URL = utils.getStageUrl(STAGE_NAME)
+                BUILD_LOCATION = "build-${FLAVOR}-${TYPE}" // Don't use BUILD_DIR because it impacts the make-package script
+                PACKAGE_DIR = "package/linux/${BUILD_LOCATION}"
+                PACKAGE_FILE = ''
+                BUILD_ENV = utils.getBuildEnv(true)
               }
               steps {
                 dir ("package/linux") {
@@ -310,7 +337,8 @@ pipeline {
                         summary: utils.getResultsMarkdownLink('Build Package', STAGE_NODE_URL),
                       )
                       // perform the compilation
-                      sh "SCCACHE_ENABLED=1 PACKAGE_OS=${OS} ./make-${FLAVOR.toLowerCase()}-package ${TYPE} clean"
+                      sh "echo using RSTUDIO_VERSION=${RSTUDIO_VERSION}"
+                      sh "PACKAGE_OS=${OS} ${BUILD_ENV} ./make-${FLAVOR.toLowerCase()}-package ${TYPE} clean"
                     }
                   }
                 }
@@ -318,6 +346,17 @@ pipeline {
               //Archive the build
               post {
                 success {
+                  script {
+                    PACKAGE_FILE = "${utils.renameFile(PACKAGE_DIR, 'rstudio-*.' + TYPE.toLowerCase())}"
+                  }
+                  withAWS(role: 'build', roleAccount: AWS_ACCOUNT_ID, region: 'us-west-2') {
+                    s3Upload(
+                      acl: 'BucketOwnerFullControl',
+                      file: "${PACKAGE_DIR}/${PACKAGE_FILE}",
+                      bucket: "pwb-pr-builds",
+                      path: "${env.GIT_BRANCH}/"
+                    )
+                  }
                   archiveArtifacts artifacts: "package/linux/build-${FLAVOR}-${TYPE}/rstudio-*.${TYPE.toLowerCase()}", fingerprint: true
                   script {
                     utils.postReviewCheck(

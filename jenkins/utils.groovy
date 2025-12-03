@@ -31,10 +31,13 @@ void addRemoteRef(String branchName) {
   * Get Version.
   * Does not work on windows.
   */
-def getVersion(boolean isHourly) {
+def getVersion(boolean isHourly, String customBuildType = "") {
   def buildType = ""
   if(isHourly) {
     buildType="--build-type=hourly"
+  }
+  if (customBuildType != "") {
+    buildType="--build-type=${customBuildType}"
   }
   def rstudioVersion = sh(
                           script: "docker/jenkins/rstudio-version.sh ${buildType}",
