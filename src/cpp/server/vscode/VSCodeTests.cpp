@@ -13,6 +13,8 @@
  *
  */
 
+#include <gtest/gtest.h>
+
 #include <server/vscode/VSCode.hpp>
 
 #include <core/FileSerializer.hpp>
@@ -22,171 +24,150 @@
 #include <shared_core/Error.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
-#include <tests/TestThat.hpp>
-
-
 namespace rstudio {
 namespace server {
 namespace vscode {
 
-test_context("VSCode")
+TEST(VSCodeTest, InvalidVersionDetectionDefaults)
 {
-   test_that("Invalid version detection defaults")
-   {
-      CodeServerVersionInfo info;
-      info.defaultVersion = "1.2.3";
-      info.codeServerExe = "/tmp/nonexistent-code-server-exe";
-      info.version = "auto";
+   CodeServerVersionInfo info;
+   info.defaultVersion = "1.2.3";
+   info.codeServerExe = "/tmp/nonexistent-code-server-exe";
+   info.version = "auto";
 
-      CodeServerVersion version(info);
-      CHECK(version.isValid());
-      CHECK(version.versionMajor() == 1);
-      CHECK(version.versionMinor() == 2);
-      CHECK(version.versionPatch() == 3);
-   }
+   CodeServerVersion version(info);
+   EXPECT_TRUE(version.isValid());
+   EXPECT_EQ(version.versionMajor(), 1);
+   EXPECT_EQ(version.versionMinor(), 2);
+   EXPECT_EQ(version.versionPatch(), 3);
+}
 
-   test_that("Specific version specifications work")
-   {
-      CodeServerVersionInfo info;
-      info.version = "3.15.6";
-      info.codeServerExe = "/tmp/nonexistent-code-server-exe";
+TEST(VSCodeTest, SpecificVersionSpecificationsWork)
+{
+   CodeServerVersionInfo info;
+   info.version = "3.15.6";
+   info.codeServerExe = "/tmp/nonexistent-code-server-exe";
 
-      CodeServerVersion version(info);
-      CHECK(version.isValid());
-      CHECK(version.versionMajor() == 3);
-      CHECK(version.versionMinor() == 15);
-      CHECK(version.versionPatch() == 6);
-   }
+   CodeServerVersion version(info);
+   EXPECT_TRUE(version.isValid());
+   EXPECT_EQ(version.versionMajor(), 3);
+   EXPECT_EQ(version.versionMinor(), 15);
+   EXPECT_EQ(version.versionPatch(), 6);
+}
 
-   test_that("Short version parsing is not allowed")
-   {
-      CodeServerVersionInfo info;
-      info.version = "10.2";
-      info.codeServerExe = "/tmp/nonexistent-code-server-exe";
+TEST(VSCodeTest, ShortVersionParsingIsNotAllowed)
+{
+   CodeServerVersionInfo info;
+   info.version = "10.2";
+   info.codeServerExe = "/tmp/nonexistent-code-server-exe";
 
-      CodeServerVersion version(info);
-      CHECK(!version.isValid());
-   }
+   CodeServerVersion version(info);
+   EXPECT_FALSE(version.isValid());
+}
 
-   test_that("Invalid version string parsing gives an invalid version")
-   {
-      CodeServerVersionInfo info;
-      info.version = ".5d4-a3-invalid";
-      info.codeServerExe = "/tmp/nonexistent-code-server-exe";
+TEST(VSCodeTest, InvalidVersionStringParsingGivesInvalidVersion)
+{
+   CodeServerVersionInfo info;
+   info.version = ".5d4-a3-invalid";
+   info.codeServerExe = "/tmp/nonexistent-code-server-exe";
 
-      CodeServerVersion version(info);
-      CHECK(!version.isValid());
-   }
+   CodeServerVersion version(info);
+   EXPECT_FALSE(version.isValid());
+}
 
-   test_that("Version comparisons work")
-   {
-      CodeServerVersionInfo info;
-      info.version = "10.12.13";
-      info.codeServerExe = "/tmp/nonexistent-code-server-exe";
+TEST(VSCodeTest, VersionComparisonsWork)
+{
+   CodeServerVersionInfo info;
+   info.version = "10.12.13";
+   info.codeServerExe = "/tmp/nonexistent-code-server-exe";
 
-      CodeServerVersion version(info);
-      CHECK(version.isValid());
-      CHECK(version == CodeServerVersion(10, 12, 13));
-      CHECK(version < CodeServerVersion(10, 12, 15));
-      CHECK(version < CodeServerVersion(10, 15, 0));
-      CHECK(version < CodeServerVersion(11, 12, 13));
-      CHECK(version <= CodeServerVersion(10, 12, 13));
-      CHECK(version <= CodeServerVersion(11, 12, 13));
-      CHECK(version > CodeServerVersion(10, 12, 12));
-      CHECK(version > CodeServerVersion(10, 11, 13));
-      CHECK(version > CodeServerVersion(9, 12, 13));
-      CHECK(version >= CodeServerVersion(10, 12, 13));
-      CHECK(version >= CodeServerVersion(9, 12, 13));
-   }
+   CodeServerVersion version(info);
+   EXPECT_TRUE(version.isValid());
+   EXPECT_EQ(version, CodeServerVersion(10, 12, 13));
+   EXPECT_LT(version, CodeServerVersion(10, 12, 15));
+   EXPECT_LT(version, CodeServerVersion(10, 15, 0));
+   EXPECT_LT(version, CodeServerVersion(11, 12, 13));
+   EXPECT_LE(version, CodeServerVersion(10, 12, 13));
+   EXPECT_LE(version, CodeServerVersion(11, 12, 13));
+   EXPECT_GT(version, CodeServerVersion(10, 12, 12));
+   EXPECT_GT(version, CodeServerVersion(10, 11, 13));
+   EXPECT_GT(version, CodeServerVersion(9, 12, 13));
+   EXPECT_GE(version, CodeServerVersion(10, 12, 13));
+   EXPECT_GE(version, CodeServerVersion(9, 12, 13));
+}
 
-   test_that("Correct update flag returned based on version")
-   {
-      CodeServerVersionInfo info;
-      info.version = "4.4.0";
-      info.codeServerExe = "/tmp/nonexistent-code-server-exe";
+TEST(VSCodeTest, CorrectUpdateFlagReturnedBasedOnVersion)
+{
+   CodeServerVersionInfo info;
+   info.version = "4.4.0";
+   info.codeServerExe = "/tmp/nonexistent-code-server-exe";
 
-      CodeServerVersion versionRecentCodeServer(info);
-      CHECK(versionRecentCodeServer.disableUpdateSwitch() == "--disable-update-check");
+   CodeServerVersion versionRecentCodeServer(info);
+   EXPECT_EQ(versionRecentCodeServer.disableUpdateSwitch(), "--disable-update-check");
 
-      info.version = "3.2.0";
-      CodeServerVersion versionAncientCodeServer(info);
-      CHECK(versionAncientCodeServer.disableUpdateSwitch() == "--disable-updates");
+   info.version = "3.2.0";
+   CodeServerVersion versionAncientCodeServer(info);
+   EXPECT_EQ(versionAncientCodeServer.disableUpdateSwitch(), "--disable-updates");
 
-      info.version = "3.7.3";
-      CodeServerVersion versionMiddleAgeCodeServer(info);
-      CHECK(versionMiddleAgeCodeServer.disableUpdateSwitch().empty());
-   }
+   info.version = "3.7.3";
+   CodeServerVersion versionMiddleAgeCodeServer(info);
+   EXPECT_TRUE(versionMiddleAgeCodeServer.disableUpdateSwitch().empty());
+}
 
-   test_that("Correct auth cookie name returned based on version")
-   {
-      CodeServerVersionInfo info;
-      info.version = "4.4.0";
-      info.codeServerExe = "/tmp/nonexistent-code-server-exe";
+TEST(VSCodeTest, CorrectAuthCookieNameReturnedBasedOnVersion)
+{
+   CodeServerVersionInfo info;
+   info.version = "4.4.0";
+   info.codeServerExe = "/tmp/nonexistent-code-server-exe";
 
-      CodeServerVersion versionVSCodeServer(info);
-      CHECK(versionVSCodeServer.authKeyCookieName() == "code-server-session");
+   CodeServerVersion versionVSCodeServer(info);
+   EXPECT_EQ(versionVSCodeServer.authKeyCookieName(), "code-server-session");
 
-      info.version = "3.7.3";
-      CodeServerVersion versionMiddleAgeCodeServer(info);
-      CHECK(versionMiddleAgeCodeServer.authKeyCookieName() == "key");
-   }
+   info.version = "3.7.3";
+   CodeServerVersion versionMiddleAgeCodeServer(info);
+   EXPECT_EQ(versionMiddleAgeCodeServer.authKeyCookieName(), "key");
+}
 
-   test_that("validInstallation works for configured exe")
-   {
-      // TODO: skipped because cannot dynamically set the exe
-   }
-   
-   test_that("validInstallation works for default path")
-   {
-      // TODO: skipped because cannot parameterize...
-   }
+TEST(VSCodeTest, ValidInstallationWorksForEnvironmentVariable)
+{
+   // create a temp file to represent code-server
+   core::FilePath tempFilePath;
+   core::Error error = core::FilePath::tempFilePath(kVSCodeExecutableName, tempFilePath);
+   core::writeStringToFile(tempFilePath, "");
+   ASSERT_TRUE(tempFilePath.exists());
 
-   test_that("validInstallation works for environment variable")
-   {
-      // TODO: failure once we can unset the exe
+   // set env var
+   core::system::setenv(kVSCodePathEnvVar, tempFilePath.getAbsolutePath());
 
-      // create a temp file to represent code-server
-      core::FilePath tempFilePath;
-      core::Error error = core::FilePath::tempFilePath(kVSCodeExecutableName, tempFilePath);
-      core::writeStringToFile(tempFilePath, "");
-      expect_true(tempFilePath.exists());
+   EXPECT_TRUE(validInstallation());
 
-      // set env var
-      core::system::setenv(kVSCodePathEnvVar, tempFilePath.getAbsolutePath());
+   // cleanup
+   core::system::unsetenv(kVSCodePathEnvVar);
+   tempFilePath.removeIfExists();
+}
 
-      CHECK(validInstallation());
+TEST(VSCodeTest, ValidInstallationWorksForPATH)
+{
+   // create directory
+   core::FilePath tempFilePath;
+   core::Error error = core::FilePath::tempFilePath(kVSCodeExecutableName, tempFilePath);
+   error = tempFilePath.ensureDirectory();
+   ASSERT_TRUE(tempFilePath.exists());
 
-      // cleanup
-      core::system::unsetenv(kVSCodePathEnvVar);
-      tempFilePath.removeIfExists();
+   // create "binary" and ensure it is executable
+   core::FilePath binPath = tempFilePath.completeChildPath(kVSCodeExecutableName);
+   core::writeStringToFile(binPath, "");
+   binPath.changeFileMode("0777");
+   ASSERT_TRUE(binPath.exists());
 
-   }
+   std::string prevPath = core::system::getenv("PATH");
+   core::system::setenv("PATH", tempFilePath.getAbsolutePath() + ":" + prevPath);
 
-   test_that("validInstallation works for PATH")
-   {
-      // TODO: failure once we can unset the exe
+   EXPECT_TRUE(validInstallation());
 
-      // create directory
-      core::FilePath tempFilePath;
-      core::Error error = core::FilePath::tempFilePath(kVSCodeExecutableName, tempFilePath);
-      error = tempFilePath.ensureDirectory();
-      expect_true(tempFilePath.exists());
-
-      // create "binary" and ensure it is executable
-      core::FilePath binPath = tempFilePath.completeChildPath(kVSCodeExecutableName);
-      core::writeStringToFile(binPath, "");
-      binPath.changeFileMode("0777");
-      expect_true(binPath.exists());
-
-      std::string prevPath = core::system::getenv("PATH");
-      core::system::setenv("PATH", tempFilePath.getAbsolutePath() + ":" + prevPath);
-
-      CHECK(validInstallation());
-
-      // cleanup
-      tempFilePath.removeIfExists();
-      core::system::setenv("PATH", prevPath);
-   }
+   // cleanup
+   tempFilePath.removeIfExists();
+   core::system::setenv("PATH", prevPath);
 }
 
 } // namespace vscode

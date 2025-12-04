@@ -1,10 +1,10 @@
 /*
  * JobJsonBuilderTests.cpp
  *
- * Copyright (C) 2025 by RStudio, PBC
+ * Copyright (C) 2025 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -12,7 +12,8 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-#include <tests/vendor/catch.hpp>
+
+#include <gtest/gtest.h>
 
 #include "JobJsonBuilder.hpp"
 #include "../job_launcher/Job.hpp"
@@ -26,7 +27,8 @@ namespace rstudio {
 namespace server {
 namespace audited_jobs {
 
-TEST_CASE("jobToJsonResponse - builds JSON from Job")
+
+TEST(JobJsonBuilderTest, BuildsJsonFromJob)
 {
    // Create a Job object
    auto job = boost::make_shared<Job>();
@@ -38,32 +40,33 @@ TEST_CASE("jobToJsonResponse - builds JSON from Job")
    JobJsonBuilderInput jobInput(job);
    core::Result<json::Object> result = jobToJsonResponse(jobInput);
 
-   REQUIRE(result); // Ensure the result is valid
+   ASSERT_TRUE(result); // Ensure the result is valid
 
-   // extract job  from JSON
+   // extract job from JSON
    json::Object json;
    core::Error error = json::readObject(result.value(), "job", json);
-   REQUIRE_FALSE(error);
+   ASSERT_FALSE(error);
 
    std::string id, exe;
    std::vector<std::string> args;
 
    error = json::readObject(json, "id", id);
-   REQUIRE_FALSE(error);
-   CHECK(id == "job123");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(id, "job123");
 
    error = json::readObject(json, "exe", exe);
-   REQUIRE_FALSE(error);
-   CHECK(exe == "/usr/bin/example");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(exe, "/usr/bin/example");
 
    error = json::readObject(json, "args", args);
-   REQUIRE_FALSE(error);
-   CHECK(args.size() == 2);
-   CHECK(args[0] == "--flag");
-   CHECK(args[1] == "value");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(args.size(), 2U);
+   EXPECT_EQ(args[0], "--flag");
+   EXPECT_EQ(args[1], "value");
 }
 
-TEST_CASE("jobToJsonResponse - builds JSON from AuditedJob")
+
+TEST(JobJsonBuilderTest, BuildsJsonFromAuditedJob)
 {
    // Create an AuditedJob with launcherData
    std::string launcherData = R"({
@@ -78,32 +81,33 @@ TEST_CASE("jobToJsonResponse - builds JSON from AuditedJob")
    JobJsonBuilderInput jobInput(auditedJob);
    core::Result<json::Object> result = jobToJsonResponse(jobInput);
 
-   REQUIRE(result); // Ensure the result is valid
+   ASSERT_TRUE(result); // Ensure the result is valid
 
-   // extract job  from JSON
+   // extract job from JSON
    json::Object json;
    core::Error error = json::readObject(result.value(), "audited_job", json);
-   REQUIRE_FALSE(error);
+   ASSERT_FALSE(error);
 
    std::string id, exe;
    std::vector<std::string> args;
 
    error = json::readObject(json, "id", id);
-   REQUIRE_FALSE(error);
-   CHECK(id == "audited123");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(id, "audited123");
 
    error = json::readObject(json, "exe", exe);
-   REQUIRE_FALSE(error);
-   CHECK(exe == "/usr/bin/launcher");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(exe, "/usr/bin/launcher");
 
    error = json::readObject(json, "args", args);
-   REQUIRE_FALSE(error);
-   CHECK(args.size() == 2);
-   CHECK(args[0] == "--launcher-flag");
-   CHECK(args[1] == "launcher-value");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(args.size(), 2U);
+   EXPECT_EQ(args[0], "--launcher-flag");
+   EXPECT_EQ(args[1], "launcher-value");
 }
 
-TEST_CASE("jobToJsonResponse - adjusts PWB supervisor")
+
+TEST(JobJsonBuilderTest, AdjustsPwbSupervisor)
 {
    // Create a Job object with PWB supervisor
    auto job = boost::make_shared<Job>();
@@ -121,30 +125,31 @@ TEST_CASE("jobToJsonResponse - adjusts PWB supervisor")
    JobJsonBuilderInput jobInput(job);
    auto result = jobToJsonResponse(jobInput);
 
-   // extract job  from JSON
+   // extract job from JSON
    json::Object json;
    core::Error error = json::readObject(result.value(), "job", json);
-   REQUIRE_FALSE(error);
+   ASSERT_FALSE(error);
 
    std::string id, exe;
    std::vector<std::string> args;
 
    error = json::readObject(json, "id", id);
-   REQUIRE_FALSE(error);
-   CHECK(id == "job123");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(id, "job123");
 
    error = json::readObject(json, "exe", exe);
-   REQUIRE_FALSE(error);
-   CHECK(exe == "/usr/bin/adjusted");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(exe, "/usr/bin/adjusted");
 
    error = json::readObject(json, "args", args);
-   REQUIRE_FALSE(error);
-   CHECK(args.size() == 2);
-   CHECK(args[0] == "--adjusted-flag");
-   CHECK(args[1] == "adjusted-value");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(args.size(), 2U);
+   EXPECT_EQ(args[0], "--adjusted-flag");
+   EXPECT_EQ(args[1], "adjusted-value");
 }
 
-TEST_CASE("jobToJsonResponse - handles invalid launcherData")
+
+TEST(JobJsonBuilderTest, HandlesInvalidLauncherData)
 {
    // Create an AuditedJob with invalid launcherData
    std::string invalidLauncherData = R"({ invalid json })";
@@ -154,10 +159,12 @@ TEST_CASE("jobToJsonResponse - handles invalid launcherData")
    JobJsonBuilderInput jobInput(auditedJob);
    auto result = jobToJsonResponse(jobInput);
 
-   REQUIRE_FALSE(result); // Ensure the result is invalid
+   EXPECT_FALSE(result); // Ensure the result is invalid
 }
 
-TEST_CASE("jobToJsonRpcResponse - wraps job in JsonRpcResponse") {
+
+TEST(JobJsonBuilderTest, WrapsJobInJsonRpcResponse)
+{
    auto job = boost::make_shared<Job>();
    job->id = "job123";
    job->exe = "/usr/bin/example";
@@ -166,34 +173,36 @@ TEST_CASE("jobToJsonRpcResponse - wraps job in JsonRpcResponse") {
    JobJsonBuilderInput jobInput(job);
    auto result = jobToJsonRpcResponse(jobInput);
 
-   REQUIRE(result); // Ensure the result is valid
+   ASSERT_TRUE(result); // Ensure the result is valid
    json::JsonRpcResponse response = result.value();
 
    json::Object jobJsonResponse = response.getRawResponse();
 
    json::Object jobJson;
    core::Error error = json::readObject(jobJsonResponse, "job", jobJson);
-   REQUIRE_FALSE(error);
+   ASSERT_FALSE(error);
 
    std::string id, exe;
    std::vector<std::string> args;
 
    error = json::readObject(jobJson, "id", id);
-   REQUIRE_FALSE(error);
-   CHECK(id == "job123");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(id, "job123");
 
    error = json::readObject(jobJson, "exe", exe);
-   REQUIRE_FALSE(error);
-   CHECK(exe == "/usr/bin/example");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(exe, "/usr/bin/example");
 
    error = json::readObject(jobJson, "args", args);
-   REQUIRE_FALSE(error);
-   CHECK(args.size() == 2);
-   CHECK(args[0] == "--flag");
-   CHECK(args[1] == "value");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(args.size(), 2U);
+   EXPECT_EQ(args[0], "--flag");
+   EXPECT_EQ(args[1], "value");
 }
 
-TEST_CASE("jobToJsonRpcResponse - wraps AuditedJob in JsonRpcResponse") {
+
+TEST(JobJsonBuilderTest, WrapsAuditedJobInJsonRpcResponse)
+{
    // Create an AuditedJob with launcherData
    std::string launcherData = R"({
       "id": "launcher123",
@@ -207,32 +216,32 @@ TEST_CASE("jobToJsonRpcResponse - wraps AuditedJob in JsonRpcResponse") {
    JobJsonBuilderInput jobInput(auditedJob);
    auto result = jobToJsonRpcResponse(jobInput);
 
-   REQUIRE(result); // Ensure the result is valid
+   ASSERT_TRUE(result); // Ensure the result is valid
    json::JsonRpcResponse response = result.value();
 
    json::Object auditedJobJsonResponse = response.getRawResponse();
 
    json::Object auditedJobJson;
    core::Error error = json::readObject(auditedJobJsonResponse, "audited_job", auditedJobJson);
-   REQUIRE_FALSE(error);
+   ASSERT_FALSE(error);
 
    std::string id, exe;
    std::vector<std::string> args;
 
    // Verify the JSON fields
    error = json::readObject(auditedJobJson, "id", id);
-   REQUIRE_FALSE(error);
-   CHECK(id == "audited123");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(id, "audited123");
 
    error = json::readObject(auditedJobJson, "exe", exe);
-   REQUIRE_FALSE(error);
-   CHECK(exe == "/usr/bin/launcher");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(exe, "/usr/bin/launcher");
 
    error = json::readObject(auditedJobJson, "args", args);
-   REQUIRE_FALSE(error);
-   CHECK(args.size() == 2);
-   CHECK(args[0] == "--launcher-flag");
-   CHECK(args[1] == "launcher-value");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(args.size(), 2U);
+   EXPECT_EQ(args[0], "--launcher-flag");
+   EXPECT_EQ(args[1], "launcher-value");
 }
 
 } // namespace audited_jobs

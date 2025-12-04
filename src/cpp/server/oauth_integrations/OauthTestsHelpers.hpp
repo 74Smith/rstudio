@@ -15,6 +15,7 @@
 #ifndef OAUTH_TESTS_HELPERS_HPP
 #define OAUTH_TESTS_HELPERS_HPP
 
+#include <gtest/gtest.h>
 #include <boost/filesystem.hpp>
 
 #include <shared_core/FilePath.hpp>
@@ -33,13 +34,19 @@ inline std::pair<FilePath, boost::shared_ptr<database::IConnection>> setupTestDa
    FilePath dbPath = FilePath(boost::filesystem::canonical(tempPath).string())
                          .completeChildPath("custom-oauth-test.sqlite");
 
-   return {dbPath, initializeSQLiteDatabase(dbPath)};
+   auto connectionResult = initializeSQLiteDatabase(dbPath);
+   if (!connectionResult)
+   {
+      ADD_FAILURE() << "Failed to initialize database: " << connectionResult.error().asString();
+      return {dbPath, nullptr};
+   }
+   return {dbPath, connectionResult.value()};
 }
 
 inline void cleanupTestDatabase(const FilePath& dbPath)
 {
    if (boost::filesystem::exists(dbPath.getAbsolutePath()))
-      REQUIRE_FALSE(dbPath.removeIfExists());
+      ASSERT_FALSE(dbPath.removeIfExists());
 }
 
 // Helper function to create a test Section with all required fields

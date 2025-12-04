@@ -13,7 +13,7 @@
  *
  */
 
-#include <tests/TestThat.hpp>
+#include <gtest/gtest.h>
 
 #include "NssConfig.hpp"
 
@@ -26,238 +26,238 @@ namespace server {
 namespace user_service {
 namespace nss {
 
-test_context("NssConfig Tests")
-{
-   test_that("Valid configuration with server-address")
-   {
-      const auto config = "server-address=http://localhost";
-      expect_false(validateWorkbenchConfig(config));
-   }
 
-   test_that("Valid configuration with whitespace")
-   {
-      const auto config = "server-address = http://localhost";
-      expect_false(validateWorkbenchConfig(config));
-   }
 
-   test_that("Missing value for server-address")
-   {
-      const auto config = "server-address=";
-      expect_true(validateWorkbenchConfig(config));
-   }
+using core::Error;
+TEST(NssConfigTest, ValidConfigurationWithServerAddress) {
 
-   test_that("Missing key")
-   {
-      const auto config = "=http://localhost";
-      expect_true(validateWorkbenchConfig(config));
-   }
+   const auto config = "server-address=http://localhost";
+   EXPECT_FALSE(rstudio::server::user_service::nss::validateWorkbenchConfig(config));
+}
 
-   test_that("Missing key and value")
-   {
-      const auto config = "=";
-      expect_true(validateWorkbenchConfig(config));
-   }
+TEST(NssConfigTest, ValidConfigurationWithWhitespace) {
 
-   test_that("Invalid key")
-   {
-      const auto config = "server-address = http://localhost\ninvalid-key=invalid-key";
-      expect_true(validateWorkbenchConfig(config));
-   }
+   const auto config = "server-address = http://localhost";
+   EXPECT_FALSE(rstudio::server::user_service::nss::validateWorkbenchConfig(config));
+}
 
-   test_that("Invalid value")
-   {
-      const auto config = "server-address=localhost";
-      expect_true(validateWorkbenchConfig(config));
-   }
+TEST(NssConfigTest, MissingValueForServerAddress) {
 
-   test_that("Comments are ignored")
-   {
-      const auto config = "# This is a comment\n## This is a comment\nserver-address=http://localhost";
-      expect_false(validateWorkbenchConfig(config));
-   }
+   const auto config = "server-address=";
+   EXPECT_TRUE(rstudio::server::user_service::nss::validateWorkbenchConfig(config));
+}
 
-   test_that("Valid configuration with both nss token paths")
-   {
-      const auto config = "server-address=http://localhost"
-                          "\nadmin-token-path=/etc/rstudio/tokens/admin"
-                          "\nuser-token-path=/etc/rstudio/tokens/user";
-      expect_false(validateWorkbenchConfig(config));
-   }
+TEST(NssConfigTest, MissingKey) {
 
-   test_that("Valid configuration with one nss token paths")
-   {
-      const auto config = "server-address=http://localhost"
-                          "\nadmin-token-path=/etc/rstudio/tokens/admin";
-      expect_false(validateWorkbenchConfig(config));
-   }
+   const auto config = "=http://localhost";
+   EXPECT_TRUE(rstudio::server::user_service::nss::validateWorkbenchConfig(config));
+}
 
-   test_that("Missing values for token paths")
-   {
-      const auto config = "server-address=http://localhost"
-                          "\nadmin-token-path="
-                          "\nuser-token-path=";
-      expect_true(validateWorkbenchConfig(config));
-   }
+TEST(NssConfigTest, MissingKeyAndValue) {
 
-   test_that("Verify certs defaults to true")
-   {
-      const auto config = "server-address=http://localhost";
-      NssConfig nssConfig;
-      expect_false(validateWorkbenchConfig(config, &nssConfig));
-      expect_true(nssConfig.verifyCerts);
-   }
+   const auto config = "=";
+   EXPECT_TRUE(rstudio::server::user_service::nss::validateWorkbenchConfig(config));
+}
 
-   test_that("Verify certs with whitespace")
-   {
-      const auto config = "server-address=http://localhost"
-                          "\nverify-ssl-certs= 1 ";
-      NssConfig nssConfig;
-      expect_false(validateWorkbenchConfig(config, &nssConfig));
-      expect_true(nssConfig.verifyCerts);
-   }
+TEST(NssConfigTest, InvalidKey) {
 
-   test_that("NssConfig object is set")
-   {
-      const auto config = "server-address=http://localhost"
-                          "\nadmin-token-path=/etc/rstudio/tokens/admin"
-                          "\nuser-token-path=/etc/rstudio/tokens/user"
-                          "\nverify-ssl-certs=0";
-      NssConfig nssConfig;
-      expect_false(validateWorkbenchConfig(config, &nssConfig));
-      expect_true(nssConfig.serverAddress == "http://localhost");
-      expect_true(nssConfig.adminTokenPath == "/etc/rstudio/tokens/admin");
-      expect_true(nssConfig.userTokenPath == "/etc/rstudio/tokens/user");
-      expect_false(nssConfig.verifyCerts);
-   }
+   const auto config = "server-address = http://localhost\ninvalid-key=invalid-key";
+   EXPECT_TRUE(rstudio::server::user_service::nss::validateWorkbenchConfig(config));
+}
 
-   test_that("NssConfig object given default token paths when not explicitly set")
-   {
-      const auto config = "server-address=http://localhost";
-      NssConfig nssConfig;
-      expect_false(validateWorkbenchConfig(config, &nssConfig));
-      expect_true(nssConfig.serverAddress == "http://localhost");
-      expect_true(nssConfig.adminTokenPath == kNssDefaultAdminTokenPath);
-      expect_true(nssConfig.userTokenPath == kNssDefaultUserTokenPath);
-   }
-   
-   test_that("NssConfig serialization works as expected")
-   {
-      core::FilePath tmp;
-      expect_false(core::FilePath::tempFilePath(".config", tmp));
+TEST(NssConfigTest, InvalidValue) {
 
-      NssConfig nssConfig;
-      nssConfig.serverAddress = "http://localhost";
-      nssConfig.adminTokenPath = "/var/lib/rstudio-server/t1";
-      nssConfig.userTokenPath = "/var/lib/rstudio-server/t2";
-      nssConfig.verifyCerts = false;
-      expect_false(writeConfig(tmp, nssConfig));
+   const auto config = "server-address=localhost";
+   EXPECT_TRUE(rstudio::server::user_service::nss::validateWorkbenchConfig(config));
+}
 
-      const auto expected = "server-address=http://localhost\n"
-                            "admin-token-path=/var/lib/rstudio-server/t1\n"
-                            "user-token-path=/var/lib/rstudio-server/t2\n"
-                            "verify-ssl-certs=0\n";
+TEST(NssConfigTest, CommentsAreIgnored) {
 
-      std::string contents;
-      expect_false(core::readStringFromFile(tmp, &contents));
-      expect_true(contents == expected);
+   const auto config = "# This is a comment\n## This is a comment\nserver-address=http://localhost";
+   EXPECT_FALSE(rstudio::server::user_service::nss::validateWorkbenchConfig(config));
+}
 
-      NssConfig serialized;
-      expect_false(validateWorkbenchConfig(contents, &serialized));
-      expect_true(serialized.serverAddress == nssConfig.serverAddress);
-      expect_true(serialized.adminTokenPath == nssConfig.adminTokenPath);
-      expect_true(serialized.userTokenPath == nssConfig.userTokenPath);
-      expect_true(serialized.verifyCerts == nssConfig.verifyCerts);
-   }
+TEST(NssConfigTest, ValidConfigurationWithBothNssTokenPaths) {
 
-   test_that("nsswitch config is valid")
-   {
-      const auto config = "passwd: files pwb\n"
-                          "group: files pwb\n"
-                          "shadow: files pwb\n"
-                          "hosts: files dns\n"
-                          "networks: files\n"
-                          "protocols: db files\n"
-                          "services: db files\n"
-                          "ethers: db files\n"
-                          "rpc: db files\n"
-                          "netgroup: nis";
-      expect_false(validateNsswitchConfig(config));
-   }
+   const auto config = "server-address=http://localhost"
+                       "\nadmin-token-path=/etc/rstudio/tokens/admin"
+                       "\nuser-token-path=/etc/rstudio/tokens/user";
+   EXPECT_FALSE(rstudio::server::user_service::nss::validateWorkbenchConfig(config));
+}
 
-   test_that("nsswitch config with actions is valid")
-   {
-      const auto config = "passwd: files [NOTFOUND=return] pwb\n"
-                          "group: files [NOTFOUND=return] pwb\n"
-                          "shadow: files pwb\n"
-                          "hosts: files dns\n"
-                          "networks: files\n"
-                          "protocols: db files\n"
-                          "services: db files\n"
-                          "ethers: db files\n"
-                          "rpc: db files\n"
-                          "netgroup: nis";
-      expect_false(validateNsswitchConfig(config));
-   }
+TEST(NssConfigTest, ValidConfigurationWithOneNssTokenPath) {
 
-   test_that("nsswitch config with missing passwd entry is invalid")
-   {
-      const auto config = "passwd: files\n"
-                          "group: files pwb\n"
-                          "shadow: files pwb\n"
-                          "hosts: files dns\n"
-                          "networks: files\n"
-                          "protocols: db files\n"
-                          "services: db files\n"
-                          "ethers: db files\n"
-                          "rpc: db files\n"
-                          "netgroup: nis";
-      expect_true(validateNsswitchConfig(config));
-   }
+   const auto config = "server-address=http://localhost"
+                       "\nadmin-token-path=/etc/rstudio/tokens/admin";
+   EXPECT_FALSE(rstudio::server::user_service::nss::validateWorkbenchConfig(config));
+}
 
-   test_that("nsswitch config with missing group entry is invalid")
-   {
-      const auto config = "passwd: files pwb\n"
-                          "group: files\n"
-                          "shadow: files pwb\n"
-                          "hosts: files dns\n"
-                          "networks: files\n"
-                          "protocols: db files\n"
-                          "services: db files\n"
-                          "ethers: db files\n"
-                          "rpc: db files\n"
-                          "netgroup: nis";
-      expect_true(validateNsswitchConfig(config));
-   }
+TEST(NssConfigTest, MissingValuesForTokenPaths) {
 
-   test_that("nsswitch config with missing shadow entry is invalid")
-   {
-      const auto config = "passwd: files pwb\n"
-                          "group: files pwb\n"
-                          "shadow: files\n"
-                          "hosts: files dns\n"
-                          "networks: files\n"
-                          "protocols: db files\n"
-                          "services: db files\n"
-                          "ethers: db files\n"
-                          "rpc: db files\n"
-                          "netgroup: nis";
-      expect_true(validateNsswitchConfig(config));
-   }
+   const auto config = "server-address=http://localhost"
+                       "\nadmin-token-path="
+                       "\nuser-token-path=";
+   EXPECT_TRUE(rstudio::server::user_service::nss::validateWorkbenchConfig(config));
+}
 
-   test_that("nsswitch config with missing passwd, group, and shadow entries is invalid")
-   {
-      const auto config = "passwd: files\n"
-                          "group: files\n"
-                          "shadow: files\n"
-                          "hosts: files dns\n"
-                          "networks: files\n"
-                          "protocols: db files\n"
-                          "services: db files\n"
-                          "ethers: db files\n"
-                          "rpc: db files\n"
-                          "netgroup: nis";
-      expect_true(validateNsswitchConfig(config));
-   }
+TEST(NssConfigTest, VerifyCertsDefaultsToTrue) {
+
+   const auto config = "server-address=http://localhost";
+   rstudio::server::user_service::nss::NssConfig nssConfig;
+   EXPECT_FALSE(rstudio::server::user_service::nss::validateWorkbenchConfig(config, &nssConfig));
+   EXPECT_TRUE(nssConfig.verifyCerts);
+}
+
+TEST(NssConfigTest, VerifyCertsWithWhitespace) {
+
+   const auto config = "server-address=http://localhost"
+                       "\nverify-ssl-certs= 1 ";
+   rstudio::server::user_service::nss::NssConfig nssConfig;
+   EXPECT_FALSE(rstudio::server::user_service::nss::validateWorkbenchConfig(config, &nssConfig));
+   EXPECT_TRUE(nssConfig.verifyCerts);
+}
+
+TEST(NssConfigTest, NssConfigObjectIsSet) {
+
+   const auto config = "server-address=http://localhost"
+                       "\nadmin-token-path=/etc/rstudio/tokens/admin"
+                       "\nuser-token-path=/etc/rstudio/tokens/user"
+                       "\nverify-ssl-certs=0";
+   rstudio::server::user_service::nss::NssConfig nssConfig;
+   EXPECT_FALSE(rstudio::server::user_service::nss::validateWorkbenchConfig(config, &nssConfig));
+   EXPECT_TRUE(nssConfig.serverAddress == "http://localhost");
+   EXPECT_TRUE(nssConfig.adminTokenPath == "/etc/rstudio/tokens/admin");
+   EXPECT_TRUE(nssConfig.userTokenPath == "/etc/rstudio/tokens/user");
+   EXPECT_FALSE(nssConfig.verifyCerts);
+}
+
+TEST(NssConfigTest, NssConfigObjectGetsDefaultTokenPathsWhenNotSet) {
+
+   const auto config = "server-address=http://localhost";
+   rstudio::server::user_service::nss::NssConfig nssConfig;
+   EXPECT_FALSE(rstudio::server::user_service::nss::validateWorkbenchConfig(config, &nssConfig));
+   EXPECT_TRUE(nssConfig.serverAddress == "http://localhost");
+   EXPECT_TRUE(nssConfig.adminTokenPath == kNssDefaultAdminTokenPath);
+   EXPECT_TRUE(nssConfig.userTokenPath == kNssDefaultUserTokenPath);
+}
+
+TEST(NssConfigTest, NssConfigSerializationWorksAsExpected) {
+
+   core::FilePath tmp;
+   EXPECT_FALSE(core::FilePath::tempFilePath(".config", tmp));
+
+   rstudio::server::user_service::nss::NssConfig nssConfig;
+   nssConfig.serverAddress = "http://localhost";
+   nssConfig.adminTokenPath = "/var/lib/rstudio-server/t1";
+   nssConfig.userTokenPath = "/var/lib/rstudio-server/t2";
+   nssConfig.verifyCerts = false;
+   EXPECT_FALSE(writeConfig(tmp, nssConfig));
+
+   const auto expected = "server-address=http://localhost\n"
+                         "admin-token-path=/var/lib/rstudio-server/t1\n"
+                         "user-token-path=/var/lib/rstudio-server/t2\n"
+                         "verify-ssl-certs=0\n";
+
+   std::string contents;
+   EXPECT_FALSE(core::readStringFromFile(tmp, &contents));
+   EXPECT_TRUE(contents == expected);
+
+   NssConfig serialized;
+   EXPECT_FALSE(rstudio::server::user_service::nss::validateWorkbenchConfig(contents, &serialized));
+   EXPECT_TRUE(serialized.serverAddress == nssConfig.serverAddress);
+   EXPECT_TRUE(serialized.adminTokenPath == nssConfig.adminTokenPath);
+   EXPECT_TRUE(serialized.userTokenPath == nssConfig.userTokenPath);
+   EXPECT_TRUE(serialized.verifyCerts == nssConfig.verifyCerts);
+}
+
+TEST(NssConfigTest, NsswitchConfigIsValid) {
+
+   const auto config = "passwd: files pwb\n"
+                       "group: files pwb\n"
+                       "shadow: files pwb\n"
+                       "hosts: files dns\n"
+                       "networks: files\n"
+                       "protocols: db files\n"
+                       "services: db files\n"
+                       "ethers: db files\n"
+                       "rpc: db files\n"
+                       "netgroup: nis";
+   EXPECT_FALSE(validateNsswitchConfig(config));
+}
+
+TEST(NssConfigTest, NsswitchConfigWithActionsIsValid) {
+
+   const auto config = "passwd: files [NOTFOUND=return] pwb\n"
+                       "group: files [NOTFOUND=return] pwb\n"
+                       "shadow: files pwb\n"
+                       "hosts: files dns\n"
+                       "networks: files\n"
+                       "protocols: db files\n"
+                       "services: db files\n"
+                       "ethers: db files\n"
+                       "rpc: db files\n"
+                       "netgroup: nis";
+   EXPECT_FALSE(validateNsswitchConfig(config));
+}
+
+TEST(NssConfigTest, NsswitchConfigWithMissingPasswdEntryIsInvalid) {
+
+   const auto config = "passwd: files\n"
+                       "group: files pwb\n"
+                       "shadow: files pwb\n"
+                       "hosts: files dns\n"
+                       "networks: files\n"
+                       "protocols: db files\n"
+                       "services: db files\n"
+                       "ethers: db files\n"
+                       "rpc: db files\n"
+                       "netgroup: nis";
+   EXPECT_TRUE(validateNsswitchConfig(config));
+}
+
+TEST(NssConfigTest, NsswitchConfigWithMissingGroupEntryIsInvalid) {
+
+   const auto config = "passwd: files pwb\n"
+                       "group: files\n"
+                       "shadow: files pwb\n"
+                       "hosts: files dns\n"
+                       "networks: files\n"
+                       "protocols: db files\n"
+                       "services: db files\n"
+                       "ethers: db files\n"
+                       "rpc: db files\n"
+                       "netgroup: nis";
+   EXPECT_TRUE(validateNsswitchConfig(config));
+}
+
+TEST(NssConfigTest, NsswitchConfigWithMissingShadowEntryIsInvalid) {
+
+   const auto config = "passwd: files pwb\n"
+                       "group: files pwb\n"
+                       "shadow: files\n"
+                       "hosts: files dns\n"
+                       "networks: files\n"
+                       "protocols: db files\n"
+                       "services: db files\n"
+                       "ethers: db files\n"
+                       "rpc: db files\n"
+                       "netgroup: nis";
+   EXPECT_TRUE(validateNsswitchConfig(config));
+}
+
+TEST(NssConfigTest, NsswitchConfigWithMissingAllEntriesIsInvalid) {
+
+   const auto config = "passwd: files\n"
+                       "group: files\n"
+                       "shadow: files\n"
+                       "hosts: files dns\n"
+                       "networks: files\n"
+                       "protocols: db files\n"
+                       "services: db files\n"
+                       "ethers: db files\n"
+                       "rpc: db files\n"
+                       "netgroup: nis";
+   EXPECT_TRUE(validateNsswitchConfig(config));
 }
 
 } // namespace nss

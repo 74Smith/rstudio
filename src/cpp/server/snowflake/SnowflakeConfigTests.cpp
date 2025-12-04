@@ -13,24 +13,22 @@
  *
  */
 
-#include <tests/TestThat.hpp>
+#include <gtest/gtest.h>
 #include "SnowflakeConfig.hpp"
 
 namespace rstudio {
 namespace server {
 namespace snowflake {
 
-test_context("Snowflake Config Tests")
+TEST(SnowflakeConfigTest, ValidConfigurationLoads)
 {
-   test_that("Valid configuration can be loaded")
-   {
-      SnowflakeAccount expectedAccount(
-         "duloftf-posit_software_pbc",
-         "9c17476e-93e3-4351-bf48-afdebf4f3327",
-         "8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f",
-         "Partner Account");
+   SnowflakeAccount expectedAccount(
+      "duloftf-posit_software_pbc",
+      "9c17476e-93e3-4351-bf48-afdebf4f3327",
+      "8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f",
+      "Partner Account");
 
-      std::string testConfig = R"(
+   std::string testConfig = R"(
 [partner-account]
 name=Partner Account
 account=duloftf-posit_software_pbc
@@ -38,38 +36,38 @@ client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
 client-secret=8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f
 )";
 
-      SnowflakeConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(!errors);
+   SnowflakeConfig config;
+   const auto errors = config.load(testConfig);
+   EXPECT_FALSE(errors);
 
-      const auto accounts = config.getAccounts();
-      expect_equal(accounts.size(), 1);
-      auto it = accounts.begin();
-      for (; it != accounts.end(); ++it)
-      {
-         const SnowflakeAccount& account = *it;
-         expect_equal(account.displayName, expectedAccount.displayName);
-         expect_equal(account.accountId, expectedAccount.accountId);
-         expect_equal(account.client.id, expectedAccount.client.id);
-         expect_equal(account.client.secret, expectedAccount.client.secret);
-      }
-   }
-
-   test_that("Valid config with multiple accounts can be loaded")
+   const auto accounts = config.getAccounts();
+   EXPECT_TRUE(accounts.size() == 1);
+   auto it = accounts.begin();
+   for (; it != accounts.end(); ++it)
    {
-      SnowflakeAccount expectedAccount1(
-         "duloftf-posit_software_pbc",
-         "45e11c54-4ba1-44a9-8868-967ff7038d53",
-         "89f82827-cf97-4a89-a326-ec1c5304bf0f",
-         "Partner Account");
+      const SnowflakeAccount& account = *it;
+      EXPECT_TRUE(account.displayName == expectedAccount.displayName);
+      EXPECT_TRUE(account.accountId == expectedAccount.accountId);
+      EXPECT_TRUE(account.client.id == expectedAccount.client.id);
+      EXPECT_TRUE(account.client.secret == expectedAccount.client.secret);
+   }
+}
 
-      SnowflakeAccount expectedAccount2(
-         "duloftf-posit_software_pbc_2",
-         "9c17476e-93e3-4351-bf48-afdebf4f3327",
-         "8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f",
-         "Partner Account 2");
+TEST(SnowflakeConfigTest, ValidConfigWithMultipleAccountsLoads)
+{
+   SnowflakeAccount expectedAccount1(
+      "duloftf-posit_software_pbc",
+      "45e11c54-4ba1-44a9-8868-967ff7038d53",
+      "89f82827-cf97-4a89-a326-ec1c5304bf0f",
+      "Partner Account");
 
-      std::string testConfig = R"(
+   SnowflakeAccount expectedAccount2(
+      "duloftf-posit_software_pbc_2",
+      "9c17476e-93e3-4351-bf48-afdebf4f3327",
+      "8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f",
+      "Partner Account 2");
+
+   std::string testConfig = R"(
 [partner-account]
 name=Partner Account
 account=duloftf-posit_software_pbc
@@ -83,34 +81,34 @@ client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
 client-secret=8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f
 )";
 
-      SnowflakeConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(!errors);
+   SnowflakeConfig config;
+   const auto errors = config.load(testConfig);
+   EXPECT_FALSE(errors);
 
-      const auto accounts = config.getAccounts();
-      expect_equal(accounts.size(), 2);
-      auto it = accounts.begin();
-      for (; it != accounts.end(); ++it)
+   const auto accounts = config.getAccounts();
+   EXPECT_TRUE(accounts.size() == 2);
+   auto it = accounts.begin();
+   for (; it != accounts.end(); ++it)
+   {
+      const SnowflakeAccount& account = *it;
+      if (account.accountId == expectedAccount1.accountId)
       {
-         const SnowflakeAccount& account = *it;
-         if (account.accountId == expectedAccount1.accountId)
-         {
-            expect_equal(account.displayName, expectedAccount1.displayName);
-            expect_equal(account.client.id, expectedAccount1.client.id);
-            expect_equal(account.client.secret, expectedAccount1.client.secret);
-         }
-         else if (account.accountId == expectedAccount2.accountId)
-         {
-            expect_equal(account.displayName, expectedAccount2.displayName);
-            expect_equal(account.client.id, expectedAccount2.client.id);
-            expect_equal(account.client.secret, expectedAccount2.client.secret);
-         }
+         EXPECT_TRUE(account.displayName == expectedAccount1.displayName);
+         EXPECT_TRUE(account.client.id == expectedAccount1.client.id);
+         EXPECT_TRUE(account.client.secret == expectedAccount1.client.secret);
+      }
+      else if (account.accountId == expectedAccount2.accountId)
+      {
+         EXPECT_TRUE(account.displayName == expectedAccount2.displayName);
+         EXPECT_TRUE(account.client.id == expectedAccount2.client.id);
+         EXPECT_TRUE(account.client.secret == expectedAccount2.client.secret);
       }
    }
+}
 
-   test_that("Invalid configuration fails to load: bad parameter")
-   {
-      std::string testConfig = R"(
+TEST(SnowflakeConfigTest, InvalidConfigWithBadParameterFailsToLoad)
+{
+   std::string testConfig = R"(
 [partner-account]
 name=Partner Account
 account=duloftf-posit_software_pbc
@@ -119,56 +117,56 @@ client-secret=8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f
 some-param=bad
 )";
 
-      SnowflakeConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(errors);
-   }
+   SnowflakeConfig config;
+   const auto errors = config.load(testConfig);
+   EXPECT_TRUE(errors);
+}
 
-   test_that("Invalid configuration fails to load: missing account parameter")
-   {
-      std::string testConfig = R"(
+TEST(SnowflakeConfigTest, InvalidConfigWithMissingAccountParameterFailsToLoad)
+{
+   std::string testConfig = R"(
 [partner-account]
 name=Partner Account
 client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
 client-secret=8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f
 )";
 
-      SnowflakeConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(errors);
-   }
+   SnowflakeConfig config;
+   const auto errors = config.load(testConfig);
+   EXPECT_TRUE(errors);
+}
 
-   test_that("Invalid configuration fails to load: missing client-id parameter")
-   {
-      std::string testConfig = R"(
+TEST(SnowflakeConfigTest, InvalidConfigWithMissingClientIdFailsToLoad)
+{
+   std::string testConfig = R"(
 [partner-account]
 name=Partner Account
 account=duloftf-posit_software_pbc
 client-secret=8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f
 )";
 
-      SnowflakeConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(errors);
-   }
+   SnowflakeConfig config;
+   const auto errors = config.load(testConfig);
+   EXPECT_TRUE(errors);
+}
 
-   test_that("Invalid configuration fails to load: missing client-secret parameter")
-   {
-      std::string testConfig = R"(
+TEST(SnowflakeConfigTest, InvalidConfigWithMissingClientSecretFailsToLoad)
+{
+   std::string testConfig = R"(
 [partner-account]
 name=Partner Account
 account=duloftf-posit_software_pbc
 client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
 )";
 
-      SnowflakeConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(errors);
-   }
+   SnowflakeConfig config;
+   const auto errors = config.load(testConfig);
+   EXPECT_TRUE(errors);
+}
 
-   test_that("Invalid configuration fails to load: empty account parameter")
-   {
-      std::string testConfig = R"(
+TEST(SnowflakeConfigTest, InvalidConfigWithEmptyAccountParameterFailsToLoad)
+{
+   std::string testConfig = R"(
 [partner-account]
 name=Partner Account
 account=
@@ -176,14 +174,14 @@ client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
 client-secret=8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f
 )";
 
-      SnowflakeConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(errors);
-   }
+   SnowflakeConfig config;
+   const auto errors = config.load(testConfig);
+   EXPECT_TRUE(errors);
+}
 
-   test_that("Invalid configuration fails to load: empty client-id parameter")
-   {
-      std::string testConfig = R"(
+TEST(SnowflakeConfigTest, InvalidConfigWithEmptyClientIdFailsToLoad)
+{
+   std::string testConfig = R"(
 [partner-account]
 name=Partner Account
 account=duloftf-posit_software_pbc
@@ -191,14 +189,14 @@ client-id=
 client-secret=8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f
 )";
 
-      SnowflakeConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(errors);
-   }
+   SnowflakeConfig config;
+   const auto errors = config.load(testConfig);
+   EXPECT_TRUE(errors);
+}
 
-   test_that("Invalid configuration fails to load: empty client-secret parameter")
-   {
-      std::string testConfig = R"(
+TEST(SnowflakeConfigTest, InvalidConfigWithEmptyClientSecretFailsToLoad)
+{
+   std::string testConfig = R"(
 [partner-account]
 name=Partner Account
 account=duloftf-posit_software_pbc
@@ -206,14 +204,14 @@ client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
 client-secret=
 )";
 
-      SnowflakeConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(errors);
-   }
+   SnowflakeConfig config;
+   const auto errors = config.load(testConfig);
+   EXPECT_TRUE(errors);
+}
 
-   test_that("Can add an account")
-   {
-      std::string testConfig = R"(
+TEST(SnowflakeConfigTest, CanAddAccount)
+{
+   std::string testConfig = R"(
 [partner-account]
 name=Partner Account
 account=duloftf-posit_software_pbc
@@ -221,83 +219,81 @@ client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
 client-secret=8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f
 )";
 
-      SnowflakeConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(!errors);
+   SnowflakeConfig config;
+   const auto errors = config.load(testConfig);
+   EXPECT_FALSE(errors);
 
-      SnowflakeAccount newAccount(
-         "duloftf-posit_software_pbc_2",
-         "9c17476e-93e3-4351-bf48-afdebf4f3327",
-         "8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f",
-         "Partner Account 2");
+   SnowflakeAccount newAccount(
+      "duloftf-posit_software_pbc_2",
+      "9c17476e-93e3-4351-bf48-afdebf4f3327",
+      "8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f",
+      "Partner Account 2");
 
-      const auto error = config.addAccount(newAccount);
-      expect_true(!error);
+   const auto error = config.addAccount(newAccount);
+   EXPECT_FALSE(error);
 
-      const auto accounts = config.getAccounts();
-      expect_equal(accounts.size(), 2);
-      auto it = accounts.begin();
-      for (; it != accounts.end(); ++it)
-      {
-         const SnowflakeAccount& account = *it;
-         if (account.accountId == newAccount.accountId)
-         {
-            expect_equal(account.displayName, newAccount.displayName);
-            expect_equal(account.client.id, newAccount.client.id);
-            expect_equal(account.client.secret, newAccount.client.secret);
-         }
-      }
-   
-   }
-
-   test_that("Cannot add duplicate account")
+   const auto accounts = config.getAccounts();
+   EXPECT_TRUE(accounts.size() == 2);
+   auto it = accounts.begin();
+   for (; it != accounts.end(); ++it)
    {
-      std::string testConfig = R"(
-[partner-account]
-name=Partner Account
-account=duloftf-posit_software_pbc
-client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
-client-secret=8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f
-)";
-
-      SnowflakeConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(!errors);
-
-      SnowflakeAccount newAccount(
-         "duloftf-posit_software_pbc",
-         "9c17476e-93e3-4351-bf48-afdebf4f3327",
-         "8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f",
-         "Partner Account 2");
-
-      const auto error = config.addAccount(newAccount);
-      expect_true(error);
-   }
-
-   test_that("When displayName not provided, it is constructed from account id")
-   {
-      std::string testConfig = R"(
-[partner-account]
-account=duloftf-posit_software_pbc
-client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
-client-secret=8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f
-)";
-
-      SnowflakeConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(!errors);
-
-      const auto accounts = config.getAccounts();
-      expect_equal(accounts.size(), 1);
-      auto it = accounts.begin();
       const SnowflakeAccount& account = *it;
-      expect_equal(account.displayName, "POSIT_SOFTWARE_PBC");
-      
+      if (account.accountId == newAccount.accountId)
+      {
+         EXPECT_TRUE(account.displayName == newAccount.displayName);
+         EXPECT_TRUE(account.client.id == newAccount.client.id);
+         EXPECT_TRUE(account.client.secret == newAccount.client.secret);
+      }
    }
+}
 
-   test_that("Cannot have duplicate section headers")
-   {
-      std::string testConfig = R"(
+TEST(SnowflakeConfigTest, CannotAddDuplicateAccount)
+{
+   std::string testConfig = R"(
+[partner-account]
+name=Partner Account
+account=duloftf-posit_software_pbc
+client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
+client-secret=8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f
+)";
+
+   SnowflakeConfig config;
+   const auto errors = config.load(testConfig);
+   EXPECT_FALSE(errors);
+
+   SnowflakeAccount newAccount(
+      "duloftf-posit_software_pbc",
+      "9c17476e-93e3-4351-bf48-afdebf4f3327",
+      "8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f",
+      "Partner Account 2");
+
+   const auto error = config.addAccount(newAccount);
+   EXPECT_TRUE(error);
+}
+
+TEST(SnowflakeConfigTest, DisplayNameIsConstructedFromAccountIdWhenNotProvided)
+{
+   std::string testConfig = R"(
+[partner-account]
+account=duloftf-posit_software_pbc
+client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
+client-secret=8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f
+)";
+
+   SnowflakeConfig config;
+   const auto errors = config.load(testConfig);
+   EXPECT_FALSE(errors);
+
+   const auto accounts = config.getAccounts();
+   EXPECT_TRUE(accounts.size() == 1);
+   auto it = accounts.begin();
+   const SnowflakeAccount& account = *it;
+   EXPECT_TRUE(account.displayName == "POSIT_SOFTWARE_PBC");
+}
+
+TEST(SnowflakeConfigTest, CannotHaveDuplicateSectionHeaders)
+{
+   std::string testConfig = R"(
 [pwb-dev-localhost]
 account=duloftf-posit_software_pbc_dev
 client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
@@ -309,13 +305,12 @@ client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
 client-secret=8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f
 )";
 
-      SnowflakeConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(errors);
+   SnowflakeConfig config;
+   const auto errors = config.load(testConfig);
+   EXPECT_TRUE(errors);
 
-      const auto accounts = config.getAccounts();
-      expect_equal(accounts.size(), 0);
-   }
+   const auto accounts = config.getAccounts();
+   EXPECT_TRUE(accounts.size() == 0);
 }
 
 } // namespace snowflake

@@ -22,183 +22,175 @@
 #include <shared_core/Error.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
-#include <tests/TestThat.hpp>
+#include <gtest/gtest.h>
 
 
 namespace rstudio {
 namespace server {
 namespace jupyter {
 
-test_context("Jupyter")
+TEST(JupyterTest, InvalidVersionDetectionDefaultsToConfigured)
 {
-   test_that("Invalid version detection defaults")
-   {
-      JupyterVersionInfo labInfo;
-      labInfo.defaultVersion = "1.2.3";
-      labInfo.friendlyName = "Lab";
-      labInfo.jupyterCommand = "lab";
-      labInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
-      labInfo.version = "auto";
+   JupyterVersionInfo labInfo;
+   labInfo.defaultVersion = "1.2.3";
+   labInfo.friendlyName = "Lab";
+   labInfo.jupyterCommand = "lab";
+   labInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
+   labInfo.version = "auto";
 
-      JupyterVersion labVersion(labInfo);
-      CHECK(labVersion.isValid());
-      CHECK(labVersion.versionMajor() == 1);
-      CHECK(labVersion.versionMinor() == 2);
-      CHECK(labVersion.versionPatch() == 3);
+   JupyterVersion labVersion(labInfo);
+   EXPECT_TRUE(labVersion.isValid());
+   EXPECT_TRUE(labVersion.versionMajor() == 1);
+   EXPECT_TRUE(labVersion.versionMinor() == 2);
+   EXPECT_TRUE(labVersion.versionPatch() == 3);
 
-      JupyterVersionInfo notebookInfo;
-      notebookInfo.defaultVersion = "2.4.5";
-      notebookInfo.friendlyName = "Notebook";
-      notebookInfo.jupyterCommand = "notebook";
-      notebookInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
-      notebookInfo.version = "auto";
+   JupyterVersionInfo notebookInfo;
+   notebookInfo.defaultVersion = "2.4.5";
+   notebookInfo.friendlyName = "Notebook";
+   notebookInfo.jupyterCommand = "notebook";
+   notebookInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
+   notebookInfo.version = "auto";
 
-      JupyterVersion notebookVersion(notebookInfo);
-      CHECK(notebookVersion.isValid());
-      CHECK(notebookVersion.versionMajor() == 2);
-      CHECK(notebookVersion.versionMinor() == 4);
-      CHECK(notebookVersion.versionPatch() == 5);
-   }
+   JupyterVersion notebookVersion(notebookInfo);
+   EXPECT_TRUE(notebookVersion.isValid());
+   EXPECT_TRUE(notebookVersion.versionMajor() == 2);
+   EXPECT_TRUE(notebookVersion.versionMinor() == 4);
+   EXPECT_TRUE(notebookVersion.versionPatch() == 5);
+}
 
-   test_that("Specific version specifications work")
-   {
-      JupyterVersionInfo labInfo;
-      labInfo.version = "3.15.6";
-      labInfo.friendlyName = "Lab";
-      labInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
-      labInfo.jupyterCommand = "lab";
+TEST(JupyterTest, SpecificVersionSpecificationsWork)
+{
+   JupyterVersionInfo labInfo;
+   labInfo.version = "3.15.6";
+   labInfo.friendlyName = "Lab";
+   labInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
+   labInfo.jupyterCommand = "lab";
 
-      JupyterVersion labVersion(labInfo);
-      CHECK(labVersion.isValid());
-      CHECK(labVersion.versionMajor() == 3);
-      CHECK(labVersion.versionMinor() == 15);
-      CHECK(labVersion.versionPatch() == 6);
+   JupyterVersion labVersion(labInfo);
+   EXPECT_TRUE(labVersion.isValid());
+   EXPECT_TRUE(labVersion.versionMajor() == 3);
+   EXPECT_TRUE(labVersion.versionMinor() == 15);
+   EXPECT_TRUE(labVersion.versionPatch() == 6);
 
-      JupyterVersionInfo notebookInfo;
-      notebookInfo.version = "154.13.6421";
-      notebookInfo.friendlyName = "Notebook";
-      notebookInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
-      notebookInfo.jupyterCommand = "notebook";
+   JupyterVersionInfo notebookInfo;
+   notebookInfo.version = "154.13.6421";
+   notebookInfo.friendlyName = "Notebook";
+   notebookInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
+   notebookInfo.jupyterCommand = "notebook";
 
-      JupyterVersion notebookVersion(notebookInfo);
-      CHECK(notebookVersion.isValid());
-      CHECK(notebookVersion.versionMajor() == 154);
-      CHECK(notebookVersion.versionMinor() == 13);
-      CHECK(notebookVersion.versionPatch() == 6421);
-   }
+   JupyterVersion notebookVersion(notebookInfo);
+   EXPECT_TRUE(notebookVersion.isValid());
+   EXPECT_TRUE(notebookVersion.versionMajor() == 154);
+   EXPECT_TRUE(notebookVersion.versionMinor() == 13);
+   EXPECT_TRUE(notebookVersion.versionPatch() == 6421);
+}
 
-   test_that("Short version parsing works")
-   {
-      JupyterVersionInfo labInfo;
-      labInfo.version = "10.2";
-      labInfo.friendlyName = "Lab";
-      labInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
-      labInfo.jupyterCommand = "lab";
+TEST(JupyterTest, ShortVersionParsingWorks)
+{
+   JupyterVersionInfo labInfo;
+   labInfo.version = "10.2";
+   labInfo.friendlyName = "Lab";
+   labInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
+   labInfo.jupyterCommand = "lab";
 
-      JupyterVersion labVersion(labInfo);
-      CHECK(labVersion.isValid());
-      CHECK(labVersion.versionMajor() == 10);
-      CHECK(labVersion.versionMinor() == 2);
-      CHECK(labVersion.versionPatch() == 0);
+   JupyterVersion labVersion(labInfo);
+   EXPECT_TRUE(labVersion.isValid());
+   EXPECT_TRUE(labVersion.versionMajor() == 10);
+   EXPECT_TRUE(labVersion.versionMinor() == 2);
+   EXPECT_TRUE(labVersion.versionPatch() == 0);
 
-      JupyterVersionInfo notebookInfo;
-      notebookInfo.version = "5";
-      notebookInfo.friendlyName = "Notebook";
-      notebookInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
-      notebookInfo.jupyterCommand = "notebook";
+   JupyterVersionInfo notebookInfo;
+   notebookInfo.version = "5";
+   notebookInfo.friendlyName = "Notebook";
+   notebookInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
+   notebookInfo.jupyterCommand = "notebook";
 
-      JupyterVersion notebookVersion(notebookInfo);
-      CHECK(notebookVersion.isValid());
-      CHECK(notebookVersion.versionMajor() == 5);
-      CHECK(notebookVersion.versionMinor() == 0);
-      CHECK(notebookVersion.versionPatch() == 0);
-   }
+   JupyterVersion notebookVersion(notebookInfo);
+   EXPECT_TRUE(notebookVersion.isValid());
+   EXPECT_TRUE(notebookVersion.versionMajor() == 5);
+   EXPECT_TRUE(notebookVersion.versionMinor() == 0);
+   EXPECT_TRUE(notebookVersion.versionPatch() == 0);
+}
 
-   test_that("Invalid version string parsing gives an invalid version")
-   {
-      JupyterVersionInfo labInfo;
-      labInfo.version = ".5d4-a3-invalid";
-      labInfo.friendlyName = "Lab";
-      labInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
-      labInfo.jupyterCommand = "lab";
+TEST(JupyterTest, InvalidVersionStringGivesInvalidVersion)
+{
+   JupyterVersionInfo labInfo;
+   labInfo.version = ".5d4-a3-invalid";
+   labInfo.friendlyName = "Lab";
+   labInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
+   labInfo.jupyterCommand = "lab";
 
-      JupyterVersion labVersion(labInfo);
-      CHECK(!labVersion.isValid());
-   }
+   JupyterVersion labVersion(labInfo);
+   EXPECT_TRUE(!labVersion.isValid());
+}
 
-   test_that("Version comparisons work")
-   {
-      JupyterVersionInfo labInfo;
-      labInfo.version = "10.12.13";
-      labInfo.friendlyName = "Lab";
-      labInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
-      labInfo.jupyterCommand = "lab";
+TEST(JupyterTest, VersionComparisonsWork)
+{
+   JupyterVersionInfo labInfo;
+   labInfo.version = "10.12.13";
+   labInfo.friendlyName = "Lab";
+   labInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
+   labInfo.jupyterCommand = "lab";
 
-      JupyterVersion labVersion(labInfo);
-      CHECK(labVersion.isValid());
-      CHECK(labVersion == JupyterVersion(10, 12, 13));
-      CHECK(labVersion < JupyterVersion(10, 12, 15));
-      CHECK(labVersion < JupyterVersion(10, 15, 0));
-      CHECK(labVersion < JupyterVersion(11, 12, 13));
-      CHECK(labVersion <= JupyterVersion(10, 12, 13));
-      CHECK(labVersion <= JupyterVersion(11, 12, 13));
-      CHECK(labVersion > JupyterVersion(10, 12, 12));
-      CHECK(labVersion > JupyterVersion(10, 11, 13));
-      CHECK(labVersion > JupyterVersion(9, 12, 13));
-      CHECK(labVersion >= JupyterVersion(10, 12, 13));
-      CHECK(labVersion >= JupyterVersion(9, 12, 13));
-   } 
+   JupyterVersion labVersion(labInfo);
+   EXPECT_TRUE(labVersion.isValid());
+   EXPECT_TRUE(labVersion == JupyterVersion(10, 12, 13));
+   EXPECT_TRUE(labVersion < JupyterVersion(10, 12, 15));
+   EXPECT_TRUE(labVersion < JupyterVersion(10, 15, 0));
+   EXPECT_TRUE(labVersion < JupyterVersion(11, 12, 13));
+   EXPECT_TRUE(labVersion <= JupyterVersion(10, 12, 13));
+   EXPECT_TRUE(labVersion <= JupyterVersion(11, 12, 13));
+   EXPECT_TRUE(labVersion > JupyterVersion(10, 12, 12));
+   EXPECT_TRUE(labVersion > JupyterVersion(10, 11, 13));
+   EXPECT_TRUE(labVersion > JupyterVersion(9, 12, 13));
+   EXPECT_TRUE(labVersion >= JupyterVersion(10, 12, 13));
+   EXPECT_TRUE(labVersion >= JupyterVersion(9, 12, 13));
+}
 
-   test_that("validInstallation works for configured exe")
-   {
-      // TODO: skipped because cannot dynamically set the exe
-   }
-   
-   test_that("validInstallation works for environment variable")
-   {
-      // TODO: failure once we can unset the exe
+TEST(JupyterTest, ValidInstallationWorksForEnvironmentVariable)
+{
+   // TODO: failure once we can unset the exe
 
-      // create a temp file to represent jupyter
-      core::FilePath tempFilePath;
-      core::Error error = core::FilePath::tempFilePath(kJupyterExecutableName, tempFilePath);
-      core::writeStringToFile(tempFilePath, "");
-      expect_true(tempFilePath.exists());
+   // create a temp file to represent jupyter
+   core::FilePath tempFilePath;
+   core::Error error = core::FilePath::tempFilePath(kJupyterExecutableName, tempFilePath);
+   core::writeStringToFile(tempFilePath, "");
+   EXPECT_TRUE(tempFilePath.exists());
 
-      // set env var
-      core::system::setenv(kJupyterPathEnvVar, tempFilePath.getAbsolutePath());
+   // set env var
+   core::system::setenv(kJupyterPathEnvVar, tempFilePath.getAbsolutePath());
 
-      CHECK(validInstallation());
+   EXPECT_TRUE(validInstallation());
 
-      // cleanup
-      core::system::unsetenv(kJupyterPathEnvVar);
-      tempFilePath.removeIfExists();
-   }
+   // cleanup
+   core::system::unsetenv(kJupyterPathEnvVar);
+   tempFilePath.removeIfExists();
+}
 
-   test_that("validInstallation works for PATH")
-   {
-      // TODO: failure once we can unset the exe
+TEST(JupyterTest, ValidInstallationWorksForPath)
+{
+   // TODO: failure once we can unset the exe
 
-      // create directory
-      core::FilePath tempFilePath;
-      core::Error error = core::FilePath::tempFilePath(kJupyterExecutableName, tempFilePath);
-      error = tempFilePath.ensureDirectory();
-      expect_true(tempFilePath.exists());
+   // create directory
+   core::FilePath tempFilePath;
+   core::Error error = core::FilePath::tempFilePath(kJupyterExecutableName, tempFilePath);
+   error = tempFilePath.ensureDirectory();
+   EXPECT_TRUE(tempFilePath.exists());
 
-      // create "binary" and ensure it is executable
-      core::FilePath binPath = tempFilePath.completeChildPath(kJupyterExecutableName);
-      core::writeStringToFile(binPath, "");
-      binPath.changeFileMode("0777");
-      expect_true(binPath.exists());
+   // create "binary" and ensure it is executable
+   core::FilePath binPath = tempFilePath.completeChildPath(kJupyterExecutableName);
+   core::writeStringToFile(binPath, "");
+   binPath.changeFileMode("0777");
+   EXPECT_TRUE(binPath.exists());
 
-      std::string prevPath = core::system::getenv("PATH");
-      core::system::setenv("PATH", tempFilePath.getAbsolutePath() + ":" + prevPath);
+   std::string prevPath = core::system::getenv("PATH");
+   core::system::setenv("PATH", tempFilePath.getAbsolutePath() + ":" + prevPath);
 
-      CHECK(validInstallation());
+   EXPECT_TRUE(validInstallation());
 
-      // cleanup
-      tempFilePath.removeIfExists();
-      core::system::setenv("PATH", prevPath);
-   }
+   // cleanup
+   tempFilePath.removeIfExists();
+   core::system::setenv("PATH", prevPath);
 }
 
 } // namespace jupyter

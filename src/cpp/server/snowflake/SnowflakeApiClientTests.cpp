@@ -13,7 +13,7 @@
  *
  */
 
-#include <tests/TestThat.hpp>
+#include <gtest/gtest.h>
 
 #include <core/http/URL.hpp>
 
@@ -49,7 +49,7 @@ class MockTransaction
 
 class MockSendRequestSequence
 {
- public:
+public:
    Error sendRequest(const http::Request& request, http::Response* response)
    {
       if (mockTransactions_.empty())
@@ -81,7 +81,7 @@ class MockSendRequestSequence
                       expected.headers().end(),
                       [&actual](const http::Header& header)
                       {
-                        if (header.name == "Content-Length") return true; 
+                         if (header.name == "Content-Length") return true; 
                          return actual.containsHeader(header.name) &&
                                 actual.headerValue(header.name) == header.value;
                       });
@@ -100,16 +100,13 @@ class MockSendRequestSequence
 
 
    // function called expect for adding a MockTransaction that allows chaining
-   MockSendRequestSequence& expect(MockTransaction* mockTransaction)
+   MockSendRequestSequence& expect(MockTransaction& mockTransaction)
    {
-      if (mockTransaction != nullptr)
-      {
-         mockTransactions_.push_back(mockTransaction);
-      }
+      mockTransactions_.push_back(&mockTransaction);
       return *this;
    }
 
- private:
+private:
    std::vector<MockTransaction*> mockTransactions_;
    int num{0};
 };
@@ -133,8 +130,8 @@ static constexpr const char* emptyRolesResponseBody = R"(
 })";
 
 void expectedGetRolesRequest(http::Request& expectedRequest,
-                                             const std::string& issuer,
-                                             const std::string& token)
+                                           const std::string& issuer,
+                                           const std::string& token)
 {
    http::URL url(issuer);
    expectedRequest.setMethod("POST");
@@ -151,104 +148,101 @@ void expectedGetRolesRequest(http::Request& expectedRequest,
    expectedRequest.setBody(requestBody.write());
 }
 
-test_context("SnowflakeApiClient Tests")
+TEST(SnowflakeApiClientTest, GetCurrentAvailableRolesSucceeds) 
 {
-   test_that("Get current available roles should succeed")
-   {
-      SnowflakeAccount account;
-      account.client.issuer = "https://test.snowflakecomputing.com/oauth";
-      const std::string token = "token";
+   SnowflakeAccount account;
+   account.client.issuer = "https://test.snowflakecomputing.com/oauth";
+   const std::string token = "token";
 
-      http::Request expectedRequest;
-      expectedGetRolesRequest(expectedRequest, account.client.issuer, token);
+   http::Request expectedRequest;
+   expectedGetRolesRequest(expectedRequest, account.client.issuer, token);
 
-      http::Response response;
-      response.setBody(refreshRolesResponseBody);
-      response.setStatusCode(http::status::Ok);
+   http::Response response;
+   response.setBody(refreshRolesResponseBody);
+   response.setStatusCode(http::status::Ok);
 
-      MockTransaction mockTransaction;
-      mockTransaction.when(expectedRequest).thenReturn(response);
+   MockTransaction mockTransaction;
+   mockTransaction.when(expectedRequest).thenReturn(response);
 
-      MockSendRequestSequence requestSequence;
-      requestSequence.expect(&mockTransaction);
+   MockSendRequestSequence requestSequence;
+   requestSequence.expect(mockTransaction);
 
-      SnowflakeApiClient client(
-         [&](const http::Request& request, http::Response* response)
-         {
-            return requestSequence.sendRequest(request, response);
-         });
+   SnowflakeApiClient client(
+      [&](const http::Request& request, http::Response* response)
+      {
+         return requestSequence.sendRequest(request, response);
+      });
 
-      auto result = client.getCurrentAvailableRoles(account, token);
-      expect_true(result);
+   auto result = client.getCurrentAvailableRoles(account, token);
+   EXPECT_TRUE(result);
 
-      const auto roles = result.value();
-      expect_equal(roles.getSize(), 4);
-      expect_equal(roles[0].getString(), "DEVELOPER");
-      expect_equal(roles[1].getString(), "\"APP GROUP - SNOWFLAKE-DEV - DEVELOPER\"");
-      expect_equal(roles[2].getString(), "PUBLIC");
-      expect_equal(roles[3].getString(), "TUTORIAL");
-   }
+   const auto roles = result.value();
+   EXPECT_TRUE(roles.getSize() == 4);
+   EXPECT_TRUE(roles[0].getString() == "DEVELOPER");
+   EXPECT_TRUE(roles[1].getString() == "\"APP GROUP - SNOWFLAKE-DEV - DEVELOPER\"");
+   EXPECT_TRUE(roles[2].getString() == "PUBLIC");
+   EXPECT_TRUE(roles[3].getString() == "TUTORIAL");
+}
 
-   test_that("Get current available roles empty result should succeed")
-   {
-      SnowflakeAccount account;
-      account.client.issuer = "https://test.snowflakecomputing.com/oauth";
-      const std::string token = "token";
+TEST(SnowflakeApiClientTest, GetCurrentAvailableRolesEmptyResultSucceeds) 
+{
+   SnowflakeAccount account;
+   account.client.issuer = "https://test.snowflakecomputing.com/oauth";
+   const std::string token = "token";
 
-      http::Request expectedRequest;
-      expectedGetRolesRequest(expectedRequest, account.client.issuer, token);
+   http::Request expectedRequest;
+   expectedGetRolesRequest(expectedRequest, account.client.issuer, token);
 
-      http::Response response;
-      response.setBody(emptyRolesResponseBody);
-      response.setStatusCode(http::status::Ok);
+   http::Response response;
+   response.setBody(emptyRolesResponseBody);
+   response.setStatusCode(http::status::Ok);
 
-      MockTransaction mockTransaction;
-      mockTransaction.when(expectedRequest).thenReturn(response);
+   MockTransaction mockTransaction;
+   mockTransaction.when(expectedRequest).thenReturn(response);
 
-      MockSendRequestSequence requestSequence;
-      requestSequence.expect(&mockTransaction);
+   MockSendRequestSequence requestSequence;
+   requestSequence.expect(mockTransaction);
 
-      SnowflakeApiClient client(
-         [&](const http::Request& request, http::Response* response)
-         {
-            return requestSequence.sendRequest(request, response);
-         });
+   SnowflakeApiClient client(
+      [&](const http::Request& request, http::Response* response)
+      {
+         return requestSequence.sendRequest(request, response);
+      });
 
-      auto result = client.getCurrentAvailableRoles(account, token);
-      expect_true(result);
+   auto result = client.getCurrentAvailableRoles(account, token);
+   EXPECT_TRUE(result);
 
-      const auto roles = result.value();
-      expect_equal(roles.getSize(), 0);
-   }
+   const auto roles = result.value();
+   EXPECT_TRUE(roles.getSize() == 0);
+}
 
-   test_that("Get current available roles http error should fail")
-   {
-      SnowflakeAccount account;
-      account.client.issuer = "https://test.snowflakecomputing.com/oauth";
-      const std::string token = "token";
+TEST(SnowflakeApiClientTest, GetCurrentAvailableRolesHttpErrorFails) 
+{
+   SnowflakeAccount account;
+   account.client.issuer = "https://test.snowflakecomputing.com/oauth";
+   const std::string token = "token";
 
-      http::Request expectedRequest;
-      expectedGetRolesRequest(expectedRequest, account.client.issuer, token);
+   http::Request expectedRequest;
+   expectedGetRolesRequest(expectedRequest, account.client.issuer, token);
 
-      http::Response response;
-      response.setBody(refreshRolesResponseBody);
-      response.setStatusCode(http::status::InternalServerError);
+   http::Response response;
+   response.setBody(refreshRolesResponseBody);
+   response.setStatusCode(http::status::InternalServerError);
 
-      MockTransaction mockTransaction;
-      mockTransaction.when(expectedRequest).thenReturn(response);
+   MockTransaction mockTransaction;
+   mockTransaction.when(expectedRequest).thenReturn(response);
 
-      MockSendRequestSequence requestSequence;
-      requestSequence.expect(&mockTransaction);
+   MockSendRequestSequence requestSequence;
+   requestSequence.expect(mockTransaction);
 
-      SnowflakeApiClient client(
-         [&](const http::Request& request, http::Response* response)
-         {
-            return requestSequence.sendRequest(request, response);
-         });
+   SnowflakeApiClient client(
+      [&](const http::Request& request, http::Response* response)
+      {
+         return requestSequence.sendRequest(request, response);
+      });
 
-      auto result = client.getCurrentAvailableRoles(account, token);
-      expect_false(result);
-   }
+   auto result = client.getCurrentAvailableRoles(account, token);
+   EXPECT_FALSE(result);
 }
 
 } // namespace snowflake

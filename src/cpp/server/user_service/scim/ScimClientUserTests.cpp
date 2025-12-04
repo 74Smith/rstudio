@@ -12,7 +12,8 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-#include <tests/TestThat.hpp>
+
+#include <gtest/gtest.h>
 
 #include "ScimClientTestFixture.hpp"
 
@@ -20,366 +21,394 @@ namespace rstudio {
 namespace server {
 namespace user_service {
 
-TEST_CASE_METHOD(ScimClientTestFixture, "ScimClient User Tests", "[scim][user]")
+class UserFixture : public ScimClientTestFixture
 {
-   SECTION("Lock user operations")
-   {
-      SECTION("should succeed")
-      {
-         expectUserLookup("testuser", responseBody);
-         expectLockOperation("4", true);
-         
-         Error error = client->lockUser("testuser");
-         REQUIRE_FALSE(error);
-      }
+};
 
-      SECTION("should fail with empty result")
-      {
-         expectUserLookup("testuser", emptyResponseBody);
-         
-         Error error = client->lockUser("testuser");
-         expectErrorCode(error, errc::UserNotFoundError);
-      }
+// Lock user operations tests
 
-      SECTION("should fail with multiple results")
-      {
-         expectUserLookup("testuser", multipleResponseBody);
-         
-         Error error = client->lockUser("testuser");
-         expectErrorCode(error, errc::TooManyUsersFoundError);
-      }
 
-      SECTION("should fail with incorrect username")
-      {
-         expectUserLookup("testuser", responseBodyIncorrectUsername);
-         
-         Error error = client->lockUser("testuser");
-         expectErrorCode(error, errc::UserMismatchError);
-      }
+TEST_F(UserFixture, LockUser)
+{
+   expectUserLookup("testuser", responseBody);
+   expectLockOperation("4", true);
+   
+   Error error = client->lockUser("testuser");
+   ASSERT_FALSE(error);
+}
 
-      SECTION("should fail with HTTP error on GET")
-      {
-         expectUserLookup("testuser", "", http::status::InternalServerError);
-         
-         Error error = client->lockUser("testuser");
-         expectErrorCode(error, errc::UserServiceError);
-      }
 
-      SECTION("should fail with HTTP error on PATCH")
-      {
-         expectUserLookup("testuser", responseBody);
-         
-         auto* patchTx = new MockTransaction();
-         http::Request req;
-         expectedLockPatchRequest(req, "4", true);
-         http::Response resp;
-         resp.setStatusCode(http::status::InternalServerError);
-         patchTx->when(req).thenReturn(resp);
-         requestSequence.expect(patchTx);
-         
-         Error error = client->lockUser("testuser");
-         expectErrorCode(error, errc::UserServiceError);
-      }
+TEST_F(UserFixture, LockUserEmptyResult)
+{
+   expectUserLookup("testuser", emptyResponseBody);
+   
+   Error error = client->lockUser("testuser");
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserNotFoundError));
+}
 
-      SECTION("should succeed with 204 No Content")
-      {
-         expectUserLookup("testuser", responseBody);
-         
-         auto* patchTx = new MockTransaction();
-         http::Request req;
-         expectedLockPatchRequest(req, "4", true);
-         http::Response resp;
-         resp.setStatusCode(http::status::NoContent);
-         patchTx->when(req).thenReturn(resp);
-         requestSequence.expect(patchTx);
-         
-         Error error = client->lockUser("testuser");
-         REQUIRE_FALSE(error);
-      }
-   }
 
-   SECTION("Unlock user operations")
-   {
-      SECTION("should succeed")
-      {
-         expectUserLookup("testuser", responseBody);
-         expectLockOperation("4", false);
-         
-         Error error = client->unlockUser("testuser");
-         REQUIRE_FALSE(error);
-      }
+TEST_F(UserFixture, LockUserMultipleResults)
+{
+   expectUserLookup("testuser", multipleResponseBody);
+   
+   Error error = client->lockUser("testuser");
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::TooManyUsersFoundError));
+}
 
-      SECTION("should fail with empty result")
-      {
-         expectUserLookup("testuser", emptyResponseBody);
-         
-         Error error = client->unlockUser("testuser");
-         expectErrorCode(error, errc::UserNotFoundError);
-      }
 
-      SECTION("should fail with multiple results")
-      {
-         expectUserLookup("testuser", multipleResponseBody);
-         
-         Error error = client->unlockUser("testuser");
-         expectErrorCode(error, errc::TooManyUsersFoundError);
-      }
+TEST_F(UserFixture, LockUserWrongUsername)
+{
+   expectUserLookup("testuser", responseBodyIncorrectUsername);
+   
+   Error error = client->lockUser("testuser");
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserMismatchError));
+}
 
-      SECTION("should fail with incorrect username")
-      {
-         expectUserLookup("testuser", responseBodyIncorrectUsername);
-         
-         Error error = client->unlockUser("testuser");
-         expectErrorCode(error, errc::UserMismatchError);
-      }
 
-      SECTION("should fail with HTTP error on GET")
-      {
-         expectUserLookup("testuser", "", http::status::InternalServerError);
-         
-         Error error = client->unlockUser("testuser");
-         expectErrorCode(error, errc::UserServiceError);
-      }
+TEST_F(UserFixture, LockUserShouldFailWithHttpErrorOnGet)
+{
+   expectUserLookup("testuser", "", http::status::InternalServerError);
+   
+   Error error = client->lockUser("testuser");
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserServiceError));
+}
 
-      SECTION("should fail with HTTP error on PATCH")
-      {
-         expectUserLookup("testuser", responseBody);
-         
-         auto* patchTx = new MockTransaction();
-         http::Request req;
-         expectedLockPatchRequest(req, "4", false);
-         http::Response resp;
-         resp.setStatusCode(http::status::InternalServerError);
-         patchTx->when(req).thenReturn(resp);
-         requestSequence.expect(patchTx);
-         
-         Error error = client->unlockUser("testuser");
-         expectErrorCode(error, errc::UserServiceError);
-      }
 
-      SECTION("should succeed with 204 No Content")
-      {
-         expectUserLookup("testuser", responseBody);
-         
-         auto* patchTx = new MockTransaction();
-         http::Request req;
-         expectedLockPatchRequest(req, "4", false);
-         http::Response resp;
-         resp.setStatusCode(http::status::NoContent);
-         patchTx->when(req).thenReturn(resp);
-         requestSequence.expect(patchTx);
-         
-         Error error = client->unlockUser("testuser");
-         REQUIRE_FALSE(error);
-      }
-   }
+TEST_F(UserFixture, LockUserShouldFailWithHttpErrorOnPatch)
+{
+   expectUserLookup("testuser", responseBody);
+   
+   auto* patchTx = new MockTransaction();
+   http::Request req;
+   expectedLockPatchRequest(req, "4", true);
+   http::Response resp;
+   resp.setStatusCode(http::status::InternalServerError);
+   patchTx->when(req).thenReturn(resp);
+   requestSequence.expect(patchTx);
+   
+   Error error = client->lockUser("testuser");
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserServiceError));
+}
 
-   SECTION("Delete user operations")
-   {
-      SECTION("should succeed")
-      {
-         expectUserLookup("testuser", responseBody);
-         expectDeleteOperation("4");
-         
-         Error error = client->deleteUser("testuser");
-         REQUIRE_FALSE(error);
-      }
 
-      // Additional test cases for delete would be similar to lock/unlock
-   }
+TEST_F(UserFixture, LockUserShouldSucceedWithNoContent)
+{
+   expectUserLookup("testuser", responseBody);
+   
+   auto* patchTx = new MockTransaction();
+   http::Request req;
+   expectedLockPatchRequest(req, "4", true);
+   http::Response resp;
+   resp.setStatusCode(http::status::NoContent);
+   patchTx->when(req).thenReturn(resp);
+   requestSequence.expect(patchTx);
+   
+   Error error = client->lockUser("testuser");
+   ASSERT_FALSE(error);
+}
 
-   SECTION("Set admin operations")
-   {
-      SECTION("should set admin to true")
-      {
-         expectUserLookup("testuser", responseBody);
-         expectAdminOperation("4", true);
-         
-         Error error = client->setAdmin("testuser", true);
-         REQUIRE_FALSE(error);
-      }
+// Unlock user operations tests
 
-      SECTION("should set admin to false")
-      {
-         expectUserLookup("testuser", responseBody);
-         expectAdminOperation("4", false);
-         
-         Error error = client->setAdmin("testuser", false);
-         REQUIRE_FALSE(error);
-      }
 
-      SECTION("should fail with empty result")
-      {
-         expectUserLookup("testuser", emptyResponseBody);
-         
-         Error error = client->setAdmin("testuser", true);
-         expectErrorCode(error, errc::UserNotFoundError);
-      }
+TEST_F(UserFixture, UnlockUserShouldSucceed)
+{
+   expectUserLookup("testuser", responseBody);
+   expectLockOperation("4", false);
+   
+   Error error = client->unlockUser("testuser");
+   ASSERT_FALSE(error);
+}
 
-      SECTION("should fail with multiple results")
-      {
-         expectUserLookup("testuser", multipleResponseBody);
-         
-         Error error = client->setAdmin("testuser", true);
-         expectErrorCode(error, errc::TooManyUsersFoundError);
-      }
 
-      SECTION("should fail with incorrect username")
-      {
-         expectUserLookup("testuser", responseBodyIncorrectUsername);
-         
-         Error error = client->setAdmin("testuser", true);
-         expectErrorCode(error, errc::UserMismatchError);
-      }
+TEST_F(UserFixture, UnlockUserShouldFailWithEmptyResult)
+{
+   expectUserLookup("testuser", emptyResponseBody);
+   
+   Error error = client->unlockUser("testuser");
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserNotFoundError));
+}
 
-      SECTION("should fail with HTTP error on GET")
-      {
-         expectUserLookup("testuser", "", http::status::InternalServerError);
-         
-         Error error = client->setAdmin("testuser", true);
-         expectErrorCode(error, errc::UserServiceError);
-      }
 
-      SECTION("should fail with HTTP error on PATCH")
-      {
-         expectUserLookup("testuser", responseBody);
-         
-         auto* patchTx = new MockTransaction();
-         http::Request req;
-         expectedAdminPatchRequest(req, "4", true);
-         http::Response resp;
-         resp.setStatusCode(http::status::InternalServerError);
-         patchTx->when(req).thenReturn(resp);
-         requestSequence.expect(patchTx);
-         
-         Error error = client->setAdmin("testuser", true);
-         expectErrorCode(error, errc::UserServiceError);
-      }
-   }
+TEST_F(UserFixture, UnlockUserShouldFailWithMultipleResults)
+{
+   expectUserLookup("testuser", multipleResponseBody);
+   
+   Error error = client->unlockUser("testuser");
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::TooManyUsersFoundError));
+}
 
-   SECTION("Update last sign in operations")
-   {
-      SECTION("should succeed")
-      {
-         expectUserLookup("testuser", responseBody);
-         
-         const auto signInTime = boost::posix_time::second_clock::universal_time();
-         expectLastSignInOperation("4", signInTime);
-         
-         Error error = client->updateLastSignIn("testuser", signInTime);
-         REQUIRE_FALSE(error);
-      }
 
-      SECTION("should fail with empty result")
-      {
-         expectUserLookup("testuser", emptyResponseBody);
-         
-         const auto signInTime = boost::posix_time::second_clock::universal_time();
-         Error error = client->updateLastSignIn("testuser", signInTime);
-         expectErrorCode(error, errc::UserNotFoundError);
-      }
+TEST_F(UserFixture, UnlockUserShouldFailWithIncorrectUsername)
+{
+   expectUserLookup("testuser", responseBodyIncorrectUsername);
+   
+   Error error = client->unlockUser("testuser");
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserMismatchError));
+}
 
-      SECTION("should fail with multiple results")
-      {
-         expectUserLookup("testuser", multipleResponseBody);
-         
-         const auto signInTime = boost::posix_time::second_clock::universal_time();
-         Error error = client->updateLastSignIn("testuser", signInTime);
-         expectErrorCode(error, errc::TooManyUsersFoundError);
-      }
 
-      SECTION("should fail with incorrect username")
-      {
-         expectUserLookup("testuser", responseBodyIncorrectUsername);
-         
-         const auto signInTime = boost::posix_time::second_clock::universal_time();
-         Error error = client->updateLastSignIn("testuser", signInTime);
-         expectErrorCode(error, errc::UserMismatchError);
-      }
+TEST_F(UserFixture, UnlockUserShouldFailWithHttpErrorOnGet)
+{
+   expectUserLookup("testuser", "", http::status::InternalServerError);
+   
+   Error error = client->unlockUser("testuser");
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserServiceError));
+}
 
-      SECTION("should fail with HTTP error on GET")
-      {
-         expectUserLookup("testuser", "", http::status::InternalServerError);
-         
-         const auto signInTime = boost::posix_time::second_clock::universal_time();
-         Error error = client->updateLastSignIn("testuser", signInTime);
-         expectErrorCode(error, errc::UserServiceError);
-      }
 
-      SECTION("should fail with HTTP error on PATCH")
-      {
-         expectUserLookup("testuser", responseBody);
-         
-         const auto signInTime = boost::posix_time::second_clock::universal_time();
-         auto* patchTx = new MockTransaction();
-         http::Request req;
-         expectedLastSignInRequest(req, "4", signInTime);
-         http::Response resp;
-         resp.setStatusCode(http::status::InternalServerError);
-         patchTx->when(req).thenReturn(resp);
-         requestSequence.expect(patchTx);
-         
-         Error error = client->updateLastSignIn("testuser", signInTime);
-         expectErrorCode(error, errc::UserServiceError);
-      }
-   }
+TEST_F(UserFixture, UnlockUserShouldFailWithHttpErrorOnPatch)
+{
+   expectUserLookup("testuser", responseBody);
+   
+   auto* patchTx = new MockTransaction();
+   http::Request req;
+   expectedLockPatchRequest(req, "4", false);
+   http::Response resp;
+   resp.setStatusCode(http::status::InternalServerError);
+   patchTx->when(req).thenReturn(resp);
+   requestSequence.expect(patchTx);
+   
+   Error error = client->unlockUser("testuser");
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserServiceError));
+}
 
-   SECTION("Ensure user operations")
-   {
-      SECTION("should create user when it doesn't exist")
-      {
-         expectUserEmailLookup("testuser@test.com", emptyResponseBody);
-         expectCreateUserOperation("testuser@test.com", reponseBodyCreateUser);
-         
-         const auto result = client->ensureUser("testuser@test.com");
-         REQUIRE(result);
-         
-         const auto& user = result.value();
-         verifyBasicScimUser(user);
-         REQUIRE(user.userName == "testuser@test.com");
-      }
 
-      SECTION("should return existing user")
-      {
-         expectUserEmailLookup("test.user@test.com", responseBodyUserExists);
-         
-         const auto result = client->ensureUser("test.user@test.com");
-         REQUIRE(result);
-         
-         const auto& user = result.value();
-         verifyBasicScimUser(user);
-         REQUIRE(user.userName == "testuser@test.com");
-      }
+TEST_F(UserFixture, UnlockUserShouldSucceedWithNoContent)
+{
+   expectUserLookup("testuser", responseBody);
+   
+   auto* patchTx = new MockTransaction();
+   http::Request req;
+   expectedLockPatchRequest(req, "4", false);
+   http::Response resp;
+   resp.setStatusCode(http::status::NoContent);
+   patchTx->when(req).thenReturn(resp);
+   requestSequence.expect(patchTx);
+   
+   Error error = client->unlockUser("testuser");
+   ASSERT_FALSE(error);
+}
 
-      SECTION("should fail with HTTP error on GET")
-      {
-         expectUserEmailLookup("test.user@test.com", "", http::status::InternalServerError);
-         
-         const auto result = client->ensureUser("test.user@test.com");
-         REQUIRE_FALSE(result);
-         expectErrorCode(result.error(), errc::UserServiceError);
-      }
+// Delete user operations tests
 
-      SECTION("should fail with HTTP error on POST")
-      {
-         expectUserEmailLookup("test.user@test.com", emptyResponseBody);
-         
-         auto* postTx = new MockTransaction();
-         http::Request req;
-         expectedPostUserRequest(req, "test.user@test.com");
-         http::Response resp;
-         resp.setStatusCode(http::status::InternalServerError);
-         postTx->when(req).thenReturn(resp);
-         requestSequence.expect(postTx);
-         
-         const auto result = client->ensureUser("test.user@test.com");
-         REQUIRE_FALSE(result);
-         expectErrorCode(result.error(), errc::UserServiceError);
-      }
 
-      SECTION("should fail with malformed JSON response")
-      {
-         expectUserEmailLookup("test.user@test.com", R"(
+TEST_F(UserFixture, DeleteUserShouldSucceed)
+{
+   expectUserLookup("testuser", responseBody);
+   expectDeleteOperation("4");
+   
+   Error error = client->deleteUser("testuser");
+   ASSERT_FALSE(error);
+}
+
+// Set admin operations tests
+
+
+TEST_F(UserFixture, SetAdminShouldSetAdminToTrue)
+{
+   expectUserLookup("testuser", responseBody);
+   expectAdminOperation("4", true);
+   
+   Error error = client->setAdmin("testuser", true);
+   ASSERT_FALSE(error);
+}
+
+
+TEST_F(UserFixture, SetAdminShouldSetAdminToFalse)
+{
+   expectUserLookup("testuser", responseBody);
+   expectAdminOperation("4", false);
+   
+   Error error = client->setAdmin("testuser", false);
+   ASSERT_FALSE(error);
+}
+
+
+TEST_F(UserFixture, SetAdminShouldFailWithEmptyResult)
+{
+   expectUserLookup("testuser", emptyResponseBody);
+   
+   Error error = client->setAdmin("testuser", true);
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserNotFoundError));
+}
+
+
+TEST_F(UserFixture, SetAdminShouldFailWithMultipleResults)
+{
+   expectUserLookup("testuser", multipleResponseBody);
+   
+   Error error = client->setAdmin("testuser", true);
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::TooManyUsersFoundError));
+}
+
+
+TEST_F(UserFixture, SetAdminShouldFailWithIncorrectUsername)
+{
+   expectUserLookup("testuser", responseBodyIncorrectUsername);
+   
+   Error error = client->setAdmin("testuser", true);
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserMismatchError));
+}
+
+
+TEST_F(UserFixture, SetAdminShouldFailWithHttpErrorOnGet)
+{
+   expectUserLookup("testuser", "", http::status::InternalServerError);
+   
+   Error error = client->setAdmin("testuser", true);
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserServiceError));
+}
+
+
+TEST_F(UserFixture, SetAdminShouldFailWithHttpErrorOnPatch)
+{
+   expectUserLookup("testuser", responseBody);
+   
+   auto* patchTx = new MockTransaction();
+   http::Request req;
+   expectedAdminPatchRequest(req, "4", true);
+   http::Response resp;
+   resp.setStatusCode(http::status::InternalServerError);
+   patchTx->when(req).thenReturn(resp);
+   requestSequence.expect(patchTx);
+   
+   Error error = client->setAdmin("testuser", true);
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserServiceError));
+}
+
+// Update last sign in operations tests
+
+
+TEST_F(UserFixture, UpdateLastSignInShouldSucceed)
+{
+   expectUserLookup("testuser", responseBody);
+   
+   const auto signInTime = boost::posix_time::second_clock::universal_time();
+   expectLastSignInOperation("4", signInTime);
+   
+   Error error = client->updateLastSignIn("testuser", signInTime);
+   ASSERT_FALSE(error);
+}
+
+
+TEST_F(UserFixture, UpdateLastSignInShouldFailWithEmptyResult)
+{
+   expectUserLookup("testuser", emptyResponseBody);
+   
+   const auto signInTime = boost::posix_time::second_clock::universal_time();
+   Error error = client->updateLastSignIn("testuser", signInTime);
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserNotFoundError));
+}
+
+
+TEST_F(UserFixture, UpdateLastSignInShouldFailWithMultipleResults)
+{
+   expectUserLookup("testuser", multipleResponseBody);
+   
+   const auto signInTime = boost::posix_time::second_clock::universal_time();
+   Error error = client->updateLastSignIn("testuser", signInTime);
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::TooManyUsersFoundError));
+}
+
+
+TEST_F(UserFixture, UpdateLastSignInShouldFailWithIncorrectUsername)
+{
+   expectUserLookup("testuser", responseBodyIncorrectUsername);
+   
+   const auto signInTime = boost::posix_time::second_clock::universal_time();
+   Error error = client->updateLastSignIn("testuser", signInTime);
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserMismatchError));
+}
+
+
+TEST_F(UserFixture, UpdateLastSignInShouldFailWithHttpErrorOnGet)
+{
+   expectUserLookup("testuser", "", http::status::InternalServerError);
+   
+   const auto signInTime = boost::posix_time::second_clock::universal_time();
+   Error error = client->updateLastSignIn("testuser", signInTime);
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserServiceError));
+}
+
+
+TEST_F(UserFixture, UpdateLastSignInShouldFailWithHttpErrorOnPatch)
+{
+   expectUserLookup("testuser", responseBody);
+   
+   const auto signInTime = boost::posix_time::second_clock::universal_time();
+   auto* patchTx = new MockTransaction();
+   http::Request req;
+   expectedLastSignInRequest(req, "4", signInTime);
+   http::Response resp;
+   resp.setStatusCode(http::status::InternalServerError);
+   patchTx->when(req).thenReturn(resp);
+   requestSequence.expect(patchTx);
+   
+   Error error = client->updateLastSignIn("testuser", signInTime);
+   ASSERT_EQ(error.getCode(), static_cast<int>(errc::UserServiceError));
+}
+
+// Ensure user operations tests
+
+
+TEST_F(UserFixture, EnsureUserShouldCreateUserWhenItDoesNotExist)
+{
+   expectUserEmailLookup("testuser@test.com", emptyResponseBody);
+   expectCreateUserOperation("testuser@test.com", reponseBodyCreateUser);
+   
+   const auto result = client->ensureUser("testuser@test.com");
+   ASSERT_TRUE(result);
+   
+   const auto& user = result.value();
+   verifyBasicScimUser(user);
+   ASSERT_EQ(user.userName, "testuser@test.com");
+}
+
+
+TEST_F(UserFixture, EnsureUserShouldReturnExistingUser)
+{
+   expectUserEmailLookup("test.user@test.com", responseBodyUserExists);
+   
+   const auto result = client->ensureUser("test.user@test.com");
+   ASSERT_TRUE(result);
+   
+   const auto& user = result.value();
+   verifyBasicScimUser(user);
+   ASSERT_EQ(user.userName, "testuser@test.com");
+}
+
+
+TEST_F(UserFixture, EnsureUserShouldFailWithHttpErrorOnGet)
+{
+   expectUserEmailLookup("test.user@test.com", "", http::status::InternalServerError);
+   
+   const auto result = client->ensureUser("test.user@test.com");
+   ASSERT_FALSE(result);
+   ASSERT_EQ(result.error().getCode(), static_cast<int>(errc::UserServiceError));
+}
+
+
+TEST_F(UserFixture, EnsureUserShouldFailWithHttpErrorOnPost)
+{
+   expectUserEmailLookup("test.user@test.com", emptyResponseBody);
+   
+   auto* postTx = new MockTransaction();
+   http::Request req;
+   expectedPostUserRequest(req, "test.user@test.com");
+   http::Response resp;
+   resp.setStatusCode(http::status::InternalServerError);
+   postTx->when(req).thenReturn(resp);
+   requestSequence.expect(postTx);
+   
+   const auto result = client->ensureUser("test.user@test.com");
+   ASSERT_FALSE(result);
+   ASSERT_EQ(result.error().getCode(), static_cast<int>(errc::UserServiceError));
+}
+
+
+TEST_F(UserFixture, EnsureUserShouldFailWithMalformedJsonResponse)
+{
+   expectUserEmailLookup("test.user@test.com", R"(
 {
   "schemas": ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
   "totalResults": 1,
@@ -405,12 +434,10 @@ TEST_CASE_METHOD(ScimClientTestFixture, "ScimClient User Tests", "[scim][user]")
       }
    }]
 })");
-         
-         const auto result = client->ensureUser("test.user@test.com");
-         REQUIRE_FALSE(result);
-         expectErrorCode(result.error(), errc::ScimParseError);
-      }
-   }
+   
+   const auto result = client->ensureUser("test.user@test.com");
+   ASSERT_FALSE(result);
+   ASSERT_EQ(result.error().getCode(), static_cast<int>(errc::ScimParseError));
 }
 
 } // namespace user_service

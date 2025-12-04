@@ -15,7 +15,7 @@
 #include <core/Database.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/thread/thread.hpp>
-#include <tests/vendor/catch.hpp>
+#include <gtest/gtest.h>
 
 #include "Runtime.hpp"
 #include "RuntimeStore.hpp"
@@ -39,12 +39,14 @@ boost::shared_ptr<IConnection> getTestDatabaseConnection()
    // and the environment variables can be passed in on the command line when running the tests.
    const char* dbProvider = std::getenv("RSTUDIO_TEST_DATABASE_PROVIDER");
    if (dbProvider != nullptr && std::string(dbProvider) == std::string("postgresql")) {
-      static boost::shared_ptr<IConnection> connection = rstudio::server::test::initializePostgresqlDatabase();
+      auto connectionResult = rstudio::server::test::initializePostgresqlDatabase();
+      static boost::shared_ptr<IConnection> connection = connectionResult ? connectionResult.value() : nullptr;
       return connection;
    } else {
       static boost::filesystem::path tempPath = boost::filesystem::temp_directory_path();
       static FilePath dbPath = FilePath(boost::filesystem::canonical(tempPath).string()).completeChildPath("runtime-store-test.sqlite");
-      static boost::shared_ptr<IConnection> connection = rstudio::server::test::initializeSQLiteDatabase(dbPath);
+      auto connectionResult = rstudio::server::test::initializeSQLiteDatabase(dbPath);
+      static boost::shared_ptr<IConnection> connection = connectionResult ? connectionResult.value() : nullptr;
       return connection;
    }
 }
@@ -55,7 +57,7 @@ void setupDb()
    connection->executeStr("DELETE FROM cluster_runtimes");
 }
 
-TEST_CASE("RuntimeStore tests - createRuntimes creates runtime successfully")
+TEST(RuntimeStoreTests, createRuntimes_creates_runtime_successfully)
 {
    setupDb();
 
@@ -76,23 +78,23 @@ TEST_CASE("RuntimeStore tests - createRuntimes creates runtime successfully")
 
    // Create the runtime
    auto result = store->createRuntimes(runtimeCreates);
-   REQUIRE(result);
+   ASSERT_TRUE(result);
 
    auto runtimes = result.value();
-   REQUIRE(runtimes.size() == 1);
+   ASSERT_EQ(runtimes.size(), 1);
 
    auto runtime = runtimes[0];
-   REQUIRE(!runtime.runtimeId.empty());
-   REQUIRE(runtime.clusterName == runtimeCreate.clusterName);
-   REQUIRE(runtime.resourceId == runtimeCreate.resourceId);
-   REQUIRE(runtime.language == runtimeCreate.language);
-   REQUIRE(runtime.displayName == runtimeCreate.displayName);
-   REQUIRE(runtime.source == runtimeCreate.source);
-   REQUIRE(runtime.path == runtimeCreate.path);
-   REQUIRE(runtime.executable == runtimeCreate.executable);
+   ASSERT_FALSE(runtime.runtimeId.empty());
+   ASSERT_EQ(runtime.clusterName, runtimeCreate.clusterName);
+   ASSERT_EQ(runtime.resourceId, runtimeCreate.resourceId);
+   ASSERT_EQ(runtime.language, runtimeCreate.language);
+   ASSERT_EQ(runtime.displayName, runtimeCreate.displayName);
+   ASSERT_EQ(runtime.source, runtimeCreate.source);
+   ASSERT_EQ(runtime.path, runtimeCreate.path);
+   ASSERT_EQ(runtime.executable, runtimeCreate.executable);
 }
 
-TEST_CASE("RuntimeStore tests - createRuntimes creates runtime with null resourceId successfully")
+TEST(RuntimeStoreTests, createRuntimes_creates_runtime_with_null_resourceId_successfully)
 {
    setupDb();
 
@@ -113,23 +115,23 @@ TEST_CASE("RuntimeStore tests - createRuntimes creates runtime with null resourc
 
    // Create the runtime
    auto result = store->createRuntimes(runtimeCreates);
-   REQUIRE(result);
+   ASSERT_TRUE(result);
 
    auto runtimes = result.value();
-   REQUIRE(runtimes.size() == 1);
+   ASSERT_EQ(runtimes.size(), 1);
 
    auto runtime = runtimes[0];
-   REQUIRE(!runtime.runtimeId.empty());
-   REQUIRE(runtime.clusterName == runtimeCreate.clusterName);
-   REQUIRE(runtime.resourceId == boost::none);  // Check that resourceId is null
-   REQUIRE(runtime.language == runtimeCreate.language);
-   REQUIRE(runtime.displayName == runtimeCreate.displayName);
-   REQUIRE(runtime.source == runtimeCreate.source);
-   REQUIRE(runtime.path == runtimeCreate.path);
-   REQUIRE(runtime.executable == runtimeCreate.executable);
+   ASSERT_FALSE(runtime.runtimeId.empty());
+   ASSERT_EQ(runtime.clusterName, runtimeCreate.clusterName);
+   ASSERT_EQ(runtime.resourceId, boost::none);  // Check that resourceId is null
+   ASSERT_EQ(runtime.language, runtimeCreate.language);
+   ASSERT_EQ(runtime.displayName, runtimeCreate.displayName);
+   ASSERT_EQ(runtime.source, runtimeCreate.source);
+   ASSERT_EQ(runtime.path, runtimeCreate.path);
+   ASSERT_EQ(runtime.executable, runtimeCreate.executable);
 }
 
-TEST_CASE("RuntimeStore tests - createRuntimes updates existing runtime")
+TEST(RuntimeStoreTests, createRuntimes_updates_existing_runtime)
 {
    setupDb();
 
@@ -149,10 +151,10 @@ TEST_CASE("RuntimeStore tests - createRuntimes updates existing runtime")
    runtimeCreates1.push_back(runtimeCreate1);
 
    auto result1 = store->createRuntimes(runtimeCreates1);
-   REQUIRE(result1);
+   ASSERT_TRUE(result1);
 
    auto runtimes1 = result1.value();
-   REQUIRE(runtimes1.size() == 1);
+   ASSERT_EQ(runtimes1.size(), 1);
    auto runtime1 = runtimes1[0];
 
    // Update the runtime with new info but same cluster and path
@@ -169,20 +171,20 @@ TEST_CASE("RuntimeStore tests - createRuntimes updates existing runtime")
    runtimeCreates2.push_back(runtimeCreate2);
 
    auto result2 = store->createRuntimes(runtimeCreates2);
-   REQUIRE(result2);
+   ASSERT_TRUE(result2);
 
    auto runtimes2 = result2.value();
-   REQUIRE(runtimes2.size() == 1);
+   ASSERT_EQ(runtimes2.size(), 1);
 
    auto runtime2 = runtimes2[0];
-   REQUIRE(runtime2.runtimeId == runtime1.runtimeId);  // Same runtime ID
-   REQUIRE(runtime2.language == RuntimeLanguage::Python);
-   REQUIRE(runtime2.displayName == "Updated Runtime");
-   REQUIRE(runtime2.source == "system");
-   REQUIRE(runtime2.executable == "/path/to/python");
+   ASSERT_EQ(runtime2.runtimeId, runtime1.runtimeId);  // Same runtime ID
+   ASSERT_EQ(runtime2.language, RuntimeLanguage::Python);
+   ASSERT_EQ(runtime2.displayName, "Updated Runtime");
+   ASSERT_EQ(runtime2.source, "system");
+   ASSERT_EQ(runtime2.executable, "/path/to/python");
 }
 
-TEST_CASE("RuntimeStore tests - createRuntimes updates existing runtime with null resourceId")
+TEST(RuntimeStoreTests, createRuntimes_updates_existing_runtime_with_null_resourceId)
 {
    setupDb();
 
@@ -202,12 +204,12 @@ TEST_CASE("RuntimeStore tests - createRuntimes updates existing runtime with nul
    runtimeCreates1.push_back(runtimeCreate1);
 
    auto result1 = store->createRuntimes(runtimeCreates1);
-   REQUIRE(result1);
+   ASSERT_TRUE(result1);
 
    auto runtimes1 = result1.value();
-   REQUIRE(runtimes1.size() == 1);
+   ASSERT_EQ(runtimes1.size(), 1);
    auto runtime1 = runtimes1[0];
-   REQUIRE(runtime1.resourceId == boost::none);  // Verify resourceId is null
+   ASSERT_EQ(runtime1.resourceId, boost::none);  // Verify resourceId is null
 
    // Update the runtime with new info but same cluster and path, keeping resourceId as null
    RuntimeCreate runtimeCreate2;
@@ -223,21 +225,21 @@ TEST_CASE("RuntimeStore tests - createRuntimes updates existing runtime with nul
    runtimeCreates2.push_back(runtimeCreate2);
 
    auto result2 = store->createRuntimes(runtimeCreates2);
-   REQUIRE(result2);
+   ASSERT_TRUE(result2);
 
    auto runtimes2 = result2.value();
-   REQUIRE(runtimes2.size() == 1);
+   ASSERT_EQ(runtimes2.size(), 1);
 
    auto runtime2 = runtimes2[0];
-   REQUIRE(runtime2.runtimeId == runtime1.runtimeId);  // Same runtime ID
-   REQUIRE(runtime2.resourceId == boost::none);        // Still null
-   REQUIRE(runtime2.language == RuntimeLanguage::Python);
-   REQUIRE(runtime2.displayName == "Updated Runtime Null");
-   REQUIRE(runtime2.source == "system");
-   REQUIRE(runtime2.executable == "/path/to/python");
+   ASSERT_EQ(runtime2.runtimeId, runtime1.runtimeId);  // Same runtime ID
+   ASSERT_EQ(runtime2.resourceId, boost::none);        // Still null
+   ASSERT_EQ(runtime2.language, RuntimeLanguage::Python);
+   ASSERT_EQ(runtime2.displayName, "Updated Runtime Null");
+   ASSERT_EQ(runtime2.source, "system");
+   ASSERT_EQ(runtime2.executable, "/path/to/python");
 }
 
-TEST_CASE("RuntimeStore tests - createRuntimes handles multiple runtimes")
+TEST(RuntimeStoreTests, createRuntimes_handles_multiple_runtimes)
 {
    setupDb();
 
@@ -274,15 +276,14 @@ TEST_CASE("RuntimeStore tests - createRuntimes handles multiple runtimes")
       fprintf(stderr, "Error code: %d\n", result.error().getCode());
    }
 
-   // Use simpler CAPTURE syntax
+   // Check result and provide error context
    if (!result) {
-      std::string errorMsg = "Error creating runtimes: " + result.error().asString();
-      CAPTURE(errorMsg);
+      ADD_FAILURE() << "Error creating runtimes: " << result.error().asString();
    }
-   REQUIRE(result);
+   ASSERT_TRUE(result);
 
    auto runtimes = result.value();
-   REQUIRE(runtimes.size() == 2);
+   ASSERT_EQ(runtimes.size(), 2);
 
    // Verify first runtime
    bool foundR = false;
@@ -293,22 +294,22 @@ TEST_CASE("RuntimeStore tests - createRuntimes handles multiple runtimes")
       if (runtime.language == RuntimeLanguage::R)
       {
          foundR = true;
-         REQUIRE(runtime.displayName == "R Runtime");
-         REQUIRE(runtime.path == "/path/to/r/runtime");
+         ASSERT_EQ(runtime.displayName, "R Runtime");
+         ASSERT_EQ(runtime.path, "/path/to/r/runtime");
       }
       else if (runtime.language == RuntimeLanguage::Python)
       {
          foundPython = true;
-         REQUIRE(runtime.displayName == "Python Runtime");
-         REQUIRE(runtime.path == "/path/to/python/runtime");
+         ASSERT_EQ(runtime.displayName, "Python Runtime");
+         ASSERT_EQ(runtime.path, "/path/to/python/runtime");
       }
    }
 
-   REQUIRE(foundR);
-   REQUIRE(foundPython);
+   ASSERT_TRUE(foundR);
+   ASSERT_TRUE(foundPython);
 }
 
-TEST_CASE("RuntimeStore tests - listRuntimes returns all runtimes")
+TEST(RuntimeStoreTests, listRuntimes_returns_all_runtimes)
 {
    setupDb();
 
@@ -349,14 +350,14 @@ TEST_CASE("RuntimeStore tests - listRuntimes returns all runtimes")
 
    // Create the runtimes
    auto createResult = store->createRuntimes(runtimeCreates);
-   REQUIRE(createResult);
+   ASSERT_TRUE(createResult);
 
    // List all runtimes
    auto listResult = store->listRuntimes();
-   REQUIRE(listResult);
+   ASSERT_TRUE(listResult);
 
    auto listedRuntimes = listResult.value();
-   REQUIRE(listedRuntimes.size() == 3);  // Should have all three runtimes
+   ASSERT_EQ(listedRuntimes.size(), 3);  // Should have all three runtimes
 
    // Verify all runtimes are included
    bool foundR = false;
@@ -368,34 +369,34 @@ TEST_CASE("RuntimeStore tests - listRuntimes returns all runtimes")
       if (runtime.clusterName == "test-cluster1")
       {
          foundR = true;
-         REQUIRE(runtime.resourceId);  // Should have resourceId
-         REQUIRE(runtime.resourceId.get() == "test-resource1");
-         REQUIRE(runtime.language == RuntimeLanguage::R);
-         REQUIRE(runtime.displayName == "R Runtime");
+         ASSERT_TRUE(runtime.resourceId.has_value());  // Should have resourceId
+         ASSERT_EQ(runtime.resourceId.get(), "test-resource1");
+         ASSERT_EQ(runtime.language, RuntimeLanguage::R);
+         ASSERT_EQ(runtime.displayName, "R Runtime");
       }
       else if (runtime.clusterName == "test-cluster2")
       {
          foundPython = true;
-         REQUIRE(runtime.resourceId);  // Should have resourceId
-         REQUIRE(runtime.resourceId.get() == "test-resource2");
-         REQUIRE(runtime.language == RuntimeLanguage::Python);
-         REQUIRE(runtime.displayName == "Python Runtime");
+         ASSERT_TRUE(runtime.resourceId.has_value());  // Should have resourceId
+         ASSERT_EQ(runtime.resourceId.get(), "test-resource2");
+         ASSERT_EQ(runtime.language, RuntimeLanguage::Python);
+         ASSERT_EQ(runtime.displayName, "Python Runtime");
       }
       else if (runtime.clusterName == "test-cluster3")
       {
          foundRNull = true;
-         REQUIRE(!runtime.resourceId);  // Should NOT have resourceId
-         REQUIRE(runtime.language == RuntimeLanguage::R);
-         REQUIRE(runtime.displayName == "R Runtime Null ResourceId");
+         ASSERT_FALSE(runtime.resourceId.has_value());  // Should NOT have resourceId
+         ASSERT_EQ(runtime.language, RuntimeLanguage::R);
+         ASSERT_EQ(runtime.displayName, "R Runtime Null ResourceId");
       }
    }
 
-   REQUIRE(foundR);
-   REQUIRE(foundPython);
-   REQUIRE(foundRNull);
+   ASSERT_TRUE(foundR);
+   ASSERT_TRUE(foundPython);
+   ASSERT_TRUE(foundRNull);
 }
 
-TEST_CASE("RuntimeStore tests - listRuntimes with cluster parameters returns filtered runtimes")
+TEST(RuntimeStoreTests, listRuntimes_with_cluster_parameters_returns_filtered_runtimes)
 {
    setupDb();
 
@@ -426,21 +427,21 @@ TEST_CASE("RuntimeStore tests - listRuntimes with cluster parameters returns fil
 
    // Create the runtimes
    auto createResult = store->createRuntimes(runtimeCreates);
-   REQUIRE(createResult);
+   ASSERT_TRUE(createResult);
 
    // List runtimes for specific cluster
    auto listResult = store->listRuntimes(
       "test-cluster1",
       boost::optional<std::string>{"test-resource1"});
-   REQUIRE(listResult);
+   ASSERT_TRUE(listResult);
 
    auto listedRuntimes = listResult.value();
-   REQUIRE(listedRuntimes.size() == 1);
-   REQUIRE(listedRuntimes[0].clusterName == "test-cluster1");
-   REQUIRE(listedRuntimes[0].language == RuntimeLanguage::R);
+   ASSERT_EQ(listedRuntimes.size(), 1);
+   ASSERT_EQ(listedRuntimes[0].clusterName, "test-cluster1");
+   ASSERT_EQ(listedRuntimes[0].language, RuntimeLanguage::R);
 }
 
-TEST_CASE("RuntimeStore tests - listRuntimes with null resourceId returns filtered runtimes")
+TEST(RuntimeStoreTests, listRuntimes_with_null_resourceId_returns_filtered_runtimes)
 {
    setupDb();
 
@@ -481,25 +482,25 @@ TEST_CASE("RuntimeStore tests - listRuntimes with null resourceId returns filter
 
    // Create the runtimes
    auto createResult = store->createRuntimes(runtimeCreates);
-   REQUIRE(createResult);
+   ASSERT_TRUE(createResult);
 
    // List runtimes for specific cluster with null resourceId
    auto listResult = store->listRuntimes(
       "test-cluster-filter",
       boost::none);  // Pass null resourceId filter
-   REQUIRE(listResult);
+   ASSERT_TRUE(listResult);
 
    auto listedRuntimes = listResult.value();
 
    // Should find only the runtime with null resourceId in the specified cluster
-   REQUIRE(listedRuntimes.size() == 2);
-   REQUIRE(listedRuntimes[0].clusterName == "test-cluster-filter");
-   REQUIRE(listedRuntimes[0].resourceId == boost::none);  // Should be null
-   REQUIRE(listedRuntimes[0].language == RuntimeLanguage::Python);
-   REQUIRE(listedRuntimes[0].displayName == "Python Runtime with Null ResourceId");
+   ASSERT_EQ(listedRuntimes.size(), 2);
+   ASSERT_EQ(listedRuntimes[0].clusterName, "test-cluster-filter");
+   ASSERT_EQ(listedRuntimes[0].resourceId, boost::none);  // Should be null
+   ASSERT_EQ(listedRuntimes[0].language, RuntimeLanguage::Python);
+   ASSERT_EQ(listedRuntimes[0].displayName, "Python Runtime with Null ResourceId");
 }
 
-TEST_CASE("RuntimeStore tests - deleteRuntime removes a runtime")
+TEST(RuntimeStoreTests, deleteRuntime_removes_a_runtime)
 {
    setupDb();
 
@@ -519,10 +520,10 @@ TEST_CASE("RuntimeStore tests - deleteRuntime removes a runtime")
    runtimeCreates.push_back(runtimeCreate);
 
    auto createResult = store->createRuntimes(runtimeCreates);
-   REQUIRE(createResult);
+   ASSERT_TRUE(createResult);
 
    auto runtimes = createResult.value();
-   REQUIRE(runtimes.size() == 1);
+   ASSERT_EQ(runtimes.size(), 1);
 
    // Use runtimeId string directly without conversion to int
    // The test was trying to convert a UUID to int which causes std::stoi to fail
@@ -533,17 +534,17 @@ TEST_CASE("RuntimeStore tests - deleteRuntime removes a runtime")
 
    // Delete the runtime
    Error deleteError = store->deleteRuntime(runtimeIdStr);
-   REQUIRE_FALSE(deleteError);
+   ASSERT_FALSE(deleteError);
 
    // Verify it's gone
    auto listResult = store->listRuntimes();
-   REQUIRE(listResult);
+   ASSERT_TRUE(listResult);
 
    auto listedRuntimes = listResult.value();
-   REQUIRE(listedRuntimes.empty());
+   ASSERT_TRUE(listedRuntimes.empty());
 }
 
-TEST_CASE("RuntimeStore tests - deleteRuntimes removes all runtimes for a cluster")
+TEST(RuntimeStoreTests, deleteRuntimes_removes_all_runtimes_for_a_cluster)
 {
    setupDb();
 
@@ -582,23 +583,23 @@ TEST_CASE("RuntimeStore tests - deleteRuntimes removes all runtimes for a cluste
       fprintf(stderr, "Error code: %d\n", createResult.error().getCode());
    }
 
-   REQUIRE(createResult);
+   ASSERT_TRUE(createResult);
 
    // Delete all runtimes for the cluster
    Error deleteError = store->deleteRuntimes(
       "test-cluster",
       boost::optional<std::string>{"test-resource"});
-   REQUIRE_FALSE(deleteError);
+   ASSERT_FALSE(deleteError);
 
    // Verify they're gone
    auto listResult = store->listRuntimes();
-   REQUIRE(listResult);
+   ASSERT_TRUE(listResult);
 
    auto listedRuntimes = listResult.value();
-   REQUIRE(listedRuntimes.empty());
+   ASSERT_TRUE(listedRuntimes.empty());
 }
 
-TEST_CASE("RuntimeStore tests - deleteRuntime fails with invalid ID")
+TEST(RuntimeStoreTests, deleteRuntime_fails_with_invalid_ID)
 {
    setupDb();
 
@@ -606,11 +607,11 @@ TEST_CASE("RuntimeStore tests - deleteRuntime fails with invalid ID")
 
    // Attempt to delete non-existent runtime (use valid UUID format for PostgreSQL compatibility)
    Error deleteError = store->deleteRuntime("00000000-0000-0000-0000-000000000000");
-   REQUIRE(deleteError);
-   REQUIRE(deleteError.getProperty("code") == "no_such_file_or_directory");
+   ASSERT_TRUE(deleteError);
+   ASSERT_EQ(deleteError.getProperty("code"), "no_such_file_or_directory");
 }
 
-TEST_CASE("RuntimeStore tests - deleteRuntimes fails with invalid cluster info")
+TEST(RuntimeStoreTests, deleteRuntimes_fails_with_invalid_cluster_info)
 {
    setupDb();
 
@@ -620,11 +621,11 @@ TEST_CASE("RuntimeStore tests - deleteRuntimes fails with invalid cluster info")
    Error deleteError = store->deleteRuntimes(
       "non-existent-name",
       boost::none);
-   REQUIRE(deleteError);
-   REQUIRE(deleteError.getProperty("code") == "no_such_file_or_directory");
+   ASSERT_TRUE(deleteError);
+   ASSERT_EQ(deleteError.getProperty("code"), "no_such_file_or_directory");
 }
 
-TEST_CASE("RuntimeStore tests - deleteRuntimes removes runtimes with null resourceId")
+TEST(RuntimeStoreTests, deleteRuntimes_removes_runtimes_with_null_resourceId)
 {
    setupDb();
 
@@ -663,31 +664,31 @@ TEST_CASE("RuntimeStore tests - deleteRuntimes removes runtimes with null resour
       fprintf(stderr, "Error code: %d\n", createResult.error().getCode());
    }
 
-   REQUIRE(createResult);
+   ASSERT_TRUE(createResult);
 
    // First, verify both runtimes exist
    auto listResult1 = store->listRuntimes("test-cluster-null-delete", boost::none);
-   REQUIRE(listResult1);
-   REQUIRE(listResult1.value().size() == 2);
-   REQUIRE(listResult1.value()[0].resourceId == boost::none);
+   ASSERT_TRUE(listResult1);
+   ASSERT_EQ(listResult1.value().size(), 2);
+   ASSERT_EQ(listResult1.value()[0].resourceId, boost::none);
 
    auto listResult2 = store->listRuntimes("test-cluster-null-delete", boost::optional<std::string>{"test-resource-delete"});
-   REQUIRE(listResult2);
-   REQUIRE(listResult2.value().size() == 1);  // One runtime with resourceId
-   REQUIRE(listResult2.value()[0].resourceId == boost::optional<std::string>{"test-resource-delete"});
+   ASSERT_TRUE(listResult2);
+   ASSERT_EQ(listResult2.value().size(), 1);  // One runtime with resourceId
+   ASSERT_EQ(listResult2.value()[0].resourceId, boost::optional<std::string>{"test-resource-delete"});
 
    // Delete only the runtime with null resourceId
    Error deleteError = store->deleteRuntimes(
       "test-cluster-null-delete",
       boost::none);
-   REQUIRE_FALSE(deleteError);
+   ASSERT_FALSE(deleteError);
 
    auto listResult3 = store->listRuntimes("test-cluster-null-delete", boost::none);
-   REQUIRE(listResult3);
-   REQUIRE(listResult3.value().empty());
+   ASSERT_TRUE(listResult3);
+   ASSERT_TRUE(listResult3.value().empty());
 }
 
-TEST_CASE("RuntimeStore tests - createRuntimes sets updated_time when updating existing runtime")
+TEST(RuntimeStoreTests, createRuntimes_sets_updated_time_when_updating_existing_runtime)
 {
    setupDb();
 
@@ -707,15 +708,15 @@ TEST_CASE("RuntimeStore tests - createRuntimes sets updated_time when updating e
    runtimeCreates1.push_back(runtimeCreate1);
 
    auto result1 = store->createRuntimes(runtimeCreates1);
-   REQUIRE(result1);
+   ASSERT_TRUE(result1);
 
    auto runtimes1 = result1.value();
-   REQUIRE(runtimes1.size() == 1);
+   ASSERT_EQ(runtimes1.size(), 1);
    auto runtime1 = runtimes1[0];
 
    // Verify created_time and updated_time are set
-   REQUIRE(!runtime1.createdTime.is_not_a_date_time());
-   REQUIRE(!runtime1.updatedTime.is_not_a_date_time());
+   ASSERT_FALSE(runtime1.createdTime.is_not_a_date_time());
+   ASSERT_TRUE(!runtime1.updatedTime.is_not_a_date_time());
 
    // Store the original timestamps
    boost::posix_time::ptime originalCreatedTime = runtime1.createdTime;
@@ -738,22 +739,22 @@ TEST_CASE("RuntimeStore tests - createRuntimes sets updated_time when updating e
    runtimeCreates2.push_back(runtimeCreate2);
 
    auto result2 = store->createRuntimes(runtimeCreates2);
-   REQUIRE(result2);
+   ASSERT_TRUE(result2);
 
    auto runtimes2 = result2.value();
-   REQUIRE(runtimes2.size() == 1);
+   ASSERT_EQ(runtimes2.size(), 1);
 
    auto runtime2 = runtimes2[0];
 
    // Verify the runtime was updated, not replaced
-   REQUIRE(runtime2.runtimeId == runtime1.runtimeId);
+   ASSERT_EQ(runtime2.runtimeId, runtime1.runtimeId);
 
    // Verify created_time stayed the same
-   REQUIRE(runtime2.createdTime == originalCreatedTime);
+   ASSERT_EQ(runtime2.createdTime, originalCreatedTime);
 
    // Verify updated_time was set and is different from the original
-   REQUIRE(!runtime2.updatedTime.is_not_a_date_time());
-   REQUIRE(runtime2.updatedTime > originalUpdatedTime);
+   ASSERT_TRUE(!runtime2.updatedTime.is_not_a_date_time());
+   ASSERT_TRUE(runtime2.updatedTime > originalUpdatedTime);
 }
 
 } // namespace runtimes

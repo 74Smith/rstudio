@@ -16,6 +16,7 @@
 #ifndef SERVER_USER_SERVICE_SCIM_SCIM_CLIENT_TEST_FIXTURE_HPP
 #define SERVER_USER_SERVICE_SCIM_SCIM_CLIENT_TEST_FIXTURE_HPP
 
+#include <gtest/gtest.h>
 #include <shared_core/Error.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
@@ -123,7 +124,7 @@ private:
    int num{0};
 };
 
-class ScimClientTestFixture
+class ScimClientTestFixture : public ::testing::Test
 {
 protected:
    MockSendRequestSequence requestSequence;
@@ -132,11 +133,11 @@ protected:
    ScimClientTestFixture()
    {
       client = std::make_unique<ScimClient>(
-         [this](const http::Request& req, http::Response* resp) { 
-            return requestSequence.sendRequest(req, resp); 
+         [this](const http::Request& req, http::Response* resp) {
+            return requestSequence.sendRequest(req, resp);
          });
    }
-   
+
    virtual ~ScimClientTestFixture() {}
 
    // User lookup helpers
@@ -280,23 +281,23 @@ protected:
    // Verification helpers
    void verifyBasicScimUser(const ScimUser& user)
    {
-      REQUIRE(user.id == "2");
-      REQUIRE(user.version == "cea2c5deff652a90");
-      REQUIRE(user.active == true);
-      REQUIRE(user.admin == false);
-      REQUIRE(user.userId == 1001);
-      REQUIRE(user.posixName == "testuser");
-      REQUIRE(user.homeDirectory == "/home/testuser");
-      REQUIRE(user.locked == false);
-      REQUIRE(user.lastSignIn == "");
-      REQUIRE(user.created == "2024-06-25T13:11:15");
-      REQUIRE(user.lastModified == "2024-06-25T13:11:15");
+      ASSERT_EQ(user.id, "2");
+      ASSERT_EQ(user.version, "cea2c5deff652a90");
+      ASSERT_TRUE(user.active);
+      ASSERT_FALSE(user.admin);
+      ASSERT_EQ(user.userId, 1001);
+      ASSERT_EQ(user.posixName, "testuser");
+      ASSERT_EQ(user.homeDirectory, "/home/testuser");
+      ASSERT_FALSE(user.locked);
+      ASSERT_EQ(user.lastSignIn, "");
+      ASSERT_EQ(user.created, "2024-06-25T13:11:15");
+      ASSERT_EQ(user.lastModified, "2024-06-25T13:11:15");
    }
-   
+
    void expectErrorCode(const Error& error, errc::errc_t code)
    {
       auto expectedError = Error("scimClient", static_cast<int>(code), "", ERROR_LOCATION);
-      REQUIRE(error == expectedError);
+      ASSERT_EQ(error, expectedError);
    }
 };
 

@@ -13,9 +13,9 @@
  *
  */
 
-#include <core/ZipUtil.hpp>
+#include <gtest/gtest.h>
 
-#include <tests/TestThat.hpp>
+#include <core/ZipUtil.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
@@ -30,48 +30,48 @@ namespace zip {
 
 #ifdef __linux__
 
-TEST_CASE("compressFolder zips a single file", "[zip]")
+TEST(ZipUtilTest, CompressFolderZipsASingleFile)
 {
    using namespace rstudio::core;
 
    // Create a single file with some content
    FilePath testFile;
    Error error = FilePath::tempFilePath(".txt", testFile);
-   REQUIRE_FALSE(error);
+   ASSERT_FALSE(error);
 
    std::ofstream outFile(testFile.getAbsolutePath());
-   REQUIRE(outFile.is_open());
+   ASSERT_TRUE(outFile.is_open());
    outFile << "This is a test file.";
    outFile.close();
-   REQUIRE(testFile.exists());
+   ASSERT_TRUE(testFile.exists());
 
    // Define the output zip file path
    FilePath zipFile = testFile.getParent().completeChildPath("test.zip");
 
    // Compress the single file
    error = zip::createZip(testFile, zipFile.getAbsolutePath(), false);
-   REQUIRE_FALSE(error);
-   REQUIRE(zipFile.exists());
+   ASSERT_FALSE(error);
+   ASSERT_TRUE(zipFile.exists());
 
    // Check if the zip file contains the expected file
    system::ProcessResult result1, result2;
    error = system::runCommand("unzip -Z1 " + zipFile.getAbsolutePath(), system::ProcessOptions(), &result1);
-   REQUIRE_FALSE(error);
-   REQUIRE(result1.exitStatus == 0);
-   REQUIRE(result1.stdOut == (testFile.getFilename() + "\n"));
+   ASSERT_FALSE(error);
+   EXPECT_EQ(0, result1.exitStatus);
+   EXPECT_EQ(testFile.getFilename() + "\n", result1.stdOut);
 
    // Unzip the archive and check that the output file has the intended contents
    error = system::runCommand("unzip -p " + zipFile.getAbsolutePath(), system::ProcessOptions(), &result2);
-   REQUIRE_FALSE(error);
-   REQUIRE(result2.exitStatus == 0);
-   REQUIRE(result2.stdOut == "This is a test file.");
+   ASSERT_FALSE(error);
+   EXPECT_EQ(0, result2.exitStatus);
+   EXPECT_EQ("This is a test file.", result2.stdOut);
 
    // Clean up
    testFile.remove();
    zipFile.remove();
 }
 
-TEST_CASE("compressFolder zips a folder with nested folders and files", "[zip]")
+TEST(ZipUtilTest, CompressFolderZipsAFolderWithNestedFoldersAndFiles)
 {
    using namespace rstudio::core;
 
@@ -79,65 +79,65 @@ TEST_CASE("compressFolder zips a folder with nested folders and files", "[zip]")
    FilePath baseFolder;
    Error error = baseFolder.createDirectory("test_folder");
    baseFolder = baseFolder.completeChildPath("test_folder");
-   REQUIRE_FALSE(error);
+   ASSERT_FALSE(error);
 
    error = baseFolder.createDirectory("nested");
    FilePath nestedFolder = baseFolder.completeChildPath("nested");
-   REQUIRE_FALSE(error);
+   ASSERT_FALSE(error);
 
    FilePath file1 = baseFolder.completeChildPath("file1.txt");
    FilePath file2 = nestedFolder.completeChildPath("file2.txt");
 
    std::ofstream outFile1(file1.getAbsolutePath());
-   REQUIRE(outFile1.is_open());
+   ASSERT_TRUE(outFile1.is_open());
    outFile1 << "This is file1.";
    outFile1.close();
-   REQUIRE(file1.exists());
+   ASSERT_TRUE(file1.exists());
 
    std::ofstream outFile2(file2.getAbsolutePath());
-   REQUIRE(outFile2.is_open());
+   ASSERT_TRUE(outFile2.is_open());
    outFile2 << "This is file2.";
    outFile2.close();
-   REQUIRE(file2.exists());
+   ASSERT_TRUE(file2.exists());
 
    // Define the output zip file path
    FilePath zipFile = baseFolder.getParent().completeChildPath("test_nested.zip");
 
    // Compress the folder
    error = zip::createZip(baseFolder, zipFile.getAbsolutePath(), true);
-   REQUIRE_FALSE(error);
-   REQUIRE(zipFile.exists());
+   ASSERT_FALSE(error);
+   ASSERT_TRUE(zipFile.exists());
 
    // Check if the zip file contains the expected files
    system::ProcessResult result1, result2;
    error = system::runCommand("unzip -Z1 " + zipFile.getAbsolutePath(), system::ProcessOptions(), &result1);
-   REQUIRE_FALSE(error);
-   REQUIRE(result1.exitStatus == 0);
-   REQUIRE(result1.stdOut.find("file1.txt") != std::string::npos);
-   REQUIRE(result1.stdOut.find("nested/file2.txt") != std::string::npos);
+   ASSERT_FALSE(error);
+   EXPECT_EQ(0, result1.exitStatus);
+   EXPECT_NE(std::string::npos, result1.stdOut.find("file1.txt"));
+   EXPECT_NE(std::string::npos, result1.stdOut.find("nested/file2.txt"));
 
    // Unzip the archive and check the contents of the files
    error = baseFolder.getParent().createDirectory("unzip_test");
    FilePath unzipFolder = baseFolder.getParent().completeChildPath("unzip_test");
-   REQUIRE_FALSE(error);
+   ASSERT_FALSE(error);
 
    error = system::runCommand("unzip " + zipFile.getAbsolutePath() + " -d " + unzipFolder.getAbsolutePath(), system::ProcessOptions(), &result2);
-   REQUIRE_FALSE(error);
-   REQUIRE(result2.exitStatus == 0);
+   ASSERT_FALSE(error);
+   EXPECT_EQ(0, result2.exitStatus);
 
    FilePath unzippedFile1 = unzipFolder.completeChildPath("file1.txt");
    FilePath unzippedFile2 = unzipFolder.completeChildPath("nested/file2.txt");
 
-   REQUIRE(unzippedFile1.exists());
-   REQUIRE(unzippedFile2.exists());
+   ASSERT_TRUE(unzippedFile1.exists());
+   ASSERT_TRUE(unzippedFile2.exists());
 
    std::ifstream inFile1(unzippedFile1.getAbsolutePath());
    std::string content1((std::istreambuf_iterator<char>(inFile1)), std::istreambuf_iterator<char>());
-   REQUIRE(content1 == "This is file1.");
+   EXPECT_EQ("This is file1.", content1);
 
    std::ifstream inFile2(unzippedFile2.getAbsolutePath());
    std::string content2((std::istreambuf_iterator<char>(inFile2)), std::istreambuf_iterator<char>());
-   REQUIRE(content2 == "This is file2.");
+   EXPECT_EQ("This is file2.", content2);
 
    // Clean up
    baseFolder.remove();
@@ -145,7 +145,7 @@ TEST_CASE("compressFolder zips a folder with nested folders and files", "[zip]")
    unzipFolder.remove();
 }
 
-TEST_CASE("compressFolder handles missing input file", "[zip]")
+TEST(ZipUtilTest, CompressFolderHandlesMissingInputFile)
 {
    using namespace rstudio::core;
 
@@ -159,11 +159,11 @@ TEST_CASE("compressFolder handles missing input file", "[zip]")
    Error error = zip::createZip(missingFile, zipFile.getAbsolutePath(), false);
 
    // Verify that an appropriate error is returned
-   REQUIRE(error);
-   REQUIRE(error.getMessage().find("Failed to create zip file for folder '/nonexistent/file.txt'") != std::string::npos);
+   ASSERT_TRUE(error);
+   EXPECT_NE(std::string::npos, error.getMessage().find("Failed to create zip file for folder '/nonexistent/file.txt'"));
 
    // Ensure the zip file was not created
-   REQUIRE_FALSE(zipFile.exists());
+   EXPECT_FALSE(zipFile.exists());
 }
 
 #endif // __linux__

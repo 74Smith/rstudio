@@ -14,7 +14,7 @@
  */
 
 
-#include <tests/TestThat.hpp>
+#include <gtest/gtest.h>
 
 #include <boost/filesystem.hpp>
 
@@ -48,8 +48,9 @@ boost::shared_ptr<IConnection> getDatabaseConnection()
    static FilePath dbPath =
        FilePath(boost::filesystem::canonical(tempPath).string())
            .completeChildPath("external-app-tests.sqlite");
-   static boost::shared_ptr<IConnection> connection =
-       initializeSQLiteDatabase(dbPath);
+   static auto connectionResult = initializeSQLiteDatabase(dbPath);
+   EXPECT_TRUE(connectionResult);
+   static boost::shared_ptr<IConnection> connection = connectionResult.value();
    return connection;
 }
 
@@ -72,7 +73,7 @@ bool roleExists(const std::string& username, const Role& role)
                      .withInput(role.isDefault ? 1 : 0)
                      .withOutput(exists);
    Error error = connection->execute(query);
-   expect_false(error);
+   EXPECT_FALSE(error);
    return exists;
 }
 
@@ -88,7 +89,7 @@ int numRoles(const std::string& username)
                      .withInput(username)
                      .withOutput(count);
    Error error = connection->execute(query);
-   expect_false(error);
+   EXPECT_FALSE(error);
    return count;
 }
 
@@ -109,353 +110,349 @@ void testUsers()
                      .withInput(kUsername1)
                      .withInput(kPosixName1);
    Error error = connection->execute(query);
-   expect_false(error);
+   EXPECT_FALSE(error);
    query = connection->query(queryString)
                .withInput(kUsername2)
                .withInput(kPosixName2);
    error = connection->execute(query);
-   expect_false(error);
+   EXPECT_FALSE(error);
 }
 } // anonymous namespace
 
-test_context("AppRoles")
+TEST(AppRolesTest, CanAddRoleForUser)
 {
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role("app1", "role1", "instance1");
+   EXPECT_FALSE(roleExists(kUsername1, role));
+   EXPECT_TRUE(numRoles(kUsername1) == 0);
+   Error error = store.addRole(kUsername1, role);
+   EXPECT_FALSE(error);
 
-   test_that("Can add role for a user")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role("app1", "role1", "instance1");
-      expect_false(roleExists(kUsername1, role));
-      expect_true(numRoles(kUsername1) == 0);
-      Error error = store.addRole(kUsername1, role);
-      expect_false(error);
-
-      expect_true(roleExists(kUsername1, role));
-   }
-
-   test_that("Can remove role for a user")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role("app1", "role1", "instance1");
-      expect_false(roleExists(kUsername1, role));
-      expect_true(numRoles(kUsername1) == 0);
-      Error error = store.addRole(kUsername1, role);
-      expect_false(error);
-      expect_true(roleExists(kUsername1, role));
-
-      error = store.removeRole(kUsername1, role);
-      expect_false(error);
-      expect_false(roleExists(kUsername1, role));
-   }
-
-   test_that("Can add multiple roles for a user")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role1("app1", "role1", "instance1");
-      const Role role2("app1", "role2", "instance2");
-      expect_false(roleExists(kUsername1, role1));
-      expect_false(roleExists(kUsername1, role2));
-      expect_true(numRoles(kUsername1) == 0);
-      Error error = store.addRole(kUsername1, role1);
-      expect_false(error);
-      error = store.addRole(kUsername1, role2);
-      expect_false(error);
-
-      expect_true(roleExists(kUsername1, role1));
-      expect_true(roleExists(kUsername1, role2));
-      expect_true(numRoles(kUsername1) == 2);
-   }
-
-   test_that("Can add the same role for different instances")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role1("app1", "role1", "instance1");
-      const Role role2("app1", "role1", "instance2");
-      expect_false(roleExists(kUsername1, role1));
-      expect_false(roleExists(kUsername1, role2));
-      Error error = store.addRole(kUsername1, role1);
-      expect_false(error);
-      error = store.addRole(kUsername1, role2);
-      expect_false(error);
-
-      expect_true(roleExists(kUsername1, role1));
-      expect_true(roleExists(kUsername1, role2));
-      expect_true(numRoles(kUsername1) == 2);
-   }
-
-   test_that("Can add the same role for different apps")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role1("app1", "role1", "instance1");
-      const Role role2("app2", "role1", "instance1");
-      expect_false(roleExists(kUsername1, role1));
-      expect_false(roleExists(kUsername1, role2));
-      Error error = store.addRole(kUsername1, role1);
-      expect_false(error);
-      error = store.addRole(kUsername1, role2);
-      expect_false(error);
-
-      expect_true(roleExists(kUsername1, role1));
-      expect_true(roleExists(kUsername1, role2));
-      expect_true(numRoles(kUsername1) == 2);
-   }
-
-   test_that("Can add the same role for different users")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role1("app1", "role1", "instance1");
-      const Role role2("app1", "role1", "instance1");
-      expect_false(roleExists(kUsername1, role1));
-      expect_false(roleExists(kUsername2, role2));
-      Error error = store.addRole(kUsername1, role1);
-      expect_false(error);
-      error = store.addRole(kUsername2, role2);
-      expect_false(error);
-
-      expect_true(roleExists(kUsername1, role1));
-      expect_true(roleExists(kUsername2, role2));
-      expect_true(numRoles(kUsername1) == 1);
-      expect_true(numRoles(kUsername2) == 1);
-   }
-
-   test_that("Can get roles for a user")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role1("app1", "role1", "instance1");
-      const Role role2("app1", "role2", "instance2");
-      expect_false(roleExists(kUsername1, role1));
-      expect_false(roleExists(kUsername1, role2));
-      Error error = store.addRole(kUsername1, role1);
-      expect_false(error);
-      error = store.addRole(kUsername1, role2);
-      expect_false(error);
-
-      auto result = store.getRoles(kUsername1);
-      expect_true(result);
-      auto roles = result.value();
-      expect_true(roles.size() == 2);
-      expect_true(std::find(roles.begin(), roles.end(), role1) != roles.end());
-      expect_true(std::find(roles.begin(), roles.end(), role2) != roles.end());
-   }
-
-   test_that("Can get roles for a user with posix name")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role1("app1", "role1", "instance1");
-      const Role role2("app1", "role2", "instance2");
-      expect_false(roleExists(kPosixName1, role1));
-      expect_false(roleExists(kPosixName1, role2));
-      Error error = store.addRole(kUsername1, role1);
-      expect_false(error);
-      error = store.addRole(kUsername1, role2);
-      expect_false(error);
-
-      auto result = store.getRoles(kPosixName1);
-      expect_true(result);
-      auto roles = result.value();
-      expect_true(roles.size() == 2);
-      expect_true(std::find(roles.begin(), roles.end(), role1) != roles.end());
-      expect_true(std::find(roles.begin(), roles.end(), role2) != roles.end());
-   }
-
-   test_that("Can get roles for a specific app")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role1("app1", "role1", "instance1");
-      const Role role2("app2", "role2", "instance2");
-      expect_false(roleExists(kUsername1, role1));
-      expect_false(roleExists(kUsername1, role2));
-      Error error = store.addRole(kUsername1, role1);
-      expect_false(error);
-      error = store.addRole(kUsername1, role2);
-      expect_false(error);
-
-      auto result = store.getRoles(kUsername1, "app1");
-      expect_true(result);
-      auto roles = result.value();
-      expect_true(roles.size() == 1);
-      expect_true(std::find(roles.begin(), roles.end(), role1) != roles.end());
-   }
-
-   test_that("Can get roles for a specific instance")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role1("app1", "role1", "instance1");
-      const Role role2("app1", "role2", "instance2");
-      expect_false(roleExists(kUsername1, role1));
-      expect_false(roleExists(kUsername1, role2));
-      Error error = store.addRole(kUsername1, role1);
-      expect_false(error);
-      error = store.addRole(kUsername1, role2);
-      expect_false(error);
-
-      auto result = store.getRoles(kUsername1, "app1", "instance1");
-      expect_true(result);
-      auto roles = result.value();
-      expect_true(roles.size() == 1);
-      expect_true(std::find(roles.begin(), roles.end(), role1) != roles.end());
-   }
-
-   test_that("Get roles returns empty list when user has no roles")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      auto result = store.getRoles(kUsername1);
-      expect_true(result);
-      auto roles = result.value();
-      expect_true(roles.empty());
-   }
-
-   test_that("addRole fails when user does not exist")
-   {
-      cleanupDb();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role("app1", "role1", "instance1");
-      Error error = store.addRole(kUsername1, role);
-      expect_true(error);
-      expect_true(error.getCode() == boost::system::errc::invalid_argument);
-   }
-
-   test_that("removeRole fails when user does not exist")
-   {
-      cleanupDb();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role("app1", "role1", "instance1");
-      Error error = store.removeRole(kUsername1, role);
-      expect_true(error);
-      expect_true(error.getCode() == boost::system::errc::invalid_argument);
-   }
-
-   test_that("removeRole succeeds even if role does not exist")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role("app1", "role1", "instance1");
-      expect_false(roleExists(kUsername1, role));
-      Error error = store.removeRole(kUsername1, role);
-      expect_false(error);
-   }
-
-   test_that("getRoles fails when user does not exist")
-   {
-      cleanupDb();
-      AppRolesStore store(getDatabaseConnection);
-      auto result = store.getRoles(kUsername1);
-      expect_false(result);
-      expect_true(result.error().getCode() ==
-                  boost::system::errc::invalid_argument);
-   }
-
-   test_that("Can update existing role for a user")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role("app1", "role1", "instance1");
-      expect_false(roleExists(kUsername1, role));
-      expect_true(numRoles(kUsername1) == 0);
-      Error error = store.addRole(kUsername1, role);
-      expect_false(error);
-      expect_true(roleExists(kUsername1, role));
-
-      const Role updatedRole("app1", "role1", "instance1", true);
-      error = store.addRole(kUsername1, updatedRole);
-      expect_false(error);
-      expect_false(roleExists(kUsername1, role));
-      expect_true(roleExists(kUsername1, updatedRole));
-      expect_true(numRoles(kUsername1) == 1);
-   }
-
-   test_that("Can set roles with setinstanceRoles")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role1("app1", "role1", "instance1");
-      const Role role2("app1", "role2", "instance1");
-      expect_false(roleExists(kUsername1, role1));
-      expect_false(roleExists(kUsername1, role2));
-      expect_true(numRoles(kUsername1) == 0);
-      Error error = store.setInstanceRoles(
-          kUsername1, "app1", "instance1", {"role1", "role2"});
-      expect_false(error);
-
-      expect_true(roleExists(kUsername1, role1));
-      expect_true(roleExists(kUsername1, role2));
-      expect_true(numRoles(kUsername1) == 2);
-   }
-
-   test_that("setinstanceRoles removes roles not in the list")
-   {
-      cleanupDb();
-      testUsers();
-      AppRolesStore store(getDatabaseConnection);
-      const Role role1("app1", "role1", "instance1");
-      const Role role2("app1", "role2", "instance2");
-      expect_false(roleExists(kUsername1, role1));
-      expect_false(roleExists(kUsername1, role2));
-      expect_true(numRoles(kUsername1) == 0);
-      Error error = store.addRole(kUsername1, role1);
-      expect_false(error);
-      error = store.addRole(kUsername1, role2);
-      expect_false(error);
-      expect_true(numRoles(kUsername1) == 2);
-
-      error = store.setInstanceRoles(
-          kUsername1, "app1", "instance1", {"role2", "role3"});
-      expect_false(error);
-
-      expect_false(roleExists(kUsername1, role1));
-      expect_true(roleExists(kUsername1, {"app1", "role2", "instance1"}));
-      expect_true(roleExists(kUsername1, {"app1", "role3", "instance1"}));
-      expect_true(roleExists(kUsername1, role2));
-      expect_true(numRoles(kUsername1) == 3);
-   }
-
-   test_that("Error on null database connection")
-   {
-      AppRolesStore store([]() -> database::DatabaseConnection
-                          { return nullptr; });
-      const Role role("app1", "role1", "instance1");
-      Error error = store.addRole(kUsername1, role);
-      expect_true(error);
-      expect_true(error.getCode() ==
-                  boost::system::errc::resource_unavailable_try_again);
-
-      error = store.removeRole(kUsername1, role);
-      expect_true(error);
-      expect_true(error.getCode() ==
-                  boost::system::errc::resource_unavailable_try_again);
-
-      auto result = store.getRoles(kUsername1);
-      expect_false(result);
-      expect_true(result.error().getCode() ==
-                  boost::system::errc::resource_unavailable_try_again);
-   }
+   EXPECT_TRUE(roleExists(kUsername1, role));
 }
 
-} // namespace external_app_roles
+TEST(AppRolesTest, CanRemoveRoleForUser)
+{
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role("app1", "role1", "instance1");
+   EXPECT_FALSE(roleExists(kUsername1, role));
+   EXPECT_TRUE(numRoles(kUsername1) == 0);
+   Error error = store.addRole(kUsername1, role);
+   EXPECT_FALSE(error);
+   EXPECT_TRUE(roleExists(kUsername1, role));
+
+   error = store.removeRole(kUsername1, role);
+   EXPECT_FALSE(error);
+   EXPECT_FALSE(roleExists(kUsername1, role));
+}
+
+TEST(AppRolesTest, CanAddMultipleRolesForUser)
+{
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role1("app1", "role1", "instance1");
+   const Role role2("app1", "role2", "instance2");
+   EXPECT_FALSE(roleExists(kUsername1, role1));
+   EXPECT_FALSE(roleExists(kUsername1, role2));
+   EXPECT_TRUE(numRoles(kUsername1) == 0);
+   Error error = store.addRole(kUsername1, role1);
+   EXPECT_FALSE(error);
+   error = store.addRole(kUsername1, role2);
+   EXPECT_FALSE(error);
+
+   EXPECT_TRUE(roleExists(kUsername1, role1));
+   EXPECT_TRUE(roleExists(kUsername1, role2));
+   EXPECT_TRUE(numRoles(kUsername1) == 2);
+}
+
+
+TEST(AppRolesTest, CanAddSameRoleForDifferentInstances)
+{
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role1("app1", "role1", "instance1");
+   const Role role2("app1", "role1", "instance2");
+   EXPECT_FALSE(roleExists(kUsername1, role1));
+   EXPECT_FALSE(roleExists(kUsername1, role2));
+   Error error = store.addRole(kUsername1, role1);
+   EXPECT_FALSE(error);
+   error = store.addRole(kUsername1, role2);
+   EXPECT_FALSE(error);
+
+   EXPECT_TRUE(roleExists(kUsername1, role1));
+   EXPECT_TRUE(roleExists(kUsername1, role2));
+   EXPECT_TRUE(numRoles(kUsername1) == 2);
+}
+TEST(AppRolesTest, CanAddSameRoleForDifferentApps)
+{
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role1("app1", "role1", "instance1");
+   const Role role2("app2", "role1", "instance1");
+   EXPECT_FALSE(roleExists(kUsername1, role1));
+   EXPECT_FALSE(roleExists(kUsername1, role2));
+   Error error = store.addRole(kUsername1, role1);
+   EXPECT_FALSE(error);
+   error = store.addRole(kUsername1, role2);
+   EXPECT_FALSE(error);
+
+   EXPECT_TRUE(roleExists(kUsername1, role1));
+   EXPECT_TRUE(roleExists(kUsername1, role2));
+   EXPECT_TRUE(numRoles(kUsername1) == 2);
+}
+
+TEST(AppRolesTest, CanAddSameRoleForDifferentUsers)
+{
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role1("app1", "role1", "instance1");
+   const Role role2("app1", "role1", "instance1");
+   EXPECT_FALSE(roleExists(kUsername1, role1));
+   EXPECT_FALSE(roleExists(kUsername2, role2));
+   Error error = store.addRole(kUsername1, role1);
+   EXPECT_FALSE(error);
+   error = store.addRole(kUsername2, role2);
+   EXPECT_FALSE(error);
+
+   EXPECT_TRUE(roleExists(kUsername1, role1));
+   EXPECT_TRUE(roleExists(kUsername2, role2));
+   EXPECT_TRUE(numRoles(kUsername1) == 1);
+   EXPECT_TRUE(numRoles(kUsername2) == 1);
+}
+
+TEST(AppRolesTest, CanGetRolesForUser)
+{
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role1("app1", "role1", "instance1");
+   const Role role2("app1", "role2", "instance2");
+   EXPECT_FALSE(roleExists(kUsername1, role1));
+   EXPECT_FALSE(roleExists(kUsername1, role2));
+   Error error = store.addRole(kUsername1, role1);
+   EXPECT_FALSE(error);
+   error = store.addRole(kUsername1, role2);
+   EXPECT_FALSE(error);
+
+   auto result = store.getRoles(kUsername1);
+   EXPECT_TRUE(result);
+   auto roles = result.value();
+   EXPECT_TRUE(roles.size() == 2);
+   EXPECT_TRUE(std::find(roles.begin(), roles.end(), role1) != roles.end());
+   EXPECT_TRUE(std::find(roles.begin(), roles.end(), role2) != roles.end());
+}
+
+TEST(AppRolesTest, CanGetRolesForUserWithPosixName)
+{
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role1("app1", "role1", "instance1");
+   const Role role2("app1", "role2", "instance2");
+   EXPECT_FALSE(roleExists(kPosixName1, role1));
+   EXPECT_FALSE(roleExists(kPosixName1, role2));
+   Error error = store.addRole(kUsername1, role1);
+   EXPECT_FALSE(error);
+   error = store.addRole(kUsername1, role2);
+   EXPECT_FALSE(error);
+
+   auto result = store.getRoles(kPosixName1);
+   EXPECT_TRUE(result);
+   auto roles = result.value();
+   EXPECT_TRUE(roles.size() == 2);
+   EXPECT_TRUE(std::find(roles.begin(), roles.end(), role1) != roles.end());
+   EXPECT_TRUE(std::find(roles.begin(), roles.end(), role2) != roles.end());
+}
+
+TEST(AppRolesTest, CanGetRolesForSpecificApp)
+{
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role1("app1", "role1", "instance1");
+   const Role role2("app2", "role2", "instance2");
+   EXPECT_FALSE(roleExists(kUsername1, role1));
+   EXPECT_FALSE(roleExists(kUsername1, role2));
+   Error error = store.addRole(kUsername1, role1);
+   EXPECT_FALSE(error);
+   error = store.addRole(kUsername1, role2);
+   EXPECT_FALSE(error);
+
+   auto result = store.getRoles(kUsername1, "app1");
+   EXPECT_TRUE(result);
+   auto roles = result.value();
+   EXPECT_TRUE(roles.size() == 1);
+   EXPECT_TRUE(std::find(roles.begin(), roles.end(), role1) != roles.end());
+}
+
+TEST(AppRolesTest, CanGetRolesForSpecificInstance)
+{
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role1("app1", "role1", "instance1");
+   const Role role2("app1", "role2", "instance2");
+   EXPECT_FALSE(roleExists(kUsername1, role1));
+   EXPECT_FALSE(roleExists(kUsername1, role2));
+   Error error = store.addRole(kUsername1, role1);
+   EXPECT_FALSE(error);
+   error = store.addRole(kUsername1, role2);
+   EXPECT_FALSE(error);
+
+   auto result = store.getRoles(kUsername1, "app1", "instance1");
+   EXPECT_TRUE(result);
+   auto roles = result.value();
+   EXPECT_TRUE(roles.size() == 1);
+   EXPECT_TRUE(std::find(roles.begin(), roles.end(), role1) != roles.end());
+}
+
+TEST(AppRolesTest, GetRolesReturnsEmptyListWhenUserHasNoRoles)
+{
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   auto result = store.getRoles(kUsername1);
+   EXPECT_TRUE(result);
+   auto roles = result.value();
+   EXPECT_TRUE(roles.empty());
+}
+
+TEST(AppRolesTest, AddRoleFailsWhenUserDoesNotExist)
+{
+   cleanupDb();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role("app1", "role1", "instance1");
+   Error error = store.addRole(kUsername1, role);
+   EXPECT_TRUE(error);
+   EXPECT_TRUE(error.getCode() == boost::system::errc::invalid_argument);
+}
+
+TEST(AppRolesTest, RemoveRoleFailsWhenUserDoesNotExist)
+{
+   cleanupDb();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role("app1", "role1", "instance1");
+   Error error = store.removeRole(kUsername1, role);
+   EXPECT_TRUE(error);
+   EXPECT_TRUE(error.getCode() == boost::system::errc::invalid_argument);
+}
+
+TEST(AppRolesTest, RemoveRoleSucceedsEvenIfRoleDoesNotExist)
+{
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role("app1", "role1", "instance1");
+   EXPECT_FALSE(roleExists(kUsername1, role));
+   Error error = store.removeRole(kUsername1, role);
+   EXPECT_FALSE(error);
+}
+
+TEST(AppRolesTest, GetRolesFailsWhenUserDoesNotExist)
+{
+   cleanupDb();
+   AppRolesStore store(getDatabaseConnection);
+   auto result = store.getRoles(kUsername1);
+   EXPECT_FALSE(result);
+   EXPECT_TRUE(result.error().getCode() ==
+               boost::system::errc::invalid_argument);
+}
+
+TEST(AppRolesTest, CanUpdateExistingRoleForUser)
+{
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role("app1", "role1", "instance1");
+   EXPECT_FALSE(roleExists(kUsername1, role));
+   EXPECT_TRUE(numRoles(kUsername1) == 0);
+   Error error = store.addRole(kUsername1, role);
+   EXPECT_FALSE(error);
+   EXPECT_TRUE(roleExists(kUsername1, role));
+
+   const Role updatedRole("app1", "role1", "instance1", true);
+   error = store.addRole(kUsername1, updatedRole);
+   EXPECT_FALSE(error);
+   EXPECT_FALSE(roleExists(kUsername1, role));
+   EXPECT_TRUE(roleExists(kUsername1, updatedRole));
+   EXPECT_TRUE(numRoles(kUsername1) == 1);
+}
+
+TEST(AppRolesTest, CanSetRolesWithSetInstanceRoles)
+{
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role1("app1", "role1", "instance1");
+   const Role role2("app1", "role2", "instance1");
+   EXPECT_FALSE(roleExists(kUsername1, role1));
+   EXPECT_FALSE(roleExists(kUsername1, role2));
+   EXPECT_TRUE(numRoles(kUsername1) == 0);
+   Error error = store.setInstanceRoles(
+       kUsername1, "app1", "instance1", {"role1", "role2"});
+   EXPECT_FALSE(error);
+
+   EXPECT_TRUE(roleExists(kUsername1, role1));
+   EXPECT_TRUE(roleExists(kUsername1, role2));
+   EXPECT_TRUE(numRoles(kUsername1) == 2);
+}
+
+TEST(AppRolesTest, SetInstanceRolesRemovesRolesNotInList)
+{
+   cleanupDb();
+   testUsers();
+   AppRolesStore store(getDatabaseConnection);
+   const Role role1("app1", "role1", "instance1");
+   const Role role2("app1", "role2", "instance2");
+   EXPECT_FALSE(roleExists(kUsername1, role1));
+   EXPECT_FALSE(roleExists(kUsername1, role2));
+   EXPECT_TRUE(numRoles(kUsername1) == 0);
+   Error error = store.addRole(kUsername1, role1);
+   EXPECT_FALSE(error);
+   error = store.addRole(kUsername1, role2);
+   EXPECT_FALSE(error);
+   EXPECT_TRUE(numRoles(kUsername1) == 2);
+
+   error = store.setInstanceRoles(
+       kUsername1, "app1", "instance1", {"role2", "role3"});
+   EXPECT_FALSE(error);
+
+   EXPECT_FALSE(roleExists(kUsername1, role1));
+   EXPECT_TRUE(roleExists(kUsername1, {"app1", "role2", "instance1"}));
+   EXPECT_TRUE(roleExists(kUsername1, {"app1", "role3", "instance1"}));
+   EXPECT_TRUE(roleExists(kUsername1, role2));
+   EXPECT_TRUE(numRoles(kUsername1) == 3);
+}
+
+TEST(AppRolesTest, ErrorOnNullDatabaseConnection)
+{
+   AppRolesStore store([]() -> database::DatabaseConnection
+                       { return nullptr; });
+   const Role role("app1", "role1", "instance1");
+   Error error = store.addRole(kUsername1, role);
+   EXPECT_TRUE(error);
+   EXPECT_TRUE(error.getCode() ==
+               boost::system::errc::resource_unavailable_try_again);
+
+   error = store.removeRole(kUsername1, role);
+   EXPECT_TRUE(error);
+   EXPECT_TRUE(error.getCode() ==
+               boost::system::errc::resource_unavailable_try_again);
+
+   auto result = store.getRoles(kUsername1);
+   EXPECT_FALSE(result);
+   EXPECT_TRUE(result.error().getCode() ==
+               boost::system::errc::resource_unavailable_try_again);
+}
+
+} // namespace external_apps
 } // namespace server
 } // namespace rstudio

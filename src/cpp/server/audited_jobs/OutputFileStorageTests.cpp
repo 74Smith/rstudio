@@ -13,13 +13,13 @@
  *
  */
 
+#include <gtest/gtest.h>
+
 #include <core/FileSerializer.hpp>
 
 #include <shared_core/FilePath.hpp>
 
 #include <server/ServerOptions.hpp>
-
-#include <tests/TestThat.hpp>
 
 #include "OutputFileStorage.hpp"
 
@@ -29,117 +29,117 @@ namespace rstudio {
 namespace server {
 namespace audited_jobs {
 
-test_context("Audited Job Output File Storage Tests")
+
+TEST(OutputFileStorageTest, GetJobOutputFromFile)
 {
-   test_that("Get job output from file")
-   {
-      core::FilePath uri;
-      core::Error error = core::FilePath::tempFilePath(uri);
-      expect_false(error);
-      error = uri.ensureDirectory();
-      expect_false(error);
+   core::FilePath uri;
+   core::Error error = core::FilePath::tempFilePath(uri);
+   ASSERT_FALSE(error);
+   error = uri.ensureDirectory();
+   ASSERT_FALSE(error);
 
-      std::string outputName = "output1";
-      std::string output = "output data";
-      core::writeStringToFile(uri.completePath(outputName), output);
-      expect_true(uri.completePath(outputName).exists());
+   std::string outputName = "output1";
+   std::string output = "output data";
+   core::writeStringToFile(uri.completePath(outputName), output);
+   ASSERT_TRUE(uri.completePath(outputName).exists());
 
-      system::User currUser;
-      error = system::User::getCurrentUser(currUser);
-      expect_false(error);
-      std::string expectedOwner = currUser.getUsername();
-      OutputFileStorage storage(expectedOwner);
-      auto result = storage.getJobOutput(outputName, uri.getAbsolutePath());
-      expect_true(result);
-      expect_equal(result.value(), output);
+   system::User currUser;
+   error = system::User::getCurrentUser(currUser);
+   ASSERT_FALSE(error);
+   std::string expectedOwner = currUser.getUsername();
+   OutputFileStorage storage(expectedOwner);
+   auto result = storage.getJobOutput(outputName, uri.getAbsolutePath());
+   ASSERT_TRUE(result);
+   EXPECT_EQ(result.value(), output);
 
-      uri.remove();
-   }
+   uri.remove();
+}
 
-   test_that("Get job output from non-existent file")
-   {
-      std::string outputName = "output1";
-      std::string uri = "/path/to/fake/dir";
 
-      system::User currUser;
-      core::Error error = system::User::getCurrentUser(currUser);
-      expect_false(error);
-      std::string expectedOwner = currUser.getUsername();
-      OutputFileStorage storage(expectedOwner);
-      auto result = storage.getJobOutput(outputName, uri);
-      expect_true(result);
-      expect_equal(result.value(), "");
-   }
+TEST(OutputFileStorageTest, GetJobOutputFromNonExistentFile)
+{
+   std::string outputName = "output1";
+   std::string uri = "/path/to/fake/dir";
 
-   test_that("Store job output to file")
-   {
-      core::FilePath uri;
-      core::Error error = core::FilePath::tempFilePath(uri);
-      expect_false(error);
-      error = uri.ensureDirectory();
-      expect_false(error);
+   system::User currUser;
+   core::Error error = system::User::getCurrentUser(currUser);
+   ASSERT_FALSE(error);
+   std::string expectedOwner = currUser.getUsername();
+   OutputFileStorage storage(expectedOwner);
+   auto result = storage.getJobOutput(outputName, uri);
+   ASSERT_TRUE(result);
+   EXPECT_EQ(result.value(), "");
+}
 
-      system::User currUser;
-      error = system::User::getCurrentUser(currUser);
-      expect_false(error);
-      std::string expectedOwner = currUser.getUsername();
-      std::string outputName = "output1";
-      std::string output = "output data";
-      OutputFileStorage storage(expectedOwner);
-      error = storage.storeJobOutput(outputName,
-                                     uri.getAbsolutePath(),
-                                     output);
-      expect_false(error);
-      expect_true(uri.completePath(outputName).exists());
-      
-      // verify the contents of the file
-      std::string storedOutput;
-      error = core::readStringFromFile(uri.completePath(outputName), &storedOutput);
-      expect_false(error);
-      expect_equal(storedOutput, output);
 
-      // verify the permissions on the file
-      core::FileMode fileMode;
-      error = uri.completePath(outputName).getFileMode(fileMode);
-      expect_false(error);
-      expect_equal(fileMode, core::FileMode::USER_READ_WRITE);
+TEST(OutputFileStorageTest, StoreJobOutputToFile)
+{
+   core::FilePath uri;
+   core::Error error = core::FilePath::tempFilePath(uri);
+   ASSERT_FALSE(error);
+   error = uri.ensureDirectory();
+   ASSERT_FALSE(error);
 
-      // verify the owner of the file
-      std::string owner;
-      error = uri.completePath(outputName).getFileOwner(&owner);
-      expect_false(error);
-      expect_false(error);
-      expect_equal(owner, expectedOwner);
+   system::User currUser;
+   error = system::User::getCurrentUser(currUser);
+   ASSERT_FALSE(error);
+   std::string expectedOwner = currUser.getUsername();
+   std::string outputName = "output1";
+   std::string output = "output data";
+   OutputFileStorage storage(expectedOwner);
+   error = storage.storeJobOutput(outputName,
+                                 uri.getAbsolutePath(),
+                                 output);
+   ASSERT_FALSE(error);
+   ASSERT_TRUE(uri.completePath(outputName).exists());
+   
+   // verify the contents of the file
+   std::string storedOutput;
+   error = core::readStringFromFile(uri.completePath(outputName), &storedOutput);
+   ASSERT_FALSE(error);
+   EXPECT_EQ(storedOutput, output);
 
-      uri.remove();
-   }
+   // verify the permissions on the file
+   core::FileMode fileMode;
+   error = uri.completePath(outputName).getFileMode(fileMode);
+   ASSERT_FALSE(error);
+   EXPECT_EQ(fileMode, core::FileMode::USER_READ_WRITE);
 
-   test_that("Store job output to existing file")
-   {
-      core::FilePath uri;
-      core::Error error = core::FilePath::tempFilePath(uri);
-      expect_false(error);
-      error = uri.ensureDirectory();
-      expect_false(error);
+   // verify the owner of the file
+   std::string owner;
+   error = uri.completePath(outputName).getFileOwner(&owner);
+   ASSERT_FALSE(error);
+   EXPECT_EQ(owner, expectedOwner);
 
-      std::string outputName = "output1";
-      std::string output = "output data";
-      core::writeStringToFile(uri.completePath(outputName), output);
-      expect_true(uri.completePath(outputName).exists());
+   uri.remove();
+}
 
-      system::User currUser;
-      error = system::User::getCurrentUser(currUser);
-      expect_false(error);
-      std::string expectedOwner = currUser.getUsername();
-      OutputFileStorage storage(expectedOwner);
-      error = storage.storeJobOutput(outputName,
-                                     uri.getAbsolutePath(),
-                                     output);
-      expect_true(error);
-      expect_equal(error.getCode(), boost::system::errc::file_exists);
 
-      uri.remove();
-   }
+TEST(OutputFileStorageTest, StoreJobOutputToExistingFile)
+{
+   core::FilePath uri;
+   core::Error error = core::FilePath::tempFilePath(uri);
+   ASSERT_FALSE(error);
+   error = uri.ensureDirectory();
+   ASSERT_FALSE(error);
+
+   std::string outputName = "output1";
+   std::string output = "output data";
+   core::writeStringToFile(uri.completePath(outputName), output);
+   ASSERT_TRUE(uri.completePath(outputName).exists());
+
+   system::User currUser;
+   error = system::User::getCurrentUser(currUser);
+   ASSERT_FALSE(error);
+   std::string expectedOwner = currUser.getUsername();
+   OutputFileStorage storage(expectedOwner);
+   error = storage.storeJobOutput(outputName,
+                                 uri.getAbsolutePath(),
+                                 output);
+   ASSERT_TRUE(error);
+   EXPECT_EQ(error.getCode(), boost::system::errc::file_exists);
+
+   uri.remove();
 }
 
 } // namespace audited_jobs

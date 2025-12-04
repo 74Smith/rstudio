@@ -13,13 +13,7 @@
  *
  */
 
-#include <tests/vendor/catch.hpp>
-
-// #include <boost/filesystem.hpp>
-
-// #include <core/http/Response.hpp>
-// #include <core/system/System.hpp>
-// #include <core/FileSerializer.hpp>
+#include <gtest/gtest.h>
 
 #include "OAuthUtils.hpp"
 
@@ -29,7 +23,7 @@ namespace rstudio {
 namespace server {
 namespace openid_auth {
 
-TEST_CASE("OAuth Utils", "[http]")
+TEST(OAuthUtilsTest, OIDCDiscoveryRecoversOktaTokenEndpoint)
 {
    http::Response resp;
    std::string authEndpoint;
@@ -37,13 +31,11 @@ TEST_CASE("OAuth Utils", "[http]")
    json::Object result;
    Error error;
 
-   SECTION("OIDC discovery recovers the token endpoint (Okta)")
-   {
-      // This is a genuine response body from an Okta authorization server at
-      // https://dev-513394.oktapreview.com/oauth2/aus17mi46jqeFP2KD0h8/.well-known/openid-configuration
-      resp.setStatusCode(200);
-      resp.setContentType("application/json");
-      resp.setBody(R"__STR_LITERAL({
+   // This is a genuine response body from an Okta authorization server at
+   // https://dev-513394.oktapreview.com/oauth2/aus17mi46jqeFP2KD0h8/.well-known/openid-configuration
+   resp.setStatusCode(200);
+   resp.setContentType("application/json");
+   resp.setBody(R"__STR_LITERAL({
   "issuer": "https://dev-513394.oktapreview.com/oauth2/aus17mi46jqeFP2KD0h8",
   "authorization_endpoint": "https://dev-513394.oktapreview.com/oauth2/aus17mi46jqeFP2KD0h8/v1/authorize",
   "token_endpoint": "https://dev-513394.oktapreview.com/oauth2/aus17mi46jqeFP2KD0h8/v1/token",
@@ -161,18 +153,24 @@ TEST_CASE("OAuth Utils", "[http]")
   "device_authorization_endpoint": "https://dev-513394.oktapreview.com/oauth2/aus17mi46jqeFP2KD0h8/v1/device/authorize"
 })__STR_LITERAL");
 
-      CHECK_FALSE(parseDiscoverTokenEndpointResponse(resp, &authEndpoint, &tokenEndpoint));
-      CHECK(authEndpoint == "https://dev-513394.oktapreview.com/oauth2/aus17mi46jqeFP2KD0h8/v1/authorize");
-      CHECK(tokenEndpoint == "https://dev-513394.oktapreview.com/oauth2/aus17mi46jqeFP2KD0h8/v1/token");
-   }
+   EXPECT_FALSE(parseDiscoverTokenEndpointResponse(resp, &authEndpoint, &tokenEndpoint));
+   EXPECT_TRUE(authEndpoint == "https://dev-513394.oktapreview.com/oauth2/aus17mi46jqeFP2KD0h8/v1/authorize");
+   EXPECT_TRUE(tokenEndpoint == "https://dev-513394.oktapreview.com/oauth2/aus17mi46jqeFP2KD0h8/v1/token");
+}
 
-   SECTION("OIDC discovery recovers the token endpoint (Azure)")
-   {
-      // This is a genuine response body from an Azure authorization server at
-      // https://login.microsoftonline.com/common/.well-known/openid-configuration
-      resp.setStatusCode(200);
-      resp.setContentType("application/json");
-      resp.setBody(R"__STR_LITERAL({
+TEST(OAuthUtilsTest, OIDCDiscoveryRecoversAzureTokenEndpoint)
+{
+   http::Response resp;
+   std::string authEndpoint;
+   std::string tokenEndpoint;
+   json::Object result;
+   Error error;
+
+   // This is a genuine response body from an Azure authorization server at
+   // https://login.microsoftonline.com/common/.well-known/openid-configuration
+   resp.setStatusCode(200);
+   resp.setContentType("application/json");
+   resp.setBody(R"__STR_LITERAL({
   "token_endpoint": "https://login.microsoftonline.com/common/oauth2/token",
   "token_endpoint_auth_methods_supported": [
     "client_secret_post",
@@ -237,183 +235,212 @@ TEST_CASE("OAuth Utils", "[http]")
   "rbac_url": "https://pas.windows.net"
 })__STR_LITERAL");
 
-      CHECK_FALSE(parseDiscoverTokenEndpointResponse(resp, &authEndpoint, &tokenEndpoint));
-      CHECK(authEndpoint == "https://login.microsoftonline.com/common/oauth2/authorize");
-      CHECK(tokenEndpoint == "https://login.microsoftonline.com/common/oauth2/token");
-   }
+   EXPECT_FALSE(parseDiscoverTokenEndpointResponse(resp, &authEndpoint, &tokenEndpoint));
+   EXPECT_TRUE(authEndpoint == "https://login.microsoftonline.com/common/oauth2/authorize");
+   EXPECT_TRUE(tokenEndpoint == "https://login.microsoftonline.com/common/oauth2/token");
+}
 
-   SECTION("Unexpected OIDC discovery responses generate errors")
-   {
-      // Not OK.
-      resp.setStatusCode(404);
-      error = parseDiscoverTokenEndpointResponse(resp, nullptr, &tokenEndpoint);
-      REQUIRE(error);
-      CHECK(error.getCode() == boost::system::errc::protocol_error);
-      CHECK(error.getProperty("description") == "OpenID Connect issuer discovery request failed: Not Found");
+TEST(OAuthUtilsTest, UnexpectedOIDCResponsesGenerateErrors)
+{
+   http::Response resp;
+   std::string authEndpoint;
+   std::string tokenEndpoint;
+   json::Object result;
+   Error error;
 
-      // Not JSON.
-      resp.setStatusCode(200);
-      resp.setContentType("text/html");
-      error = parseDiscoverTokenEndpointResponse(resp, nullptr, &tokenEndpoint);
-      REQUIRE(error);
-      CHECK(error.getCode() == boost::system::errc::protocol_error);
-      CHECK(error.getProperty("description") == "Received non-JSON response from OpenID Connect issuer: text/html");
+   // Not OK.
+   resp.setStatusCode(404);
+   error = parseDiscoverTokenEndpointResponse(resp, nullptr, &tokenEndpoint);
+   ASSERT_TRUE(error);
+   EXPECT_TRUE(error.getCode() == boost::system::errc::protocol_error);
+   EXPECT_TRUE(error.getProperty("description") == "OpenID Connect issuer discovery request failed: Not Found");
 
-      // No body.
-      resp.setStatusCode(200);
-      resp.setContentType("application/json");
-      error = parseDiscoverTokenEndpointResponse(resp, nullptr, &tokenEndpoint);
-      REQUIRE(error);
+   // Not JSON.
+   resp.setStatusCode(200);
+   resp.setContentType("text/html");
+   error = parseDiscoverTokenEndpointResponse(resp, nullptr, &tokenEndpoint);
+   ASSERT_TRUE(error);
+   EXPECT_TRUE(error.getCode() == boost::system::errc::protocol_error);
+   EXPECT_TRUE(error.getProperty("description") == "Received non-JSON response from OpenID Connect issuer: text/html");
 
-      // Not a body we recognise.
-      resp.setStatusCode(200);
-      resp.setContentType("application/json");
-      resp.setBody("{}");
-      error = parseDiscoverTokenEndpointResponse(resp, nullptr, &tokenEndpoint);
-      REQUIRE(error);
-      CHECK(error.getCode() == boost::system::errc::protocol_error);
-      CHECK(error.getProperty("description") == "Unexpected OpenID Connect issuer discovery metadata format, missing member token_endpoint");
+   // No body.
+   resp.setStatusCode(200);
+   resp.setContentType("application/json");
+   error = parseDiscoverTokenEndpointResponse(resp, nullptr, &tokenEndpoint);
+   ASSERT_TRUE(error);
 
-      error = parseDiscoverTokenEndpointResponse(resp, &authEndpoint, nullptr);
-      REQUIRE(error);
-      CHECK(error.getCode() == boost::system::errc::protocol_error);
-      CHECK(error.getProperty("description") == "Unexpected OpenID Connect issuer discovery metadata format, missing member authorization_endpoint");
-   }
+   // Not a body we recognise.
+   resp.setStatusCode(200);
+   resp.setContentType("application/json");
+   resp.setBody("{}");
+   error = parseDiscoverTokenEndpointResponse(resp, nullptr, &tokenEndpoint);
+   ASSERT_TRUE(error);
+   EXPECT_TRUE(error.getCode() == boost::system::errc::protocol_error);
+   EXPECT_TRUE(error.getProperty("description") == "Unexpected OpenID Connect issuer discovery metadata format, missing member token_endpoint");
 
-   SECTION("OAuth token responses are parsed correctly")
-   {
-      // Okta/Azure-style responses with a new refresh token.
-      resp.setStatusCode(200);
-      resp.setContentType("application/json");
-      resp.setBody(R"__STR_LITERAL({
+   error = parseDiscoverTokenEndpointResponse(resp, &authEndpoint, nullptr);
+   ASSERT_TRUE(error);
+   EXPECT_TRUE(error.getCode() == boost::system::errc::protocol_error);
+   EXPECT_TRUE(error.getProperty("description") == "Unexpected OpenID Connect issuer discovery metadata format, missing member authorization_endpoint");
+}
+
+TEST(OAuthUtilsTest, TokenResponsesAreParsedCorrectly)
+{
+   http::Response resp;
+   std::string authEndpoint;
+   std::string tokenEndpoint;
+   json::Object result;
+   Error error;
+
+   // Okta/Azure-style responses with a new refresh token.
+   resp.setStatusCode(200);
+   resp.setContentType("application/json");
+   resp.setBody(R"__STR_LITERAL({
     "access_token": "x",
     "expires_in": 3600,
     "id_token": "y",
     "refresh_token": "z",
     "token_type": "Bearer"
 })__STR_LITERAL");
-      error = parseTokenResponse(resp, &result);
-      REQUIRE_FALSE(error);
-      CHECK(result["id_token"].getString() == "y");
-      CHECK(result["refresh_token"].getString() == "z");
+   error = parseTokenResponse(resp, &result);
+   ASSERT_FALSE(error);
+   EXPECT_TRUE(result["id_token"].getString() == "y");
+   EXPECT_TRUE(result["refresh_token"].getString() == "z");
 
-      // Cognito-style responses that don't contain a new refresh token.
-      resp.setStatusCode(200);
-      resp.setContentType("application/json");
-      resp.setBody(R"__STR_LITERAL({
+   // Cognito-style responses that don't contain a new refresh token.
+   resp.setStatusCode(200);
+   resp.setContentType("application/json");
+   resp.setBody(R"__STR_LITERAL({
     "id_token": "y",
     "access_token": "x",
     "expires_in": 3600,
     "token_type": "Bearer"
 })__STR_LITERAL");
-      error = parseTokenResponse(resp, &result);
-      REQUIRE_FALSE(error);
-      CHECK(result["id_token"].getString() == "y");
-      CHECK_FALSE(result.hasMember("refresh_token"));
-   }
+   error = parseTokenResponse(resp, &result);
+   ASSERT_FALSE(error);
+   EXPECT_TRUE(result["id_token"].getString() == "y");
+   EXPECT_FALSE(result.hasMember("refresh_token"));
+}
 
-   SECTION("OAuth token expiry is parsed correctly")
-   {
-      resp.setStatusCode(200);
-      resp.setContentType("application/json");
-      resp.setBody(R"__STR_LITERAL({
+TEST(OAuthUtilsTest, TokenExpiryIsParsedCorrectly)
+{
+   http::Response resp;
+   std::string authEndpoint;
+   std::string tokenEndpoint;
+   json::Object result;
+   Error error;
+
+   resp.setStatusCode(200);
+   resp.setContentType("application/json");
+   resp.setBody(R"__STR_LITERAL({
     "access_token": "x",
     "expires_in": 3700,
     "id_token": "y",
     "refresh_token": "z",
     "token_type": "Bearer"
 })__STR_LITERAL");
-      error = parseTokenResponse(resp, &result);
-      REQUIRE_FALSE(error);
-      CHECK(result["expires_in"].getInt() == 3700);
+   error = parseTokenResponse(resp, &result);
+   ASSERT_FALSE(error);
+   EXPECT_TRUE(result["expires_in"].getInt() == 3700);
 
-      // string-style expiry
-      resp.setBody(R"__STR_LITERAL({
+   // string-style expiry
+   resp.setBody(R"__STR_LITERAL({
     "access_token": "x",
     "expires_in": "3700",
     "id_token": "y",
     "refresh_token": "z",
     "token_type": "Bearer"
 })__STR_LITERAL");
-      error = parseTokenResponse(resp, &result);
-      REQUIRE_FALSE(error);
-      CHECK(result["expires_in"].getInt() == 3700);
-   }
+   error = parseTokenResponse(resp, &result);
+   ASSERT_FALSE(error);
+   EXPECT_TRUE(result["expires_in"].getInt() == 3700);
+}
 
-   SECTION("Errorneous OAuth token responses generate errors")
-   {
-      // No error_description (allowed under the spec).
-      resp.setStatusCode(400);
-      resp.setContentType("application/json");
-      resp.setBody("{\"error\":\"invalid_request\"}");
-      error = parseTokenResponse(resp, &result);
-      REQUIRE(error);
-      CHECK(error.getCode() == boost::system::errc::protocol_error);
-      CHECK(error.getProperty("description") == "OAuth error: invalid_request");
-      CHECK(error.getProperty("oauth2_error_code") == "invalid_request");
-      CHECK(error.getProperty("oauth2_error_description") == "");
-      CHECK(error.getProperty("oauth2_error_uri") == "");
+TEST(OAuthUtilsTest, ErrorneousTokenResponsesGenerateErrors)
+{
+   http::Response resp;
+   std::string authEndpoint;
+   std::string tokenEndpoint;
+   json::Object result;
+   Error error;
 
-      resp.setStatusCode(500);
-      resp.setBody(R"__STR_LITERAL({
+   // No error_description (allowed under the spec).
+   resp.setStatusCode(400);
+   resp.setContentType("application/json");
+   resp.setBody("{\"error\":\"invalid_request\"}");
+   error = parseTokenResponse(resp, &result);
+   ASSERT_TRUE(error);
+   EXPECT_TRUE(error.getCode() == boost::system::errc::protocol_error);
+   EXPECT_TRUE(error.getProperty("description") == "OAuth error: invalid_request");
+   EXPECT_TRUE(error.getProperty("oauth2_error_code") == "invalid_request");
+   EXPECT_TRUE(error.getProperty("oauth2_error_description") == "");
+   EXPECT_TRUE(error.getProperty("oauth2_error_uri") == "");
+
+   resp.setStatusCode(500);
+   resp.setBody(R"__STR_LITERAL({
     "error": "server_error",
     "error_description": "The server encountered an unexpected error",
     "error_uri": "https://login.microsoftonline.com/error?code=500011"
 })__STR_LITERAL");
-      error = parseTokenResponse(resp, &result);
-      REQUIRE(error);
-      CHECK(error.getCode() == boost::system::errc::protocol_error);
-      CHECK(error.getProperty("description") == "OAuth error: server_error");
-      CHECK(error.getProperty("oauth2_error_code") == "server_error");
-      CHECK(error.getProperty("oauth2_error_description") == "The server encountered an unexpected error");
-      CHECK(error.getProperty("oauth2_error_uri") == "https://login.microsoftonline.com/error?code=500011");
-   }
+   error = parseTokenResponse(resp, &result);
+   ASSERT_TRUE(error);
+   EXPECT_TRUE(error.getCode() == boost::system::errc::protocol_error);
+   EXPECT_TRUE(error.getProperty("description") == "OAuth error: server_error");
+   EXPECT_TRUE(error.getProperty("oauth2_error_code") == "server_error");
+   EXPECT_TRUE(error.getProperty("oauth2_error_description") == "The server encountered an unexpected error");
+   EXPECT_TRUE(error.getProperty("oauth2_error_uri") == "https://login.microsoftonline.com/error?code=500011");
+}
 
-   SECTION("Unexpected OAuth token responses generate errors")
-   {
-      // Not JSON.
-      resp.setStatusCode(200);
-      resp.setContentType("text/html");
-      error = parseTokenResponse(resp, &result);
-      REQUIRE(error);
-      CHECK(error.getCode() == boost::system::errc::protocol_error);
-      CHECK(error.getProperty("description") == "Received non-JSON response from OAuth server with content type 'text/html' and status 200 (OK): ");
+TEST(OAuthUtilsTest, UnexpectedTokenResponsesGenerateErrors)
+{
+   http::Response resp;
+   std::string authEndpoint;
+   std::string tokenEndpoint;
+   json::Object result;
+   Error error;
 
-      // No body.
-      resp.setStatusCode(200);
-      resp.setContentType("application/json");
-      error = parseTokenResponse(resp, &result);
-      REQUIRE(error);
+   // Not JSON.
+   resp.setStatusCode(200);
+   resp.setContentType("text/html");
+   error = parseTokenResponse(resp, &result);
+   ASSERT_TRUE(error);
+   EXPECT_TRUE(error.getCode() == boost::system::errc::protocol_error);
+   EXPECT_TRUE(error.getProperty("description") == "Received non-JSON response from OAuth server with content type 'text/html' and status 200 (OK): ");
 
-      // Not a body we recognise.
-      resp.setStatusCode(200);
-      resp.setContentType("application/json");
-      resp.setBody("{}");
-      error = parseTokenResponse(resp, &result);
-      REQUIRE(error);
-      CHECK(error.getCode() == boost::system::errc::protocol_error);
-      CHECK(error.getProperty("description") == "Received unexpected access token response format from the OAuth server: {}");
+   // No body.
+   resp.setStatusCode(200);
+   resp.setContentType("application/json");
+   error = parseTokenResponse(resp, &result);
+   ASSERT_TRUE(error);
 
-      // Missing a required field (access_token, in this case).
-      resp.setStatusCode(200);
-      resp.setContentType("application/json");
-      resp.setBody("{}");
-      resp.setBody("{\"token_type\":\"Bearer\"}");
-      error = parseTokenResponse(resp, &result);
-      REQUIRE(error);
-      CHECK(error.getCode() == boost::system::errc::protocol_error);
-      CHECK(error.getProperty("description") == "Received unexpected access token response format from the OAuth server: {\"token_type\":\"Bearer\"}");
+   // Not a body we recognise.
+   resp.setStatusCode(200);
+   resp.setContentType("application/json");
+   resp.setBody("{}");
+   error = parseTokenResponse(resp, &result);
+   ASSERT_TRUE(error);
+   EXPECT_TRUE(error.getCode() == boost::system::errc::protocol_error);
+   EXPECT_TRUE(error.getProperty("description") == "Received unexpected access token response format from the OAuth server: {}");
 
-      // Not an error body we recognise.
-      resp.setStatusCode(401);
-      resp.setContentType("application/json");
-      resp.setBody("{}");
-      error = parseTokenResponse(resp, &result);
-      REQUIRE(error);
-      CHECK(error.getCode() == (int) json::JsonReadError::MISSING_MEMBER);
-      CHECK(error.getProperty("description") == "Received unexpected error response format from the OAuth server: {}");
-      CHECK(error.getMessage() == "Member error does not exist in the specified JSON object.");
-   }
+   // Missing a required field (access_token, in this case).
+   resp.setStatusCode(200);
+   resp.setContentType("application/json");
+   resp.setBody("{}");
+   resp.setBody("{\"token_type\":\"Bearer\"}");
+   error = parseTokenResponse(resp, &result);
+   ASSERT_TRUE(error);
+   EXPECT_TRUE(error.getCode() == boost::system::errc::protocol_error);
+   EXPECT_TRUE(error.getProperty("description") == "Received unexpected access token response format from the OAuth server: {\"token_type\":\"Bearer\"}");
+
+   // Not an error body we recognise.
+   resp.setStatusCode(401);
+   resp.setContentType("application/json");
+   resp.setBody("{}");
+   error = parseTokenResponse(resp, &result);
+   ASSERT_TRUE(error);
+   EXPECT_TRUE(error.getCode() == (int) json::JsonReadError::MISSING_MEMBER);
+   EXPECT_TRUE(error.getProperty("description") == "Received unexpected error response format from the OAuth server: {}");
+   EXPECT_TRUE(error.getMessage() == "Member error does not exist in the specified JSON object.");
 }
 
 } // namespace openid_auth

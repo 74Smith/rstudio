@@ -1,7 +1,7 @@
 /*
  * AuditedJobsRpcTests.cpp
  *
- * Copyright (C) 2025 by Posit Software, PBC
+ * Copyright (C) 2023 by Posit Software, PBC
  *
  * Unless you have received this program directly from Posit Software pursuant
  * to the terms of a commercial license agreement with Posit Software, then
@@ -13,7 +13,7 @@
  *
  */
 
-#include <tests/TestThat.hpp>
+#include <gtest/gtest.h>
 #include <shared_core/Error.hpp>
 #include <shared_core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -124,7 +124,6 @@ class MockAuditedJobStore : public IAuditedJobStore
    {
       return boost::none;
    }
-
 };
 
 std::vector<AuditedJob> createAuditedJobs(int count, int userId)
@@ -138,7 +137,8 @@ std::vector<AuditedJob> createAuditedJobs(int count, int userId)
       job.userId = userId;
       job.launcherJobId = "launcher-id-" + std::to_string(i);
       job.launcherData = R"({
-         "id": ")" + job.launcherJobId + R"(",
+         "id": ")"
+          + job.launcherJobId + R"(",
          "exe": "/usr/bin/launcher",
          "args": ["--launcher-flag", "launcher-value"],
          "stdin": ""
@@ -152,309 +152,313 @@ std::vector<AuditedJob> createAuditedJobs(int count, int userId)
 
 } // anonymous namespace
 
-test_context("Audited Jobs RPC tests")
+
+TEST(AuditedJobsRpcTest, ReturnsCorrectJobs)
 {
-   test_that("get_completed_audited_jobs returns the correct jobs")
-   {
-      // Create the request
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/get_completed_audited_jobs",
-            "params": []
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
+   // Create the request
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/get_completed_audited_jobs",
+         "params": []
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      // Set up the mock jobs store
-      MockAuditedJobStore store;
-      store.listUsersJobsPaginatedJobs = {
-          {1, createAuditedJobs(2 /* number of jobs*/, 1 /* userId*/)}
-      };
+   // Set up the mock jobs store
+   MockAuditedJobStore store;
+   store.listUsersJobsPaginatedJobs = {
+       {1, createAuditedJobs(2 /* number of jobs*/, 1 /* userId*/)}
+   };
 
-      // Call the handler
-      getCompletedAuditedJobsForUserId(1, "user1", connection, store);
-      expect_equal(store.listUsersJobsPaginatedUserId, 1);
-      expect_equal(store.listUsersJobsPaginatedOffset, 0);
-      expect_equal(store.listUsersJobsPaginatedLimit, 10);
+   // Call the handler
+   getCompletedAuditedJobsForUserId(1, "user1", connection, store);
+   EXPECT_EQ(store.listUsersJobsPaginatedUserId, 1);
+   EXPECT_EQ(store.listUsersJobsPaginatedOffset, 0);
+   EXPECT_EQ(store.listUsersJobsPaginatedLimit, 10);
 
-      // Verify the response
-      expect_true(connection->writeReponseCalled);
-      json::JsonRpcResponse jsonRpcResponse;
-      const auto success = json::JsonRpcResponse::parse(
-          connection->response().body(), &jsonRpcResponse);
-      expect_true(success);
-      expect_true(jsonRpcResponse.result().isBool());
-      expect_equal(jsonRpcResponse.result().getBool(), true);
-      expect_true(jsonRpcResponse.hasField("audited_jobs"));
-      json::Array auditedJobsArray;
-      jsonRpcResponse.getField("audited_jobs", &auditedJobsArray);
-      expect_equal(auditedJobsArray.getSize(), 2);
-   }
+   // Verify the response
+   EXPECT_TRUE(connection->writeReponseCalled);
+   json::JsonRpcResponse jsonRpcResponse;
+   const auto success = json::JsonRpcResponse::parse(
+       connection->response().body(), &jsonRpcResponse);
+   EXPECT_TRUE(success);
+   EXPECT_TRUE(jsonRpcResponse.result().isBool());
+   EXPECT_TRUE(jsonRpcResponse.result().getBool());
+   EXPECT_TRUE(jsonRpcResponse.hasField("audited_jobs"));
+   json::Array auditedJobsArray;
+   jsonRpcResponse.getField("audited_jobs", &auditedJobsArray);
+   EXPECT_EQ(auditedJobsArray.getSize(), 2U);
+}
 
-   test_that("get_completed_audited_jobs returns an empty list if the user has no jobs")
-   {
-      // Create the request
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/get_completed_audited_jobs",
-            "params": []
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      // Set up the mock jobs store
-      MockAuditedJobStore store;
-      store.listUsersJobsPaginatedJobs = {
-          {1, createAuditedJobs(0 /* number of jobs*/, 1 /* userId*/)}
-      };
+TEST(AuditedJobsRpcTest, ReturnsEmptyListIfUserHasNoJobs)
+{
+   // Create the request
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/get_completed_audited_jobs",
+         "params": []
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      // Call the handler
-      getCompletedAuditedJobsForUserId(1, "user1", connection, store);
+   // Set up the mock jobs store
+   MockAuditedJobStore store;
+   store.listUsersJobsPaginatedJobs = {
+       {1, createAuditedJobs(0 /* number of jobs*/, 1 /* userId*/)}
+   };
 
-      // Verify the response
-      expect_true(connection->writeReponseCalled);
-      json::JsonRpcResponse jsonRpcResponse;
-      const auto success = json::JsonRpcResponse::parse(
-          connection->response().body(), &jsonRpcResponse);
-      expect_true(success);
-      expect_true(jsonRpcResponse.result().isBool());
-      expect_equal(jsonRpcResponse.result().getBool(), true);
-      expect_true(jsonRpcResponse.hasField("audited_jobs"));
-      json::Array auditedJobsArray;
-      jsonRpcResponse.getField("audited_jobs", &auditedJobsArray);
-      expect_equal(auditedJobsArray.getSize(), 0);
-   }
+   // Call the handler
+   getCompletedAuditedJobsForUserId(1, "user1", connection, store);
 
-   test_that("get_completed_audited_jobs returns an error if the store returns an error")
-   {
-      // Create the request
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/get_completed_audited_jobs",
-            "params": []
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
+   // Verify the response
+   EXPECT_TRUE(connection->writeReponseCalled);
+   json::JsonRpcResponse jsonRpcResponse;
+   const auto success = json::JsonRpcResponse::parse(
+       connection->response().body(), &jsonRpcResponse);
+   EXPECT_TRUE(success);
+   EXPECT_TRUE(jsonRpcResponse.result().isBool());
+   EXPECT_TRUE(jsonRpcResponse.result().getBool());
+   EXPECT_TRUE(jsonRpcResponse.hasField("audited_jobs"));
+   json::Array auditedJobsArray;
+   jsonRpcResponse.getField("audited_jobs", &auditedJobsArray);
+   EXPECT_EQ(auditedJobsArray.getSize(), 0U);
+}
 
-      // Set up the mock jobs store and error response
-      MockAuditedJobStore store;
-      Error expectedError = Error(json::errc::ExecutionError, ERROR_LOCATION);
-      store.listUsersJobsPaginatedError = expectedError;
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(expectedError);
 
-      // Call the handler
-      getCompletedAuditedJobsForUserId(1, "user1", connection, store);
+TEST(AuditedJobsRpcTest, ReturnsErrorIfStoreReturnsError)
+{
+   // Create the request
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/get_completed_audited_jobs",
+         "params": []
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      // Verify the response
-      expect_true(connection->writeReponseCalled);
-      json::JsonRpcResponse jsonRpcResponse;
-      const auto success = json::JsonRpcResponse::parse(
-          connection->response().body(), &jsonRpcResponse);
-      expect_true(success);
-      expect_true(jsonRpcResponse.error().isObject());
-      expect_equal(jsonRpcResponse.error().getObject()["code"],
-                   expectedResponse.error().getObject()["code"]);
-   }
+   // Set up the mock jobs store and error response
+   MockAuditedJobStore store;
+   Error expectedError = Error(json::errc::ExecutionError, ERROR_LOCATION);
+   store.listUsersJobsPaginatedError = expectedError;
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(expectedError);
 
-   test_that("get_completed_audited_jobs using offset and limit params")
-   {
-      // Create the request
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/get_completed_audited_jobs",
-            "params": [
-               {
-                  "offset": 0,
-                  "limit": 2
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
+   // Call the handler
+   getCompletedAuditedJobsForUserId(1, "user1", connection, store);
 
-      // Set up the mock jobs store
-      MockAuditedJobStore store;
-      store.listUsersJobsPaginatedJobs = {
-          {1, createAuditedJobs(3 /* number of jobs*/, 1 /* userId*/)}
-      };
+   // Verify the response
+   EXPECT_TRUE(connection->writeReponseCalled);
+   json::JsonRpcResponse jsonRpcResponse;
+   const auto success = json::JsonRpcResponse::parse(
+       connection->response().body(), &jsonRpcResponse);
+   EXPECT_TRUE(success);
+   EXPECT_TRUE(jsonRpcResponse.error().isObject());
+   EXPECT_EQ(jsonRpcResponse.error().getObject()["code"],
+                expectedResponse.error().getObject()["code"]);
+}
 
-      // Call the handler to get the first set of jobs
-      getCompletedAuditedJobsForUserId(1, "user1", connection, store);
-      expect_equal(store.listUsersJobsPaginatedUserId, 1);
-      expect_equal(store.listUsersJobsPaginatedOffset, 0);
-      expect_equal(store.listUsersJobsPaginatedLimit, 2);
 
-      // Verify the response
-      expect_true(connection->writeReponseCalled);
-      json::JsonRpcResponse jsonRpcResponse1;
-      const auto success1 = json::JsonRpcResponse::parse(
-          connection->response().body(), &jsonRpcResponse1);
-      expect_true(success1);
-      expect_true(jsonRpcResponse1.result().isBool());
-      expect_equal(jsonRpcResponse1.result().getBool(), true);
-      expect_true(jsonRpcResponse1.hasField("audited_jobs"));
-      json::Array auditedJobsArray1;
-      jsonRpcResponse1.getField("audited_jobs", &auditedJobsArray1);
-      expect_equal(auditedJobsArray1.getSize(), 2);
+TEST(AuditedJobsRpcTest, UsesOffsetAndLimitParams)
+{
+   // Create the request
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/get_completed_audited_jobs",
+         "params": [
+            {
+               "offset": 0,
+               "limit": 2
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      // Verify corrects jobs were returned
-      json::Value valueJob1 = auditedJobsArray1.getValueAt(0);
-      expect_true(valueJob1.isObject());
-      json::Object job1 = valueJob1.getObject();
-      expect_equal(job1["id"].getString(), "audited-id-0");
-      json::Value valueJob2 = auditedJobsArray1.getValueAt(1);  
-      expect_true(valueJob2.isObject());
-      json::Object job2 = valueJob2.getObject();
-      expect_equal(job2["id"].getString(), "audited-id-1");
+   // Set up the mock jobs store
+   MockAuditedJobStore store;
+   store.listUsersJobsPaginatedJobs = {
+       {1, createAuditedJobs(3 /* number of jobs*/, 1 /* userId*/)}
+   };
 
-      // Make another request with the offset
-      request.setBody(
-          R"({
-            "method": "/get_completed_audited_jobs",
-            "params": [
-               {
-                  "offset": 2,
-                  "limit": 2
-               }
-            ]
-         })");
-      connection = boost::make_shared<MockAsyncConnection>(request);
+   // Call the handler to get the first set of jobs
+   getCompletedAuditedJobsForUserId(1, "user1", connection, store);
+   EXPECT_EQ(store.listUsersJobsPaginatedUserId, 1);
+   EXPECT_EQ(store.listUsersJobsPaginatedOffset, 0);
+   EXPECT_EQ(store.listUsersJobsPaginatedLimit, 2);
 
-      // Call the handler to get the second set of jobs
-      getCompletedAuditedJobsForUserId(1, "user1", connection, store);
-      expect_equal(store.listUsersJobsPaginatedUserId, 1);
-      expect_equal(store.listUsersJobsPaginatedOffset, 2);
-      expect_equal(store.listUsersJobsPaginatedLimit, 2);
+   // Verify the response
+   EXPECT_TRUE(connection->writeReponseCalled);
+   json::JsonRpcResponse jsonRpcResponse1;
+   const auto success1 = json::JsonRpcResponse::parse(
+       connection->response().body(), &jsonRpcResponse1);
+   EXPECT_TRUE(success1);
+   EXPECT_TRUE(jsonRpcResponse1.result().isBool());
+   EXPECT_TRUE(jsonRpcResponse1.result().getBool());
+   EXPECT_TRUE(jsonRpcResponse1.hasField("audited_jobs"));
+   json::Array auditedJobsArray1;
+   jsonRpcResponse1.getField("audited_jobs", &auditedJobsArray1);
+   EXPECT_EQ(auditedJobsArray1.getSize(), 2U);
 
-      // Verify the response
-      expect_true(connection->writeReponseCalled);
-      json::JsonRpcResponse jsonRpcResponse2;
-      const auto success2 = json::JsonRpcResponse::parse(
-          connection->response().body(), &jsonRpcResponse2);
-      expect_true(success2);
-      expect_true(jsonRpcResponse2.result().isBool());
-      expect_equal(jsonRpcResponse2.result().getBool(), true);
-      expect_true(jsonRpcResponse2.hasField("audited_jobs"));
-      json::Array auditedJobsArray2;
-      jsonRpcResponse2.getField("audited_jobs", &auditedJobsArray2);
-      expect_equal(auditedJobsArray2.getSize(), 1);
+   // Verify corrects jobs were returned
+   json::Value valueJob1 = auditedJobsArray1.getValueAt(0);
+   EXPECT_TRUE(valueJob1.isObject());
+   json::Object job1 = valueJob1.getObject();
+   EXPECT_EQ(job1["id"].getString(), "audited-id-0");
+   json::Value valueJob2 = auditedJobsArray1.getValueAt(1);  
+   EXPECT_TRUE(valueJob2.isObject());
+   json::Object job2 = valueJob2.getObject();
+   EXPECT_EQ(job2["id"].getString(), "audited-id-1");
 
-      // Verify the final job was returned
-      json::Value valueJob3 = auditedJobsArray2.getValueAt(0);
-      expect_true(valueJob3.isObject());
-      json::Object job3 = valueJob3.getObject();
-      expect_equal(job3["id"].getString(), "audited-id-2");
-   }
+   // Make another request with the offset
+   request.setBody(
+       R"({
+         "method": "/get_completed_audited_jobs",
+         "params": [
+            {
+               "offset": 2,
+               "limit": 2
+            }
+         ]
+      })");
+   connection = boost::make_shared<MockAsyncConnection>(request);
 
-   test_that("get_completed_audited_jobs returns error if offset param is invalid")
-   {
-      // Create the request
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/get_completed_audited_jobs",
-            "params": [
-               {
-                  "offset": -1,
-                  "limit": 2
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
+   // Call the handler to get the second set of jobs
+   getCompletedAuditedJobsForUserId(1, "user1", connection, store);
+   EXPECT_EQ(store.listUsersJobsPaginatedUserId, 1);
+   EXPECT_EQ(store.listUsersJobsPaginatedOffset, 2);
+   EXPECT_EQ(store.listUsersJobsPaginatedLimit, 2);
 
-      // Set up the mock jobs store and expected error
-      MockAuditedJobStore store;
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamInvalid, "Invalid offset parameter for get_completed_audited_jobs request ( -1), must be a non-negative integer.", ERROR_LOCATION));
+   // Verify the response
+   EXPECT_TRUE(connection->writeReponseCalled);
+   json::JsonRpcResponse jsonRpcResponse2;
+   const auto success2 = json::JsonRpcResponse::parse(
+       connection->response().body(), &jsonRpcResponse2);
+   EXPECT_TRUE(success2);
+   EXPECT_TRUE(jsonRpcResponse2.result().isBool());
+   EXPECT_TRUE(jsonRpcResponse2.result().getBool());
+   EXPECT_TRUE(jsonRpcResponse2.hasField("audited_jobs"));
+   json::Array auditedJobsArray2;
+   jsonRpcResponse2.getField("audited_jobs", &auditedJobsArray2);
+   EXPECT_EQ(auditedJobsArray2.getSize(), 1U);
 
-      // Call the handler
-      getCompletedAuditedJobsForUserId(1, "user1", connection, store);
+   // Verify the final job was returned
+   json::Value valueJob3 = auditedJobsArray2.getValueAt(0);
+   EXPECT_TRUE(valueJob3.isObject());
+   json::Object job3 = valueJob3.getObject();
+   EXPECT_EQ(job3["id"].getString(), "audited-id-2");
+}
 
-      // Verify the response
-      expect_true(connection->writeReponseCalled);
-      json::JsonRpcResponse jsonRpcResponse;
-      const auto success = json::JsonRpcResponse::parse(
-          connection->response().body(), &jsonRpcResponse);
-      expect_true(success);
-      expect_true(jsonRpcResponse.error().isObject());
-      expect_equal(jsonRpcResponse.error().getObject()["code"],
-                   expectedResponse.error().getObject()["code"]);
-   }
 
-   test_that("get_completed_audited_jobs returns error if limit param is invalid")
-   {
-      // Create the request
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/get_completed_audited_jobs",
-            "params": [
-               {
-                  "offset": 0,
-                  "limit": 0
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
+TEST(AuditedJobsRpcTest, ReturnsErrorIfOffsetParamIsInvalid)
+{
+   // Create the request
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/get_completed_audited_jobs",
+         "params": [
+            {
+               "offset": -1,
+               "limit": 2
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      // Set up the mock jobs store and expected error
-      MockAuditedJobStore store;
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamInvalid, ERROR_LOCATION));
+   // Set up the mock jobs store and expected error
+   MockAuditedJobStore store;
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(Error(json::errc::ParamInvalid, "Invalid offset parameter for get_completed_audited_jobs request ( -1), must be a non-negative integer.", ERROR_LOCATION));
 
-      // Call the handler
-      getCompletedAuditedJobsForUserId(1, "user1", connection, store);
+   // Call the handler
+   getCompletedAuditedJobsForUserId(1, "user1", connection, store);
 
-      // Verify the response
-      expect_true(connection->writeReponseCalled);
-      json::JsonRpcResponse jsonRpcResponse;
-      const auto success = json::JsonRpcResponse::parse(
-          connection->response().body(), &jsonRpcResponse);
-      expect_true(success);
-      expect_true(jsonRpcResponse.error().isObject());
-      expect_equal(jsonRpcResponse.error().getObject()["code"],
-                   expectedResponse.error().getObject()["code"]);
-   }
+   // Verify the response
+   EXPECT_TRUE(connection->writeReponseCalled);
+   json::JsonRpcResponse jsonRpcResponse;
+   const auto success = json::JsonRpcResponse::parse(
+       connection->response().body(), &jsonRpcResponse);
+   EXPECT_TRUE(success);
+   EXPECT_TRUE(jsonRpcResponse.error().isObject());
+   EXPECT_EQ(jsonRpcResponse.error().getObject()["code"],
+                expectedResponse.error().getObject()["code"]);
+}
 
-   test_that("get_completed_audited_jobs returns only completed jobs")
-   {
-      // Create the request
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/get_completed_audited_jobs",
-            "params": []
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      // Set up the mock jobs store
-      MockAuditedJobStore store;
-      store.listUsersJobsPaginatedJobs = {
-          {1, createAuditedJobs(2 /* number of jobs*/, 1 /* userId*/)}
-      };
-      store.listUsersJobsPaginatedJobs[1][0].status = AuditedJobStatus::PENDING;
+TEST(AuditedJobsRpcTest, ReturnsErrorIfLimitParamIsInvalid)
+{
+   // Create the request
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/get_completed_audited_jobs",
+         "params": [
+            {
+               "offset": 0,
+               "limit": 0
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      // Call the handler
-      getCompletedAuditedJobsForUserId(1, "user1", connection, store);
-   
-      // Verify the response
-      expect_true(connection->writeReponseCalled);
-      json::JsonRpcResponse jsonRpcResponse;
-      const auto success = json::JsonRpcResponse::parse(
-          connection->response().body(), &jsonRpcResponse);
-      expect_true(success);
-      expect_true(jsonRpcResponse.result().isBool());
-      expect_equal(jsonRpcResponse.result().getBool(), true);
-      expect_true(jsonRpcResponse.hasField("audited_jobs"));
-      json::Array auditedJobsArray;
-      jsonRpcResponse.getField("audited_jobs", &auditedJobsArray);
-      expect_equal(auditedJobsArray.getSize(), 1);
-      json::Value valueJob1 = auditedJobsArray.getValueAt(0);
-      expect_true(valueJob1.isObject());
-      json::Object job1 = valueJob1.getObject();
-      expect_equal(job1["id"].getString(), "audited-id-1");
-   }
+   // Set up the mock jobs store and expected error
+   MockAuditedJobStore store;
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(Error(json::errc::ParamInvalid, ERROR_LOCATION));
+
+   // Call the handler
+   getCompletedAuditedJobsForUserId(1, "user1", connection, store);
+
+   // Verify the response
+   EXPECT_TRUE(connection->writeReponseCalled);
+   json::JsonRpcResponse jsonRpcResponse;
+   const auto success = json::JsonRpcResponse::parse(
+       connection->response().body(), &jsonRpcResponse);
+   EXPECT_TRUE(success);
+   EXPECT_TRUE(jsonRpcResponse.error().isObject());
+   EXPECT_EQ(jsonRpcResponse.error().getObject()["code"],
+                expectedResponse.error().getObject()["code"]);
+}
+
+
+TEST(AuditedJobsRpcTest, ReturnsOnlyCompletedJobs)
+{
+   // Create the request
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/get_completed_audited_jobs",
+         "params": []
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   // Set up the mock jobs store
+   MockAuditedJobStore store;
+   store.listUsersJobsPaginatedJobs = {
+       {1, createAuditedJobs(2 /* number of jobs*/, 1 /* userId*/)}
+   };
+   store.listUsersJobsPaginatedJobs[1][0].status = AuditedJobStatus::PENDING;
+
+   // Call the handler
+   getCompletedAuditedJobsForUserId(1, "user1", connection, store);
+
+   // Verify the response
+   EXPECT_TRUE(connection->writeReponseCalled);
+   json::JsonRpcResponse jsonRpcResponse;
+   const auto success = json::JsonRpcResponse::parse(
+       connection->response().body(), &jsonRpcResponse);
+   EXPECT_TRUE(success);
+   EXPECT_TRUE(jsonRpcResponse.result().isBool());
+   EXPECT_TRUE(jsonRpcResponse.result().getBool());
+   EXPECT_TRUE(jsonRpcResponse.hasField("audited_jobs"));
+   json::Array auditedJobsArray;
+   jsonRpcResponse.getField("audited_jobs", &auditedJobsArray);
+   EXPECT_EQ(auditedJobsArray.getSize(), 1U);
+   json::Value valueJob1 = auditedJobsArray.getValueAt(0);
+   EXPECT_TRUE(valueJob1.isObject());
+   json::Object job1 = valueJob1.getObject();
+   EXPECT_EQ(job1["id"].getString(), "audited-id-1");
 }
 
 } // namespace audited_jobs

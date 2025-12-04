@@ -13,11 +13,12 @@
  *
  */
 
-#include <tests/vendor/catch.hpp>
+#include <gtest/gtest.h>
 
 #include <core/Database.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
+#include <core/Result.hpp>
 
 using namespace rstudio::core;
 
@@ -25,24 +26,33 @@ namespace rstudio {
 namespace server {
 namespace test {
 
-inline boost::shared_ptr<core::database::IConnection> initializeSQLiteDatabase(core::FilePath dbPath)
+inline Result<boost::shared_ptr<core::database::IConnection>> initializeSQLiteDatabase(core::FilePath dbPath)
 {
-   REQUIRE_FALSE(dbPath.removeIfExists());
+   Error error = dbPath.removeIfExists();
+   if (error)
+      return Unexpected(error);
 
    core::database::SqliteConnectionOptions options = core::database::SqliteConnectionOptions(dbPath.getAbsolutePath());
    boost::shared_ptr<core::database::IConnection> connection;
-   REQUIRE_FALSE(connect(options, &connection));
+   error = connect(options, &connection);
+   if (error)
+      return Unexpected(error);
 
    core::FilePath workingDir = system::currentWorkingDir(system::currentProcessId());
    core::FilePath createDbPath = workingDir.completeChildPath("db/CreateTables.sqlite");
    std::string createDbStr;
-   REQUIRE_FALSE(core::readStringFromFile(createDbPath, &createDbStr));
-   REQUIRE_FALSE(connection->executeStr(createDbStr));
+   error = core::readStringFromFile(createDbPath, &createDbStr);
+   if (error)
+      return Unexpected(error);
+
+   error = connection->executeStr(createDbStr);
+   if (error)
+      return Unexpected(error);
 
    return connection;
 }
 
-inline boost::shared_ptr<core::database::IConnection> initializePostgresqlDatabase()
+inline Result<boost::shared_ptr<core::database::IConnection>> initializePostgresqlDatabase()
 {
    core::database::PostgresqlConnectionOptions options;
    options.connectionTimeoutSeconds = 10;
@@ -57,7 +67,9 @@ inline boost::shared_ptr<core::database::IConnection> initializePostgresqlDataba
 
    // Establish the connection
    boost::shared_ptr<core::database::IConnection> connection;
-   REQUIRE_FALSE(core::database::connect(options, &connection));
+   Error error = core::database::connect(options, &connection);
+   if (error) 
+      return Unexpected(error);
 
    // Drop all database info in our test database
    connection->executeStr("DROP SCHEMA public CASCADE;");
@@ -69,9 +81,15 @@ inline boost::shared_ptr<core::database::IConnection> initializePostgresqlDataba
    core::FilePath workingDir = system::currentWorkingDir(system::currentProcessId());
    core::FilePath createDbPath = workingDir.completeChildPath("db/CreateTables.postgresql");
    std::string createDbStr;
-   REQUIRE_FALSE(readStringFromFile(createDbPath, &createDbStr));
+   error = readStringFromFile(createDbPath, &createDbStr);
+   if (error) 
+      return Unexpected(error);
+
    connection->executeStr("BEGIN TRANSACTION");
-   REQUIRE_FALSE(connection->executeStr(createDbStr));
+   error = connection->executeStr(createDbStr);
+   if (error) 
+      return Unexpected(error);
+
    connection->executeStr("COMMIT");
 
    return connection;

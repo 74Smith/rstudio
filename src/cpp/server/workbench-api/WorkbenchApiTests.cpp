@@ -13,7 +13,7 @@
  *
  */
 
-#include <tests/vendor/catch.hpp>
+#include <gtest/gtest.h>
 #include "WorkbenchApi.hpp"
 
 using namespace rstudio::core;
@@ -22,100 +22,106 @@ namespace rstudio {
 namespace server {
 namespace api {
 
-TEST_CASE("convertJobToPwbSupervisor", "[convertJobToPwbSupervisor]") {
+class WorkbenchApiTest : public ::testing::Test
+{
+protected:
    std::string username = "testuser";
+};
 
-   SECTION("Valid job object with exe and args") {
-         core::json::Object job;
-         job["exe"] = "Rscript";
-         job["args"] = json::toJsonArray(std::vector<std::string>{"--vanilla", "script.R"});
+TEST_F(WorkbenchApiTest, ValidJobObjectWithExeAndArgs) 
+{
+   core::json::Object job;
+   job["exe"] = "Rscript";
+   job["args"] = json::toJsonArray(std::vector<std::string>{"--vanilla", "script.R"});
 
-         auto result = convertJobToPwbSupervisor(job, username);
-         REQUIRE(result);
+   auto result = convertJobToPwbSupervisor(job, username);
+   EXPECT_TRUE(result);
 
-         core::json::Object newJob = result.getValue();
+   core::json::Object newJob = result.getValue();
 
-         // Check if the exe is set to pwb-supervisor path
-         std::string pwbSupervisorPath = getServerStringOption(kPwbSupervisorPath);
-         REQUIRE(newJob["exe"].getString() == pwbSupervisorPath);
+   // Check if the exe is set to pwb-supervisor path
+   std::string pwbSupervisorPath = getServerStringOption(kPwbSupervisorPath);
+   EXPECT_EQ(newJob["exe"].getString(), pwbSupervisorPath);
 
-         // Check if the args are set correctly
-         json::Array expectedArgs = json::toJsonArray(std::vector<std::string>{
-            "--forward-environment=1",
-            "--working-dir=~"
-         });
-         REQUIRE(newJob["args"] == expectedArgs);
+   // Check if the args are set correctly
+   json::Array expectedArgs = json::toJsonArray(std::vector<std::string>{
+      "--forward-environment=1",
+      "--working-dir=~"
+   });
+   EXPECT_EQ(newJob["args"], expectedArgs);
 
-         // Check if the stdin is set correctly
-         REQUIRE(newJob.contains("stdin"));
-         std::string stdinValue = newJob["stdin"].getString();
-         REQUIRE(!stdinValue.empty());
-   }
-
-   SECTION("Job object without args") {
-         core::json::Object job;
-         job["exe"] = "Rscript";
-
-         auto result = convertJobToPwbSupervisor(job, username);
-         REQUIRE(result);
-
-         core::json::Object newJob = result.getValue();
-
-         // Check if the exe is set to pwb-supervisor path
-         std::string pwbSupervisorPath = getServerStringOption(kPwbSupervisorPath);
-         REQUIRE(newJob["exe"].getString() == pwbSupervisorPath);
-
-         // Check if the args are set correctly
-         json::Array expectedArgs = json::toJsonArray(std::vector<std::string>{
-            "--forward-environment=1",
-            "--working-dir=~"
-         });
-         REQUIRE(newJob["args"] == expectedArgs);
-
-         // Check if the stdin is set correctly
-         REQUIRE(newJob.contains("stdin"));
-         std::string stdinValue = newJob["stdin"].getString();
-         REQUIRE(!stdinValue.empty());
-   }
-
-   SECTION("Invalid job object (missing exe)") {
-         core::json::Object job;
-
-         auto result = convertJobToPwbSupervisor(job, username);
-         REQUIRE_FALSE(result);
-   }
-
-   SECTION("Valid job object with isAudited true") {
-      core::json::Object job;
-      job["exe"] = "Rscript";
-      job["args"] = json::toJsonArray(std::vector<std::string>{"--vanilla", "script.R"});
-
-      bool isAudited = true;
-      auto result = convertJobToPwbSupervisor(job, username, isAudited);
-      REQUIRE(result);
-
-      core::json::Object newJob = result.getValue();
-
-      // Check if the exe is set to pwb-supervisor path
-      std::string pwbSupervisorPath = getServerStringOption(kPwbSupervisorPath);
-      REQUIRE(newJob["exe"].getString() == pwbSupervisorPath);
-
-      // Check if the args are set correctly
-      json::Array expectedArgs = json::toJsonArray(std::vector<std::string>{
-         "--forward-environment=1",
-         "--working-dir=~",
-         "--audit-details-environment",
-         "--audit-details-user-defined"
-      });
-      REQUIRE(newJob["args"] == expectedArgs);
-
-      // Check if the stdin is set correctly
-      REQUIRE(newJob.contains("stdin"));
-      std::string stdinValue = newJob["stdin"].getString();
-      REQUIRE(!stdinValue.empty());
-   } 
+   // Check if the stdin is set correctly
+   EXPECT_TRUE(newJob.contains("stdin"));
+   std::string stdinValue = newJob["stdin"].getString();
+   EXPECT_FALSE(stdinValue.empty());
 }
 
+TEST_F(WorkbenchApiTest, JobObjectWithoutArgs) 
+{
+   core::json::Object job;
+   job["exe"] = "Rscript";
+
+   auto result = convertJobToPwbSupervisor(job, username);
+   EXPECT_TRUE(result);
+
+   core::json::Object newJob = result.getValue();
+
+   // Check if the exe is set to pwb-supervisor path
+   std::string pwbSupervisorPath = getServerStringOption(kPwbSupervisorPath);
+   EXPECT_EQ(newJob["exe"].getString(), pwbSupervisorPath);
+
+   // Check if the args are set correctly
+   json::Array expectedArgs = json::toJsonArray(std::vector<std::string>{
+      "--forward-environment=1",
+      "--working-dir=~"
+   });
+   EXPECT_EQ(newJob["args"], expectedArgs);
+
+   // Check if the stdin is set correctly
+   EXPECT_TRUE(newJob.contains("stdin"));
+   std::string stdinValue = newJob["stdin"].getString();
+   EXPECT_FALSE(stdinValue.empty());
 }
+
+TEST_F(WorkbenchApiTest, InvalidJobObjectMissingExe) 
+{
+   core::json::Object job;
+
+   auto result = convertJobToPwbSupervisor(job, username);
+   EXPECT_FALSE(result);
 }
+
+TEST_F(WorkbenchApiTest, ValidJobObjectWithIsAuditedTrue) 
+{
+   core::json::Object job;
+   job["exe"] = "Rscript";
+   job["args"] = json::toJsonArray(std::vector<std::string>{"--vanilla", "script.R"});
+
+   bool isAudited = true;
+   auto result = convertJobToPwbSupervisor(job, username, isAudited);
+   EXPECT_TRUE(result);
+
+   core::json::Object newJob = result.getValue();
+
+   // Check if the exe is set to pwb-supervisor path
+   std::string pwbSupervisorPath = getServerStringOption(kPwbSupervisorPath);
+   EXPECT_EQ(newJob["exe"].getString(), pwbSupervisorPath);
+
+   // Check if the args are set correctly
+   json::Array expectedArgs = json::toJsonArray(std::vector<std::string>{
+      "--forward-environment=1",
+      "--working-dir=~",
+      "--audit-details-environment",
+      "--audit-details-user-defined"
+   });
+   EXPECT_EQ(newJob["args"], expectedArgs);
+
+   // Check if the stdin is set correctly
+   EXPECT_TRUE(newJob.contains("stdin"));
+   std::string stdinValue = newJob["stdin"].getString();
+   EXPECT_FALSE(stdinValue.empty());
 }
+
+} // namespace api
+} // namespace server
+} // namespace rstudio

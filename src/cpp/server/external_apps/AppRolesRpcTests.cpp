@@ -13,7 +13,7 @@
  *
  */
 
-#include <tests/TestThat.hpp>
+#include <gtest/gtest.h>
 #include <shared_core/Error.hpp>
 #include <core/json/JsonRpc.hpp>
 
@@ -28,7 +28,7 @@ namespace rstudio {
 namespace server {
 namespace external_apps {
 
-namespace {
+// Making the mock class visible outside anonymous namespace so all tests can access it
 class MockAppRolesStore : public IAppRolesStore
 {
  public:
@@ -112,6 +112,9 @@ class MockAppRolesStore : public IAppRolesStore
    }
 };
 
+namespace {
+
+// Helper function for validation
 template <typename T>
 void validateResponse(
     boost::shared_ptr<MockAsyncConnection> connection,
@@ -119,11 +122,11 @@ void validateResponse(
     const std::string& expectedField = "",
     std::function<void(const T&, const T&)> validateResult = nullptr)
 {
-   expect_true(connection->writeReponseCalled);
+   EXPECT_TRUE(connection->writeReponseCalled);
    json::JsonRpcResponse jsonRpcResponse;
    const auto success = json::JsonRpcResponse::parse(
        connection->response().body(), &jsonRpcResponse);
-   expect_true(success);
+   EXPECT_TRUE(success);
 
    if (expectedResponse.error().isObject())
    {
@@ -131,1045 +134,1025 @@ void validateResponse(
                         expectedResponse.error().getObject().write());
       LOG_DEBUG_MESSAGE("Actual error: " +
                         jsonRpcResponse.error().getObject().write());
-      expect_true(jsonRpcResponse.error().isObject());
-      expect_true(jsonRpcResponse.error().getObject()["code"] ==
+      EXPECT_TRUE(jsonRpcResponse.error().isObject());
+      EXPECT_TRUE(jsonRpcResponse.error().getObject()["code"] ==
                   expectedResponse.error().getObject()["code"]);
    }
    else
    {
-      expect_true(jsonRpcResponse.result().isBool());
-      expect_true(jsonRpcResponse.result().getBool() ==
+      EXPECT_TRUE(jsonRpcResponse.result().isBool());
+      EXPECT_TRUE(jsonRpcResponse.result().getBool() ==
                   expectedResponse.result().getBool());
 
       if (!expectedField.empty())
       {
          T expectedValue;
          T actualValue;
-         expect_true(jsonRpcResponse.hasField(expectedField));
+         EXPECT_TRUE(jsonRpcResponse.hasField(expectedField));
          jsonRpcResponse.getField(expectedField, &actualValue);
          expectedResponse.getField(expectedField, &expectedValue);
          validateResult(expectedValue, actualValue);
       }
    }
 }
+
 } // anonymous namespace
 
-test_context("External App Roles RPC tests")
+TEST(ServerTest, AppRolesRpcGetsAllRoles)
 {
-   test_that("getRolesHandler returns all roles")
-   {
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/get_app_roles",
-            "params": []
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-      MockAppRolesStore store;
-      store.getRolesRoles["user1"] = {Role("app1", "role1", "instance1"),
-                                      Role("app2", "role2", "instance2")};
-
-      getRolesHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-      expect_true(store.getRolesUsername == "user1");
-      expect_true(store.getRolesAppName.empty());
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setResult(true);
-      json::Object role1;
-      role1["role_name"] = "role1";
-      role1["is_default"] = false;
-
-      json::Object role2;
-      role2["role_name"] = "role2";
-      role2["is_default"] = false;
-
-      json::Array instance1Roles;
-      instance1Roles.push_back(role1);
-
-      json::Array instance2Roles;
-      instance2Roles.push_back(role2);
-
-      json::Object instance1;
-      instance1["instance1"] = instance1Roles;
-
-      json::Object instance2;
-      instance2["instance2"] = instance2Roles;
-
-      json::Object roles;
-      roles["app1"] = instance1;
-      roles["app2"] = instance2;
-
-      expectedResponse.setField("roles", roles);
-
-      validateResponse<json::Array>(
-          connection,
-          expectedResponse,
-          "roles",
-          [](const json::Array& expectedRoles, const json::Array& actualRoles)
-          { expect_true(expectedRoles.write() == actualRoles.write()); });
-   }
-
-   test_that("getRolesHandler returns an error if the store returns an error")
-   {
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/get_app_roles",
-            "params": []
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-      MockAppRolesStore store;
-      Error storeError = Error(json::errc::InvalidRequest, ERROR_LOCATION);
-      store.getRolesError = storeError;
-
-      getRolesHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(storeError);
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("getRolesHandler returns an empty list if the user has no roles")
-   {
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/get_app_roles",
-            "params": []
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-      MockAppRolesStore store;
-
-      getRolesHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-      expect_true(store.getRolesUsername == "user1");
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setResult(true);
-      expectedResponse.setField("roles", json::Array());
-
-      validateResponse<json::Array>(
-          connection,
-          expectedResponse,
-          "roles",
-          [](const json::Array& expectedRoles, const json::Array& actualRoles)
-          { expect_true(expectedRoles.write() == actualRoles.write()); });
-   }
-
-   test_that("getRolesHandler returns roles for a specific app")
-   {
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/get_app_roles",
-            "params": [
-               {
-                  "app_name": "app1"
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-      MockAppRolesStore store;
-      store.getRolesRoles["user1"] = {Role("app1", "role1", "instance1"),
-                                      Role("app2", "role2", "instance2")};
-
-      getRolesHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-      expect_true(store.getRolesUsername == "user1");
-      expect_true(store.getRolesAppName == "app1");
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setResult(true);
-
-      json::Object role1;
-      role1["role_name"] = "role1";
-      role1["is_default"] = false;
-
-      json::Array instance1Roles;
-      instance1Roles.push_back(role1);
-
-      json::Object instance1;
-      instance1["instance1"] = instance1Roles;
-
-      json::Object roles;
-      roles["app1"] = instance1;
-
-      expectedResponse.setField("roles", roles);
-
-      validateResponse<json::Array>(
-          connection,
-          expectedResponse,
-          "roles",
-          [](const json::Array& expectedRoles, const json::Array& actualRoles)
-          { expect_true(expectedRoles.write() == actualRoles.write()); });
-   }
-
-   test_that("getRolesHander using username param")
-   {
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/get_app_roles",
-            "params": [
-               {
-                  "username": "user1"
-               }
-            ]
-         })");
-
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-      MockAppRolesStore store;
-      store.getRolesRoles["user1"] = {Role("app1", "role1", "instance1"),
-                                      Role("app2", "role2", "instance2")};
-
-      getRolesHandler("root", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-      expect_true(store.getRolesUsername == "user1");
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setResult(true);
-
-      json::Object role1;
-      role1["role_name"] = "role1";
-      role1["is_default"] = false;
-
-      json::Array instance1Roles;
-      instance1Roles.push_back(role1);
-
-      json::Object instance1;
-      instance1["instance1"] = instance1Roles;
-
-      json::Object roles;
-      roles["app1"] = instance1;
-
-      expectedResponse.setField("roles", roles);
-
-      validateResponse<json::Array>(
-          connection,
-          expectedResponse,
-          "roles",
-          [](const json::Array& expectedRoles, const json::Array& actualRoles)
-          { expect_true(expectedRoles.write() == actualRoles.write()); });
-   }
-
-   test_that("getRolesHandler returns error if the RPC is root and username "
-             "was not provided")
-   {
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/get_app_roles",
-            "params": []
-         })");
-
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-      MockAppRolesStore store;
-      store.getRolesRoles["user1"] = {Role("app1", "role1", "instance1"),
-                                      Role("app2", "role2", "instance2")};
-
-      getRolesHandler("root", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::ParamMissing, "Missing username parameter for get_roles request.", ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("getRolesHandler returns error if the RPC is not root and a "
-             "different username was provided")
-   {
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/get_app_roles",
-            "params": [
-               {
-                  "username": "user2"
-               }
-            ]
-         })");
-
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-      MockAppRolesStore store;
-      store.getRolesRoles["user2"] = {Role("app1", "role1", "instance1"),
-                                      Role("app2", "role2", "instance2")};
-
-      getRolesHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::Unauthorized, "Unauthorized to access roles for other users.", ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("setInstanceRolesHandler sets the roles for a user")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/set_app_roles",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "instance_id": "instance1",
-                  "roles": [
-                     "role2",
-                     "role3"
-                  ]
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      setInstanceRolesHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-      expect_true(store.setRolesUsername == "user1");
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setResult(true);
-
-      validateResponse<json::Object>(connection, expectedResponse);
-      expect_true(store.setRolesRoles.size() == 2);
-      expect_true(store.setRolesRoles[0] == "role2");
-      expect_true(store.setRolesRoles[1] == "role3");
-      expect_true(store.setRolesAppName == "app1");
-      expect_true(store.setRolesInstanceId == "instance1");
-   }
-
-   test_that(
-       "setInstanceRolesHandler returns an error if the store returns an error")
-   {
-      MockAppRolesStore store;
-      Error storeError = Error(json::errc::InvalidRequest, ERROR_LOCATION);
-      store.setRolesError = storeError;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/set_app_roles",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "instance_id": "instance1",
-                  "roles": [
-                     "role2",
-                     "role3"
-                  ]
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      setInstanceRolesHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(storeError);
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("setInstanceRolesHandler returns an error if the request is "
-             "missing the app name")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/set_app_roles",
-            "params": [
-               {
-                  "instsance_id": "instance1",
-                  "roles": [
-                     "role2",
-                     "role3"
-                  ]
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      setInstanceRolesHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::ParamMissing, ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("setInstanceRolesHandler returns an error if the request is "
-             "missing the instance_id")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/set_app_roles",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "roles": [
-                     "role2",
-                     "role3"
-                  ]
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      setInstanceRolesHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::ParamMissing, ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("setInstanceRolesHandler returns an error if the request is "
-             "missing the roles list")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/set_app_roles",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "instance_id": "instance1"
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      setInstanceRolesHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::ParamMissing, ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("setInstanceRolesHandler using username param")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/set_app_roles",
-            "params": [
-               {
-                  "username": "user1",
-                  "app_name": "app1",
-                  "instance_id": "instance1",
-                  "roles": [
-                     "role2",
-                     "role3"
-                  ]
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      setInstanceRolesHandler("root", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-      expect_true(store.setRolesUsername == "user1");
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setResult(true);
-
-      validateResponse<json::Object>(connection, expectedResponse);
-      expect_true(store.setRolesRoles.size() == 2);
-      expect_true(store.setRolesRoles[0] == "role2");
-      expect_true(store.setRolesRoles[1] == "role3");
-      expect_true(store.setRolesAppName == "app1");
-      expect_true(store.setRolesInstanceId == "instance1");
-   }
-
-   test_that("setInstanceRolesHandler returns error if the RPC is root and "
-             "username was not provided")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/set_app_roles",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "instance_id": "instance1",
-                  "roles": [
-                     "role2",
-                     "role3"
-                  ]
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      setInstanceRolesHandler("root", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::ParamMissing, ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("setInstanceRolesHandler returns error if the RPC is not root and "
-             "a different username was provided")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/set_app_roles",
-            "params": [
-               {
-                  "username": "user2",
-                  "app_name": "app1",
-                  "instance_id": "instance1",
-                  "roles": [
-                     "role2",
-                     "role3"
-                  ]
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      setInstanceRolesHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::Unauthorized, ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("addRoleHandler adds a role to a user")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/add_app_role",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "role_name": "role2",
-                  "instance_id": "instance1",
-                  "is_default": true
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      addRoleHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-      expect_true(store.addRoleUsername == "user1");
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setResult(true);
-
-      validateResponse<json::Object>(connection, expectedResponse);
-      expect_true(store.addRoleRole == Role("app1", "role2", "instance1", true));
-   }
-
-   test_that("addRoleHandler returns an error if the store returns an error")
-   {
-      MockAppRolesStore store;
-      Error storeError = Error(json::errc::InvalidRequest, ERROR_LOCATION);
-      store.addRoleError = storeError;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/add_app_role",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "role_name": "role2",
-                  "instance_id": "instance1",
-                  "is_default": true
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      addRoleHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(storeError);
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that(
-       "addRoleHandler returns an error if the request is missing the app name")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/add_app_role",
-            "params": [
-               {
-                  "role_name": "role2",
-                  "instance_id": "instance1",
-                  "is_default": true
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      addRoleHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::ParamMissing, ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("addRoleHandler returns an error if the request is missing the "
-             "role name")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/add_app_role",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "instance_id": "instance1",
-                  "is_default": true
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      addRoleHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::ParamMissing, ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("addRoleHandler returns an error if the request is missing the "
-             "instance_id")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/add_app_role",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "role_name": "role2",
-                  "is_default": true
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      addRoleHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::ParamMissing, ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("addRoleHandler with username param")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/add_app_role",
-            "params": [
-               {
-                  "username": "user1",
-                  "app_name": "app1",
-                  "role_name": "role2",
-                  "instance_id": "instance1",
-                  "is_default": true
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      addRoleHandler("root", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-      expect_true(store.addRoleUsername == "user1");
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setResult(true);
-
-      validateResponse<json::Object>(connection, expectedResponse);
-      expect_true(store.addRoleRole == Role("app1", "role2", "instance1", true));
-   }
-
-   test_that("addRoleHandler returns error if the RPC is root and username was "
-             "not provided")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/add_app_role",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "role_name": "role2",
-                  "instance_id": "instance1",
-                  "is_default": true
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      addRoleHandler("root", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::ParamMissing, ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("addRoleHandler returns error if the RPC is not root and a "
-             "different username was provided")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/add_app_role",
-            "params": [
-               {
-                  "username": "user2",
-                  "app_name": "app1",
-                  "role_name": "role2",
-                  "instance_id": "instance1",
-                  "is_default": true
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      addRoleHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::Unauthorized, ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("removeRoleHandler removes a role from a user")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/remove_app_role",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "role_name": "role1",
-                  "instance_id": "instance1"
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      removeRoleHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-      expect_true(store.removeRoleUsername == "user1");
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setResult(true);
-
-      validateResponse<json::Object>(connection, expectedResponse);
-      expect_true(store.removeRoleRole == Role("app1", "role1", "instance1"));
-   }
-
-   test_that("removeRoleHandler returns an error if the store returns an error")
-   {
-      MockAppRolesStore store;
-      Error storeError = Error(json::errc::InvalidRequest, ERROR_LOCATION);
-      store.removeRoleError = storeError;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/remove_app_role",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "role_name": "role1",
-                  "instance_id": "instance1"
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      removeRoleHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(storeError);
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("removeRoleHandler returns an error if the request is missing the "
-             "app name")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/remove_app_role",
-            "params": [
-               {
-                  "role_name": "role1",
-                  "instance_id": "instance1"
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      removeRoleHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::ParamMissing, "Missing role_name parameter for remove_role request.", ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("removeRoleHandler returns an error if the request is missing the "
-             "role name")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/remove_app_role",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "instance_id": "instance1"
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      removeRoleHandler("user1", connection, store);
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::ParamMissing, "Missing role_name parameter for remove_role request.", ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("removeRoleHandler returns an error if the request is missing the "
-             "instance_id")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/remove_app_role",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "role_name": "role1"
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      removeRoleHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::ParamMissing, "Missing instance_id parameter for remove_role request.", ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("removeRoleHandler using username param")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/remove_app_role",
-            "params": [
-               {
-                  "username": "user1",
-                  "app_name": "app1",
-                  "role_name": "role1",
-                  "instance_id": "instance1"
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      removeRoleHandler("root", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-      expect_true(store.removeRoleUsername == "user1");
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setResult(true);
-
-      validateResponse<json::Object>(connection, expectedResponse);
-      expect_true(store.removeRoleRole == Role("app1", "role1", "instance1"));
-   }
-
-   test_that("removeRoleHandler returns error if the RPC is root and username "
-             "was not provided")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/remove_app_role",
-            "params": [
-               {
-                  "app_name": "app1",
-                  "role_name": "role1",
-                  "instance_id": "instance1"
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      removeRoleHandler("root", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::ParamMissing, "Missing username parameter for get_roles request.", ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
-
-   test_that("removeRoleHandler returns error if the RPC is not root and a "
-             "different username was provided")
-   {
-      MockAppRolesStore store;
-
-      http::Request request;
-      request.setBody(
-          R"({
-            "method": "/remove_app_role",
-            "params": [
-               {
-                  "username": "user2",
-                  "app_name": "app1",
-                  "role_name": "role1",
-                  "instance_id": "instance1"
-               }
-            ]
-         })");
-      auto connection = boost::make_shared<MockAsyncConnection>(request);
-
-      removeRoleHandler("user1", connection, store);
-
-      expect_true(connection->writeReponseCalled);
-
-      json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(
-          Error(json::errc::Unauthorized, "Unauthorized to access roles for other users.", ERROR_LOCATION));
-
-      validateResponse<json::Object>(connection, expectedResponse);
-   }
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/get_app_roles",
+         "params": []
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+   MockAppRolesStore store;
+   store.getRolesRoles["user1"] = {Role("app1", "role1", "instance1"),
+                                   Role("app2", "role2", "instance2")};
+
+   getRolesHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+   EXPECT_TRUE(store.getRolesUsername == "user1");
+   EXPECT_TRUE(store.getRolesAppName.empty());
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setResult(true);
+   json::Object role1;
+   role1["role_name"] = "role1";
+   role1["is_default"] = false;
+
+   json::Object role2;
+   role2["role_name"] = "role2";
+   role2["is_default"] = false;
+
+   json::Array instance1Roles;
+   instance1Roles.push_back(role1);
+
+   json::Array instance2Roles;
+   instance2Roles.push_back(role2);
+
+   json::Object instance1;
+   instance1["instance1"] = instance1Roles;
+
+   json::Object instance2;
+   instance2["instance2"] = instance2Roles;
+
+   json::Object roles;
+   roles["app1"] = instance1;
+   roles["app2"] = instance2;
+
+   expectedResponse.setField("roles", roles);
+
+   validateResponse<json::Array>(
+       connection,
+       expectedResponse,
+       "roles",
+       [](const json::Array& expectedRoles, const json::Array& actualRoles)
+       { EXPECT_TRUE(expectedRoles.write() == actualRoles.write()); });
+}
+
+TEST(ServerTest, AppRolesRpcReturnsErrorOnStoreError)
+{
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/get_app_roles",
+         "params": []
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+   MockAppRolesStore store;
+   Error storeError = Error(json::errc::InvalidRequest, ERROR_LOCATION);
+   store.getRolesError = storeError;
+
+   getRolesHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(storeError);
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcReturnsRolesForSpecificApp)
+{
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/get_app_roles",
+         "params": [
+            {
+               "app_name": "app1"
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+   MockAppRolesStore store;
+   store.getRolesRoles["user1"] = {Role("app1", "role1", "instance1"),
+                                   Role("app2", "role2", "instance2")};
+
+   getRolesHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+   EXPECT_TRUE(store.getRolesUsername == "user1");
+   EXPECT_TRUE(store.getRolesAppName == "app1");
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setResult(true);
+
+   json::Object role1;
+   role1["role_name"] = "role1";
+   role1["is_default"] = false;
+
+   json::Array instance1Roles;
+   instance1Roles.push_back(role1);
+
+   json::Object instance1;
+   instance1["instance1"] = instance1Roles;
+
+   json::Object roles;
+   roles["app1"] = instance1;
+
+   expectedResponse.setField("roles", roles);
+
+   validateResponse<json::Array>(
+       connection,
+       expectedResponse,
+       "roles",
+       [](const json::Array& expectedRoles, const json::Array& actualRoles)
+       { EXPECT_TRUE(expectedRoles.write() == actualRoles.write()); });
+}
+
+TEST(ServerTest, AppRolesRpcErrorWhenNonRootWithDifferentUsername)
+{
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/get_app_roles",
+         "params": [
+            {
+               "username": "user2"
+            }
+         ]
+      })");
+
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+   MockAppRolesStore store;
+   store.getRolesRoles["user2"] = {Role("app1", "role1", "instance1"),
+                                   Role("app2", "role2", "instance2")};
+
+   getRolesHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::Unauthorized, "Unauthorized to access roles for other users.", ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcSetsUserRoles)
+{
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/set_app_roles",
+         "params": [
+            {
+               "app_name": "app1",
+               "instance_id": "instance1",
+               "roles": [
+                  "role2",
+                  "role3"
+               ]
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   MockAppRolesStore store;
+
+   setInstanceRolesHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+   EXPECT_TRUE(store.setRolesUsername == "user1");
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setResult(true);
+
+   validateResponse<json::Object>(connection, expectedResponse);
+   EXPECT_TRUE(store.setRolesRoles.size() == 2);
+   EXPECT_TRUE(store.setRolesRoles[0] == "role2");
+   EXPECT_TRUE(store.setRolesRoles[1] == "role3");
+   EXPECT_TRUE(store.setRolesAppName == "app1");
+   EXPECT_TRUE(store.setRolesInstanceId == "instance1");
+}
+
+TEST(ServerTest, AppRolesRpcReturnsEmptyListForNoRoles)
+{
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/get_app_roles",
+         "params": []
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+   MockAppRolesStore store;
+
+   getRolesHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+   EXPECT_TRUE(store.getRolesUsername == "user1");
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setResult(true);
+   expectedResponse.setField("roles", json::Array());
+
+   validateResponse<json::Array>(
+       connection,
+       expectedResponse,
+       "roles",
+       [](const json::Array& expectedRoles, const json::Array& actualRoles)
+       { EXPECT_TRUE(expectedRoles.write() == actualRoles.write()); });
+}
+
+TEST(ServerTest, AppRolesRpcHandlesUsernameParam)
+{
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/get_app_roles",
+         "params": [
+            {
+               "username": "user1"
+            }
+         ]
+      })");
+
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+   MockAppRolesStore store;
+   store.getRolesRoles["user1"] = {Role("app1", "role1", "instance1"),
+                                   Role("app2", "role2", "instance2")};
+
+   getRolesHandler("root", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+   EXPECT_TRUE(store.getRolesUsername == "user1");
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setResult(true);
+
+   json::Object role1;
+   role1["role_name"] = "role1";
+   role1["is_default"] = false;
+
+   json::Array instance1Roles;
+   instance1Roles.push_back(role1);
+
+   json::Object instance1;
+   instance1["instance1"] = instance1Roles;
+
+   json::Object roles;
+   roles["app1"] = instance1;
+
+   expectedResponse.setField("roles", roles);
+
+   validateResponse<json::Array>(
+       connection,
+       expectedResponse,
+       "roles",
+       [](const json::Array& expectedRoles, const json::Array& actualRoles)
+       { EXPECT_TRUE(expectedRoles.write() == actualRoles.write()); });
+}
+
+TEST(ServerTest, AppRolesRpcErrorWhenRootWithoutUsername)
+{
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/get_app_roles",
+         "params": []
+      })");
+
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+   MockAppRolesStore store;
+   store.getRolesRoles["user1"] = {Role("app1", "role1", "instance1"),
+                                   Role("app2", "role2", "instance2")};
+
+   getRolesHandler("root", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::ParamMissing, "Missing username parameter for get_roles request.", ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcSetInstanceErrorOnStoreError)
+{
+   MockAppRolesStore store;
+   Error storeError = Error(json::errc::InvalidRequest, ERROR_LOCATION);
+   store.setRolesError = storeError;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/set_app_roles",
+         "params": [
+            {
+               "app_name": "app1",
+               "instance_id": "instance1",
+               "roles": [
+                  "role2",
+                  "role3"
+               ]
+            }
+         ]
+
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   setInstanceRolesHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(storeError);
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcSetInstanceErrorMissingAppName)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/set_app_roles",
+         "params": [
+            {
+               "instsance_id": "instance1",
+               "roles": [
+                  "role2",
+                  "role3"
+               ]
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   setInstanceRolesHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::ParamMissing, ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcSetInstanceErrorMissingInstanceId)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/set_app_roles",
+         "params": [
+            {
+               "app_name": "app1",
+               "roles": [
+                  "role2",
+                  "role3"
+               ]
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   setInstanceRolesHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::ParamMissing, ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcSetInstanceErrorMissingRoles)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/set_app_roles",
+         "params": [
+            {
+               "app_name": "app1",
+               "instance_id": "instance1"
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   setInstanceRolesHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::ParamMissing, ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcSetInstanceWithUsername)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/set_app_roles",
+         "params": [
+            {
+               "username": "user1",
+               "app_name": "app1",
+               "instance_id": "instance1",
+               "roles": [
+                  "role2",
+                  "role3"
+               ]
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   setInstanceRolesHandler("root", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+   EXPECT_TRUE(store.setRolesUsername == "user1");
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setResult(true);
+
+   validateResponse<json::Object>(connection, expectedResponse);
+   EXPECT_TRUE(store.setRolesRoles.size() == 2);
+   EXPECT_TRUE(store.setRolesRoles[0] == "role2");
+   EXPECT_TRUE(store.setRolesRoles[1] == "role3");
+   EXPECT_TRUE(store.setRolesAppName == "app1");
+   EXPECT_TRUE(store.setRolesInstanceId == "instance1");
+}
+
+TEST(ServerTest, AppRolesRpcSetInstanceErrorRootMissingUsername)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/set_app_roles",
+         "params": [
+            {
+               "app_name": "app1",
+               "instance_id": "instance1",
+               "roles": [
+                  "role2",
+                  "role3"
+               ]
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   setInstanceRolesHandler("root", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::ParamMissing, ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcSetInstanceErrorNonRootDifferentUser)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/set_app_roles",
+         "params": [
+            {
+               "username": "user2",
+               "app_name": "app1",
+               "instance_id": "instance1",
+               "roles": [
+                  "role2",
+                  "role3"
+               ]
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   setInstanceRolesHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::Unauthorized, ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcAddRoleToUser)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/add_app_role",
+         "params": [
+            {
+               "app_name": "app1",
+               "role_name": "role2",
+               "instance_id": "instance1",
+               "is_default": true
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   addRoleHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+   EXPECT_TRUE(store.addRoleUsername == "user1");
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setResult(true);
+
+   validateResponse<json::Object>(connection, expectedResponse);
+   EXPECT_TRUE(store.addRoleRole == Role("app1", "role2", "instance1", true));
+}
+
+TEST(ServerTest, AppRolesRpcAddRoleErrorOnStoreError)
+{
+   MockAppRolesStore store;
+   Error storeError = Error(json::errc::InvalidRequest, ERROR_LOCATION);
+   store.addRoleError = storeError;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/add_app_role",
+         "params": [
+            {
+               "app_name": "app1",
+               "role_name": "role2",
+               "instance_id": "instance1",
+               "is_default": true
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   addRoleHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(storeError);
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcAddRoleErrorMissingAppName)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/add_app_role",
+         "params": [
+            {
+               "role_name": "role2",
+               "instance_id": "instance1",
+               "is_default": true
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   addRoleHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::ParamMissing, ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcAddRoleErrorMissingRoleName)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/add_app_role",
+         "params": [
+            {
+               "app_name": "app1",
+               "instance_id": "instance1",
+               "is_default": true
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   addRoleHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::ParamMissing, ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcAddRoleErrorMissingInstanceId)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/add_app_role",
+         "params": [
+            {
+               "app_name": "app1",
+               "role_name": "role2",
+               "is_default": true
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   addRoleHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::ParamMissing, ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcAddRoleWithUsername)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/add_app_role",
+         "params": [
+            {
+               "username": "user1",
+               "app_name": "app1",
+               "role_name": "role2",
+               "instance_id": "instance1",
+               "is_default": true
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   addRoleHandler("root", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+   EXPECT_TRUE(store.addRoleUsername == "user1");
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setResult(true);
+
+   validateResponse<json::Object>(connection, expectedResponse);
+   EXPECT_TRUE(store.addRoleRole == Role("app1", "role2", "instance1", true));
+}
+
+TEST(ServerTest, AppRolesRpcAddRoleErrorRootMissingUsername)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/add_app_role",
+         "params": [
+            {
+               "app_name": "app1",
+               "role_name": "role2",
+               "instance_id": "instance1",
+               "is_default": true
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   addRoleHandler("root", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::ParamMissing, ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcAddRoleErrorNonRootDifferentUser)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/add_app_role",
+         "params": [
+            {
+               "username": "user2",
+               "app_name": "app1",
+               "role_name": "role2",
+               "instance_id": "instance1",
+               "is_default": true
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   addRoleHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::Unauthorized, ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcRemoveRoleFromUser)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/remove_app_role",
+         "params": [
+            {
+               "app_name": "app1",
+               "role_name": "role1",
+               "instance_id": "instance1"
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   removeRoleHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+   EXPECT_TRUE(store.removeRoleUsername == "user1");
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setResult(true);
+
+   validateResponse<json::Object>(connection, expectedResponse);
+   EXPECT_TRUE(store.removeRoleRole == Role("app1", "role1", "instance1"));
+}
+
+TEST(ServerTest, AppRolesRpcRemoveRoleErrorOnStoreError)
+{
+   MockAppRolesStore store;
+   Error storeError = Error(json::errc::InvalidRequest, ERROR_LOCATION);
+   store.removeRoleError = storeError;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/remove_app_role",
+         "params": [
+            {
+               "app_name": "app1",
+               "role_name": "role1",
+               "instance_id": "instance1"
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   removeRoleHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(storeError);
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcRemoveRoleErrorMissingAppName)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/remove_app_role",
+         "params": [
+            {
+               "role_name": "role1",
+               "instance_id": "instance1"
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   removeRoleHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::ParamMissing, "Missing role_name parameter for remove_role request.", ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcRemoveRoleErrorMissingRoleName)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/remove_app_role",
+         "params": [
+            {
+               "app_name": "app1",
+               "instance_id": "instance1"
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   removeRoleHandler("user1", connection, store);
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::ParamMissing, "Missing role_name parameter for remove_role request.", ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcRemoveRoleErrorMissingInstanceId)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/remove_app_role",
+         "params": [
+            {
+               "app_name": "app1",
+               "role_name": "role1"
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   removeRoleHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::ParamMissing, "Missing instance_id parameter for remove_role request.", ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcRemoveRoleWithUsername)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/remove_app_role",
+         "params": [
+            {
+               "username": "user1",
+               "app_name": "app1",
+               "role_name": "role1",
+               "instance_id": "instance1"
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   removeRoleHandler("root", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+   EXPECT_TRUE(store.removeRoleUsername == "user1");
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setResult(true);
+
+   validateResponse<json::Object>(connection, expectedResponse);
+   EXPECT_TRUE(store.removeRoleRole == Role("app1", "role1", "instance1"));
+}
+
+TEST(ServerTest, AppRolesRpcRemoveRoleErrorRootMissingUsername)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/remove_app_role",
+         "params": [
+            {
+               "app_name": "app1",
+               "role_name": "role1",
+               "instance_id": "instance1"
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   removeRoleHandler("root", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::ParamMissing, "Missing username parameter for get_roles request.", ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
+}
+
+TEST(ServerTest, AppRolesRpcRemoveRoleErrorNonRootDifferentUser)
+{
+   MockAppRolesStore store;
+
+   http::Request request;
+   request.setBody(
+       R"({
+         "method": "/remove_app_role",
+         "params": [
+            {
+               "username": "user2",
+               "app_name": "app1",
+               "role_name": "role1",
+               "instance_id": "instance1"
+            }
+         ]
+      })");
+   auto connection = boost::make_shared<MockAsyncConnection>(request);
+
+   removeRoleHandler("user1", connection, store);
+
+   EXPECT_TRUE(connection->writeReponseCalled);
+
+   json::JsonRpcResponse expectedResponse;
+   expectedResponse.setError(
+       Error(json::errc::Unauthorized, "Unauthorized to access roles for other users.", ERROR_LOCATION));
+
+   validateResponse<json::Object>(connection, expectedResponse);
 }
 
 } // namespace external_apps

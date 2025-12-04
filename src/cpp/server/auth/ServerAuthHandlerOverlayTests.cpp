@@ -1,4 +1,3 @@
-
 /*
  * ServerAuthHandlerOverlayTests.cpp
  *
@@ -16,8 +15,7 @@
 
 #include <iostream>
 
-
-#include <tests/TestThat.hpp>
+#include <gtest/gtest.h>
 #include <core/Database.hpp>
 #include <boost/filesystem.hpp>
 #include <shared_core/FilePath.hpp>
@@ -30,8 +28,7 @@
 #include <core/system/System.hpp>
 #include <core/FileSerializer.hpp>
 
-#include "../include/server/auth/ServerAuthHandlerOverlay.hpp"
-
+#include <server/auth/ServerAuthHandlerOverlay.hpp>
 
 using namespace rstudio::core;
 using namespace rstudio::server_core::database;
@@ -46,33 +43,30 @@ namespace handler {
 
 namespace overlay {
 
-
 // This signature is to enable unit testing. Do not use this in production code.
 // Use `unsigned int getNamedUserLimit()` instead.
 unsigned int getNamedUserLimit(int userLimit, bool strictEnforcement);
 
-}
-}
-
+} // namespace overlay
+} // namespace handler
 
 namespace {
 
+// Test fixture for auth handler overlay tests
+class AuthHandlerOverlayTestFixture : public ::testing::Test {
+protected:
+   boost::filesystem::path tempPath;
 
-
-class TestFixture {
-   private:
-      boost::filesystem::path tempPath;
-
-  public:
-   TestFixture() : tempPath(boost::filesystem::temp_directory_path() / boost::filesystem::unique_path()) {
+   void SetUp() override {
       LOG_DEBUG_MESSAGE("Starting test fixture.");
+      tempPath = boost::filesystem::temp_directory_path() / boost::filesystem::unique_path();
       boost::filesystem::create_directory(tempPath);
 
       std::string sqlLightConfigPath = FilePath(boost::filesystem::canonical(tempPath).string())
          .completeChildPath("database.conf")
          .getAbsolutePath();
 
-      std::ofstream output (sqlLightConfigPath);
+      std::ofstream output(sqlLightConfigPath);
       output << "provider=sqlite\n";
       output << "directory=" + tempPath.string() + "\n";
       output.close();
@@ -83,14 +77,14 @@ class TestFixture {
       core::FilePath workingDir = system::currentWorkingDir(system::currentProcessId());
       core::FilePath createDbPath = workingDir.completeChildPath("db/CreateTables.sqlite");
       std::string createDbStr;
-      REQUIRE_FALSE(core::readStringFromFile(createDbPath, &createDbStr));
+      ASSERT_FALSE(core::readStringFromFile(createDbPath, &createDbStr)) << "Failed to read db/CreateTables.sqlite. Make sure to run tests from src/cpp/server directory";
       boost::shared_ptr<core::database::IConnection> connection = getConnection();
-      REQUIRE_FALSE(connection->executeStr(createDbStr));
+      ASSERT_FALSE(connection->executeStr(createDbStr));
 
-      LOG_DEBUG_MESSAGE("Using sqlite db at "+ sqlLightConfigPath);
+      LOG_DEBUG_MESSAGE("Using sqlite db at " + sqlLightConfigPath);
    }
 
-   ~TestFixture() {
+   void TearDown() override {
       FilePath(tempPath.string()).remove();
    }
 
@@ -120,59 +114,58 @@ class TestFixture {
       connection->execute(userQuery);
       return userCount != 0;
    }
- };
+};
 
 } // anonymous namespace
 
 
-TEST_CASE_METHOD(TestFixture, "falure - cannot delete a user that doesn't exist")
-{
+TEST_F(AuthHandlerOverlayTestFixture, CannotDeleteNonexistentUser) {
    boost::asio::io_context ioContext;
-
-   REQUIRE(deleteUser(ioContext, "abc", true));
+   
+   EXPECT_TRUE(deleteUser(ioContext, "abc", true));
 }
 
-TEST_CASE_METHOD(TestFixture, "success - can delete a locked user")
-{
+
+TEST_F(AuthHandlerOverlayTestFixture, CanDeleteLockedUser) {
    std::string lockedUser = "lockeduser";
    addUser(lockedUser, 1);
    boost::asio::io_context ioContext;
 
-   REQUIRE_FALSE(deleteUser(ioContext, lockedUser, true));
+   EXPECT_FALSE(deleteUser(ioContext, lockedUser, true));
 
-   REQUIRE_FALSE(userExists(lockedUser));
-}  
+   EXPECT_FALSE(userExists(lockedUser));
+}
 
-TEST_CASE_METHOD(TestFixture, "failure - cannot delete an unlocked user")
-{
+
+TEST_F(AuthHandlerOverlayTestFixture, CannotDeleteUnlockedUser) {
    std::string unlockedUser = "unlockeduser";
    addUser(unlockedUser);
    boost::asio::io_context ioContext;
 
-   REQUIRE(deleteUser(ioContext, unlockedUser, true));
+   EXPECT_TRUE(deleteUser(ioContext, unlockedUser, true));
 
-   REQUIRE(userExists(unlockedUser));
-} 
+   EXPECT_TRUE(userExists(unlockedUser));
+}
 
-TEST_CASE("named user limits")
-{
+
+TEST(NamedUserLimitsTest, CalculatesCorrectLimits) {
    // No limit set, not strict, so should return 0
-   REQUIRE(getNamedUserLimit(0, false) == 0);
+   EXPECT_EQ(getNamedUserLimit(0, false), 0U);
    // No limit set, strict, should still return 0
-   REQUIRE(getNamedUserLimit(0, true) == 0);
+   EXPECT_EQ(getNamedUserLimit(0, true), 0U);
 
    // Limit set, < 10, not strict, so should return 2x
-   REQUIRE(getNamedUserLimit(8, false) == 16);
+   EXPECT_EQ(getNamedUserLimit(8, false), 16U);
    // Limit set, < 10, strict, so should return 5
-   REQUIRE(getNamedUserLimit(7, true) == 7);
+   EXPECT_EQ(getNamedUserLimit(7, true), 7U);
 
    // Limit set, > 10, not strict, so should return x+10
-   REQUIRE(getNamedUserLimit(15, false) == 25);
-   REQUIRE(getNamedUserLimit(234, false) == 244);
+   EXPECT_EQ(getNamedUserLimit(15, false), 25U);
+   EXPECT_EQ(getNamedUserLimit(234, false), 244U);
    // Limit set, > 10, strict, so should return x
-   REQUIRE(getNamedUserLimit(36, true) == 36);
+   EXPECT_EQ(getNamedUserLimit(36, true), 36U);
 }
 
-}
-}
-}
+} // namespace auth
+} // namespace server
+} // namespace rstudio

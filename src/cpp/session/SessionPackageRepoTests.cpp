@@ -1,3 +1,8 @@
+
+
+
+
+
 /*
  * SessionPackageRepoTests.cpp
  *
@@ -13,7 +18,7 @@
  *
  */
 
-#include <tests/TestThat.hpp>
+#include <gtest/gtest.h>
 
 #include "SessionPackageRepo.hpp"
 
@@ -22,170 +27,153 @@ namespace session {
 
 const std::string defaultPPMRepo = "https://packagemanager.posit.co/cran";
 
-test_context("SessionPackageRepo getP3MLinuxCodename Tests")
-{
-   test_that("getP3MLinuxCodename returns empty string")
-   {
-      const auto id = "";
-      const auto version = "";
-      const auto versionCodename = "";
-      expect_equal(getP3MLinuxCodename(id, version, versionCodename), "");
-   }
-   test_that("getP3MLinuxCodename returns empty string for unknown distribution")
-   {
-      const auto id = "unknown";
-      const auto version = "1.0";
-      const auto versionCodename = "unknown";
-      expect_equal(getP3MLinuxCodename(id, version, versionCodename), "");
-   }
-
-   test_that("getP3MLinuxCodename returns correct name for Ubuntu")
-   {
-      const auto id = "ubuntu";
-      const auto version = "20.04";
-      const auto versionCodename = "focal";
-      expect_equal(getP3MLinuxCodename(id, version, versionCodename), versionCodename);
-   }
-
-   test_that("getP3MLinuxCodename returns correct name for Debian")
-   {
-      const auto id = "debian";
-      const auto version = "11";
-      const auto versionCodename = "bookworm";
-      expect_equal(getP3MLinuxCodename(id, version, versionCodename), versionCodename);
-   }
-
-   test_that("getP3MLinuxCodename returns correct name for RHEL")
-   {
-      const auto id = "rhel";
-      const auto version = "8.3";
-      const auto versionCodename = "";
-      expect_equal(getP3MLinuxCodename(id, version, versionCodename), "rhel8");
-   }
-
-   test_that("getP3MLinuxCodename returns correct name for RHEL with major version")
-   {
-      const auto id = "rhel";
-      const auto version = "9";
-      const auto versionCodename = "";
-      expect_equal(getP3MLinuxCodename(id, version, versionCodename), "rhel9");
-   }
-
-   test_that("getP3MLinuxCodename returns correct name for SLES")
-   {
-      const auto id = "sles";
-      const auto version = "15.5";
-      const auto versionCodename = "";
-      expect_equal(getP3MLinuxCodename(id, version, versionCodename), "sles155");
-   }
-
-   test_that("getP3MLinuxCodename returns correct name for openSUSE with major version")
-   {
-      const auto id = "opensuse-leap";
-      const auto version = "15";
-      const auto versionCodename = "";
-      expect_equal(getP3MLinuxCodename(id, version, versionCodename), "opensuse15");
-   }
-
-   test_that("getP3MLinuxCodename returns correct name for openSUSE")
-   {
-      const auto id = "opensuse-leap";
-      const auto version = "15.5";
-      const auto versionCodename = "";
-      expect_equal(getP3MLinuxCodename(id, version, versionCodename), "opensuse155");
-   }
-
-   test_that("getP3MLinuxCodename returns correct name for openSUSE with major version")
-   {
-      const auto id = "opensuse-leap";
-      const auto version = "15";
-      const auto versionCodename = "";
-      expect_equal(getP3MLinuxCodename(id, version, versionCodename), "opensuse15");
-   }
-
+TEST(PackageRepoTest, EmptyInputGivesEmptyCodename) {
+   const auto id = "";
+   const auto version = "";
+   const auto versionCodename = "";
+   EXPECT_EQ(getP3MLinuxCodename(id, version, versionCodename), "");
 }
 
-test_context("SessionPackageRepo getP3MLinuxRepo Tests")
-{
-   test_that("getP3MLinuxRepo returns generic repo for empty Linux name")
-   {
-      const auto linuxName = "";
-      expect_equal(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/latest");
-   }
-
-   test_that("getP3MLinuxRepo returns generic repo for unknown Linux name")
-   {
-      const auto linuxName = "unknown";
-      expect_equal(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/latest");
-   }
-
-   test_that("getP3MLinuxRepo returns correct repo for Ubuntu 20")
-   {
-      const auto linuxName = "focal";
-      expect_equal(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/focal/latest");
-   }
-
-   test_that("getP3MLinuxRepo returns correct repo for Ubuntu 22")
-   {
-      const auto linuxName = "jammy";
-      expect_equal(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/jammy/latest");
-   }
-
-   test_that("getP3MLinuxRepo returns correct repo for Ubuntu 24")
-   {
-      const auto linuxName = "noble";
-      expect_equal(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/noble/latest");
-   }
-
-   test_that("getP3MLinuxRepo returns correct repo for Debian 11")
-   {
-      const auto linuxName = "bookworm";
-      expect_equal(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/bookworm/latest");
-   }
-
-   test_that("getP3MLinuxRepo returns correct repo for Debian 12")
-   {
-      const auto linuxName = "bullseye";
-      expect_equal(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/bullseye/latest");
-   }
-
-   test_that("getP3MLinuxRepo returns correct repo for RHEL 8")
-   {
-      const auto linuxName = "rhel8";
-      expect_equal(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/centos8/latest");
-   }
-
-   test_that("getP3MLinuxRepo returns correct repo for RHEL 9")
-   {
-      const auto linuxName = "rhel9";
-      expect_equal(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/rhel9/latest");
-   }
-
-   test_that("getP3MLinuxRepo returns correct repo for SLES 15 SP 5")
-   {
-      const auto linuxName = "sles155";
-      expect_equal(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/opensuse155/latest");
-   }
-
-   test_that("getP3MLinuxRepo returns correct repo for SLES 15 SP 6")
-   {
-      const auto linuxName = "sles156";
-      expect_equal(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/opensuse156/latest");
-   }
-
-   test_that("getP3MLinuxRepo returns correct repo for openSUSE 15.5")
-   {
-      const auto linuxName = "opensuse155";
-      expect_equal(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/opensuse155/latest");
-   }
-
-   test_that("getP3MLinuxRepo returns correct repo for openSUSE 15.6")
-   {
-      const auto linuxName = "opensuse156";
-      expect_equal(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/opensuse156/latest");
-   }
+TEST(PackageRepoTest, UnknownDistributionGivesEmptyCodename) {
+   const auto id = "unknown";
+   const auto version = "1.0";
+   const auto versionCodename = "unknown";
+   EXPECT_EQ(getP3MLinuxCodename(id, version, versionCodename), "");
 }
 
+TEST(PackageRepoTest, UbuntuCodenameMatchesVersionCodename) {
+   const auto id = "ubuntu";
+   const auto version = "20.04";
+   const auto versionCodename = "focal";
+   EXPECT_EQ(getP3MLinuxCodename(id, version, versionCodename), versionCodename);
+}
+
+TEST(PackageRepoTest, DebianCodenameMatchesVersionCodename) {
+   const auto id = "debian";
+   const auto version = "11";
+   const auto versionCodename = "bookworm";
+   EXPECT_EQ(getP3MLinuxCodename(id, version, versionCodename), versionCodename);
+}
+
+TEST(PackageRepoTest, RhelCodenameIncludesMajorVersion) {
+   const auto id = "rhel";
+   const auto version = "8.3";
+   const auto versionCodename = "";
+   EXPECT_EQ(getP3MLinuxCodename(id, version, versionCodename), "rhel8");
+}
+
+TEST(PackageRepoTest, RhelMajorVersionOnlyIsHandledCorrectly) {
+   const auto id = "rhel";
+   const auto version = "9";
+   const auto versionCodename = "";
+   EXPECT_EQ(getP3MLinuxCodename(id, version, versionCodename), "rhel9");
+}
+
+TEST(PackageRepoTest, SlesCodenameIncludesFullVersion) {
+   const auto id = "sles";
+   const auto version = "15.5";
+   const auto versionCodename = "";
+   EXPECT_EQ(getP3MLinuxCodename(id, version, versionCodename), "sles155");
+}
+
+TEST(PackageRepoTest, OpenSuseMajorVersionIsHandledCorrectly) {
+   const auto id = "opensuse-leap";
+   const auto version = "15";
+   const auto versionCodename = "";
+   EXPECT_EQ(getP3MLinuxCodename(id, version, versionCodename), "opensuse15");
+}
+
+TEST(PackageRepoTest, OpenSuseCodenameIncludesFullVersion) {
+   const auto id = "opensuse-leap";
+   const auto version = "15.5";
+   const auto versionCodename = "";
+   EXPECT_EQ(getP3MLinuxCodename(id, version, versionCodename), "opensuse155");
+}
+
+TEST(PackageRepoTest, OpenSuseMajorVersionHandlingIsConsistent) {
+   const auto id = "opensuse-leap";
+   const auto version = "15";
+   const auto versionCodename = "";
+   EXPECT_EQ(getP3MLinuxCodename(id, version, versionCodename), "opensuse15");
+}
+
+TEST(PackageRepoTest, EmptyLinuxNameUsesGenericRepo) {
+   const auto linuxName = "";
+   EXPECT_EQ(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/latest");
+}
+
+TEST(PackageRepoTest, UnknownLinuxNameUsesGenericRepo) {
+   const auto linuxName = "unknown";
+   EXPECT_EQ(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/latest");
+}
+
+TEST(PackageRepoTest, UbuntuFocalUsesCorrectRepo) {
+   const auto linuxName = "focal";
+   EXPECT_EQ(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/focal/latest");
+}
+
+TEST(PackageRepoTest, UbuntuJammyUsesCorrectRepo) {
+   const auto linuxName = "jammy";
+   EXPECT_EQ(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/jammy/latest");
+}
+
+TEST(PackageRepoTest, UbuntuNobleUsesCorrectRepo) {
+   const auto linuxName = "noble";
+   EXPECT_EQ(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/noble/latest");
+}
+
+TEST(PackageRepoTest, DebianBookwormUsesCorrectRepo) {
+   const auto linuxName = "bookworm";
+   EXPECT_EQ(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/bookworm/latest");
+}
+
+TEST(PackageRepoTest, DebianBullseyeUsesCorrectRepo) {
+   const auto linuxName = "bullseye";
+   EXPECT_EQ(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/bullseye/latest");
+}
+
+TEST(PackageRepoTest, Rhel8UsesCentos8Repo) {
+   const auto linuxName = "rhel8";
+   EXPECT_EQ(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/centos8/latest");
+}
+
+TEST(PackageRepoTest, Rhel9UsesCorrectRepo) {
+   const auto linuxName = "rhel9";
+   EXPECT_EQ(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/rhel9/latest");
+}
+
+TEST(PackageRepoTest, Sles155UsesOpenSuseRepo) {
+   const auto linuxName = "sles155";
+   EXPECT_EQ(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/opensuse155/latest");
+}
+
+TEST(PackageRepoTest, Sles156UsesOpenSuseRepo) {
+   const auto linuxName = "sles156";
+   EXPECT_EQ(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/opensuse156/latest");
+}
+
+TEST(PackageRepoTest, OpenSuse155HasCorrectRepo) {
+   const auto linuxName = "opensuse155";
+   EXPECT_EQ(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/opensuse155/latest");
+}
+
+TEST(PackageRepoTest, OpenSuse156HasCorrectRepo) {
+   const auto linuxName = "opensuse156";
+   EXPECT_EQ(getP3MLinuxRepo(linuxName, defaultPPMRepo), "https://packagemanager.posit.co/cran/__linux__/opensuse156/latest");
+}
+
+TEST(PackageRepoTest, OtherDistributionsHaveNoCodename) {
+   const auto id = "some-other-distro";
+   const auto version = "42";
+   const auto versionCodename = "";
+   EXPECT_EQ(getP3MLinuxCodename(id, version, versionCodename), "");
+}
+
+TEST(PackageRepoTest, CustomRepoIsReturnedAsIs) {
+   const auto linuxName = "";
+   const auto customRepo = "https://my-custom-repo.com/r";
+   EXPECT_EQ(getP3MLinuxRepo(linuxName, customRepo), "https://my-custom-repo.com/r/latest");
+}
 
 } // namespace session
 } // namespace rstudio

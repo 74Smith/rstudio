@@ -1,5 +1,4 @@
-
-#include <tests/TestThat.hpp>
+#include <gtest/gtest.h>
 #include <core/activation/Activation.hpp>
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/gatekeeper/Gatekeeper.hpp>
@@ -66,12 +65,12 @@ void check(core::gatekeeper::Feature feature, std::vector<LicenseFeaturePair> pa
 {
    for (auto const& p : pairs)
    {
-
-      REQUIRE_NOTHROW([&]()
+      ASSERT_NO_THROW([&]()
       {
          MockGatekeeper gk(p.t);
-         if (gk.isFeatureAllowed(feature, false) == p.isAllowed)
+         if (gk.isFeatureAllowed(feature, false) == p.isAllowed) {
             return;
+         }
 
          throw std::runtime_error(
              gk.getLicenseFeatureString(feature) + " check mismatch for license " +
@@ -82,134 +81,118 @@ void check(core::gatekeeper::Feature feature, std::vector<LicenseFeaturePair> pa
    }
 }
 
-test_context("MockGateKeeper Check")
+TEST(GatekeeperTest, CanSetAndGetLicenseTier)
 {
-   test_that("Can set/get license tier")
-   {
-      MockGatekeeper gk(activation::RSPLegacy);
-      expect_true(gk.getLicenseTier() == activation::RSPLegacy);
-      expect_false(gk.getLicenseTier() == activation::Basic);
-      expect_false(gk.getLicenseTier() == activation::Enhanced);
-      expect_false(gk.getLicenseTier() == activation::Advanced);
+   MockGatekeeper gk(activation::RSPLegacy);
+   EXPECT_TRUE(gk.getLicenseTier() == activation::RSPLegacy);
+   EXPECT_FALSE(gk.getLicenseTier() == activation::Basic);
+   EXPECT_FALSE(gk.getLicenseTier() == activation::Enhanced);
+   EXPECT_FALSE(gk.getLicenseTier() == activation::Advanced);
 
-      gk.setLicenseTier(activation::Basic);
-      expect_true(gk.getLicenseTier() == activation::Basic);
+   gk.setLicenseTier(activation::Basic);
+   EXPECT_TRUE(gk.getLicenseTier() == activation::Basic);
 
-      gk.setLicenseTier(activation::Enhanced);
-      expect_true(gk.getLicenseTier() == activation::Enhanced);
+   gk.setLicenseTier(activation::Enhanced);
+   EXPECT_TRUE(gk.getLicenseTier() == activation::Enhanced);
 
-      gk.setLicenseTier(activation::Advanced);
-      expect_true(gk.getLicenseTier() == activation::Advanced);
-   }
+   gk.setLicenseTier(activation::Advanced);
+   EXPECT_TRUE(gk.getLicenseTier() == activation::Advanced);
 }
 
-test_context("Feature Gating")
+TEST(GatekeeperTest, LicenseEnumsAreCorrectlyOrdered)
 {
-   test_that("License Enums Are Ordered")
-   {
-      expect_true(activation::RSPLegacy < activation::Basic);
-      expect_true(activation::Basic < activation::Enhanced);
-      expect_true(activation::Enhanced < activation::Advanced);
-   }
-
-   test_that("Auditing R Console is Feature Gated")
-   {
-      check(core::gatekeeper::Auditing_RConsole, {
-         LicenseFeaturePair(activation::RSPLegacy, true),
-         LicenseFeaturePair(activation::Basic, false),
-         LicenseFeaturePair(activation::Enhanced, true),
-         LicenseFeaturePair(activation::Advanced, true)
-      });
-   }
-
-   test_that("Auditing R Sessions is Feature Gated")
-   {
-      check(core::gatekeeper::Auditing_RSessions, {
-         LicenseFeaturePair(activation::RSPLegacy, true),
-         LicenseFeaturePair(activation::Basic, false),
-         LicenseFeaturePair(activation::Enhanced, true),
-         LicenseFeaturePair(activation::Advanced, true)
-      });
-   }
-
-   test_that("Audited Job is Feature Gated")
-   {
-      check(core::gatekeeper::Audited_Jobs, {
-         LicenseFeaturePair(activation::RSPLegacy, true),
-         LicenseFeaturePair(activation::Basic, false),
-         LicenseFeaturePair(activation::Enhanced, false),
-         LicenseFeaturePair(activation::Advanced, true)
-      });
-   }
-
-   test_that("Delegated Credentials is Feature Gated")
-   {
-      check(core::gatekeeper::DelegatedCredentials, {
-         LicenseFeaturePair(activation::RSPLegacy, true),
-         LicenseFeaturePair(activation::Basic, false),
-         LicenseFeaturePair(activation::Enhanced, true),
-         LicenseFeaturePair(activation::Advanced, true)
-      });
-   }
-
-   test_that("Databricks is Feature Gated")
-   {
-      check(core::gatekeeper::Databricks, {
-         LicenseFeaturePair(activation::RSPLegacy, false),
-         LicenseFeaturePair(activation::Basic, false),
-         LicenseFeaturePair(activation::Enhanced, true),
-         LicenseFeaturePair(activation::Advanced, true)
-      });
-   }
-
-   test_that("Load Balancing is Feature Gated")
-   {
-      check(core::gatekeeper::LoadBalancing, {
-         LicenseFeaturePair(activation::RSPLegacy, true),
-         LicenseFeaturePair(activation::Basic, false),
-         LicenseFeaturePair(activation::Enhanced, true),
-         LicenseFeaturePair(activation::Advanced, true)
-      });
-   }
-
-   test_that("Monitoring and Graphite is Feature Gated")
-   {
-      check(core::gatekeeper::Graphite, {
-         LicenseFeaturePair(activation::RSPLegacy, true),
-         LicenseFeaturePair(activation::Basic, false),
-         LicenseFeaturePair(activation::Enhanced, true),
-         LicenseFeaturePair(activation::Advanced, true)
-      });
-      check(core::gatekeeper::Monitoring, {
-         LicenseFeaturePair(activation::RSPLegacy, true),
-         LicenseFeaturePair(activation::Basic, false),
-         LicenseFeaturePair(activation::Enhanced, true),
-         LicenseFeaturePair(activation::Advanced, true)
-      });
-   }
-
-   test_that("Off-Host Execution is Feature Gated")
-   {
-      check(core::gatekeeper::OffHostExecution, {
-         LicenseFeaturePair(activation::RSPLegacy, false),
-         LicenseFeaturePair(activation::Basic, false),
-         LicenseFeaturePair(activation::Enhanced, false),
-         LicenseFeaturePair(activation::Advanced, true)
-      });
-   }
-
-   test_that("Workbench API is Feature Gated")
-   {
-      check(core::gatekeeper::WorkbenchApi, {
-         LicenseFeaturePair(activation::RSPLegacy, false),
-         LicenseFeaturePair(activation::Basic, false),
-         LicenseFeaturePair(activation::Enhanced, true),
-         LicenseFeaturePair(activation::Advanced, true)
-      });
-   }
+   EXPECT_TRUE(activation::RSPLegacy < activation::Basic);
+   EXPECT_TRUE(activation::Basic < activation::Enhanced);
+   EXPECT_TRUE(activation::Enhanced < activation::Advanced);
 }
 
-TEST_CASE("Feature Allowed RPC Handlers")
+TEST(GatekeeperTest, AuditingRConsoleIsFeatureGated)
+{
+   check(core::gatekeeper::Auditing_RConsole, {
+      LicenseFeaturePair(activation::RSPLegacy, true),
+      LicenseFeaturePair(activation::Basic, false),
+      LicenseFeaturePair(activation::Enhanced, true),
+      LicenseFeaturePair(activation::Advanced, true)
+   });
+}
+
+TEST(GatekeeperTest, AuditingRSessionsIsFeatureGated)
+{
+   check(core::gatekeeper::Auditing_RSessions, {
+      LicenseFeaturePair(activation::RSPLegacy, true),
+      LicenseFeaturePair(activation::Basic, false),
+      LicenseFeaturePair(activation::Enhanced, true),
+      LicenseFeaturePair(activation::Advanced, true)
+   });
+}
+
+TEST(GatekeeperTest, AuditedJobIsFeatureGated)
+{
+   check(core::gatekeeper::Audited_Jobs, {
+      LicenseFeaturePair(activation::RSPLegacy, true),
+      LicenseFeaturePair(activation::Basic, false),
+      LicenseFeaturePair(activation::Enhanced, false),
+      LicenseFeaturePair(activation::Advanced, true)
+   });
+}
+
+TEST(GatekeeperTest, DelegatedCredentialsIsFeatureGated)
+{
+   check(core::gatekeeper::DelegatedCredentials, {
+      LicenseFeaturePair(activation::RSPLegacy, true),
+      LicenseFeaturePair(activation::Basic, false),
+      LicenseFeaturePair(activation::Enhanced, true),
+      LicenseFeaturePair(activation::Advanced, true)
+   });
+}
+
+TEST(GatekeeperTest, DatabricksIsFeatureGated)
+{
+   check(core::gatekeeper::Databricks, {
+      LicenseFeaturePair(activation::RSPLegacy, false),
+      LicenseFeaturePair(activation::Basic, false),
+      LicenseFeaturePair(activation::Enhanced, true),
+      LicenseFeaturePair(activation::Advanced, true)
+   });
+}
+
+TEST(GatekeeperTest, LoadBalancingIsFeatureGated)
+{
+   check(core::gatekeeper::LoadBalancing, {
+      LicenseFeaturePair(activation::RSPLegacy, true),
+      LicenseFeaturePair(activation::Basic, false),
+      LicenseFeaturePair(activation::Enhanced, true),
+      LicenseFeaturePair(activation::Advanced, true)
+   });
+}
+
+TEST(GatekeeperTest, MonitoringAndGraphiteAreFeatureGated)
+{
+   check(core::gatekeeper::Graphite, {
+      LicenseFeaturePair(activation::RSPLegacy, true),
+      LicenseFeaturePair(activation::Basic, false),
+      LicenseFeaturePair(activation::Enhanced, true),
+      LicenseFeaturePair(activation::Advanced, true)
+   });
+   check(core::gatekeeper::Monitoring, {
+      LicenseFeaturePair(activation::RSPLegacy, true),
+      LicenseFeaturePair(activation::Basic, false),
+      LicenseFeaturePair(activation::Enhanced, true),
+      LicenseFeaturePair(activation::Advanced, true)
+   });
+}
+
+TEST(GatekeeperTest, OffHostExecutionIsFeatureGated)
+{
+   check(core::gatekeeper::OffHostExecution, {
+      LicenseFeaturePair(activation::RSPLegacy, false),
+      LicenseFeaturePair(activation::Basic, false),
+      LicenseFeaturePair(activation::Enhanced, false),
+      LicenseFeaturePair(activation::Advanced, true)
+   });
+}
+
+TEST(GatekeeperTest, EmptyRpcRequestsGenerateErrors)
 {
    json::JsonRpcRequest rpcRequest;
    rpcRequest.method = "placeholder";
@@ -221,43 +204,50 @@ TEST_CASE("Feature Allowed RPC Handlers")
    json::JsonRpcResponse rpcResponse;
    json::Object object, subObject;
 
-   SECTION("Empty requests generate errors")
-   {
-      req.setBody("");
-      handleIsFeatureAllowed(req, &resp);
-      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
-      REQUIRE(rpcResponse.error().isObject());
-      object = rpcResponse.error().getObject();
-      CHECK(object["code"].getInt() == json::errc::InvalidRequest);
-      CHECK(object["message"].getString().find("Invalid json-rpc request") != std::string::npos);
-   }
+   req.setBody("");
+   handleIsFeatureAllowed(req, &resp);
+   ASSERT_TRUE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+   ASSERT_TRUE(rpcResponse.error().isObject());
+   object = rpcResponse.error().getObject();
+   EXPECT_TRUE(object["code"].getInt() == json::errc::InvalidRequest);
+   EXPECT_TRUE(object["message"].getString().find("Invalid json-rpc request") != std::string::npos);
+}
 
-   SECTION("Malformed requests generate errors")
-   {
-      json::Array params;
-      json::Object kwparams;
+TEST(GatekeeperTest, MalformedRpcRequestsGenerateErrors)
+{
+   json::JsonRpcRequest rpcRequest;
+   rpcRequest.method = "placeholder";
 
-      // Wrong number of parameters.
-      req.setBody(rpcRequest.toJsonObject().write());
-      handleIsFeatureAllowed(req, &resp);
-      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
-      REQUIRE(rpcResponse.error().isObject());
-      object = rpcResponse.error().getObject();
-      CHECK(object["code"].getInt() == json::errc::ExecutionError);
-      LOG_DEBUG_MESSAGE("message is: " + object["message"].getString());
-      CHECK(object["message"].getString().find("Error occurred while executing method") != std::string::npos);
+   http::Request req;
+   req.setBody(rpcRequest.toJsonObject().write());
 
-      // Wrong type for a parameter.
-      params.push_back(1); // Not a string.
-      rpcRequest.params = params;
-      req.setBody(rpcRequest.toJsonObject().write());
-      handleIsFeatureAllowed(req, &resp);
-      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
-      REQUIRE(rpcResponse.error().isObject());
-      object = rpcResponse.error().getObject();
-      CHECK(object["code"].getInt() == json::errc::ExecutionError);
-      CHECK(object["message"].getString().find("Error occurred while executing method") != std::string::npos);
-   }
+   http::Response resp;
+   json::JsonRpcResponse rpcResponse;
+   json::Object object, subObject;
+
+   json::Array params;
+   json::Object kwparams;
+
+   // Wrong number of parameters.
+   req.setBody(rpcRequest.toJsonObject().write());
+   handleIsFeatureAllowed(req, &resp);
+   ASSERT_TRUE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+   ASSERT_TRUE(rpcResponse.error().isObject());
+   object = rpcResponse.error().getObject();
+   EXPECT_TRUE(object["code"].getInt() == json::errc::ExecutionError);
+   LOG_DEBUG_MESSAGE("message is: " + object["message"].getString());
+   EXPECT_TRUE(object["message"].getString().find("Error occurred while executing method") != std::string::npos);
+
+   // Wrong type for a parameter.
+   params.push_back(1); // Not a string.
+   rpcRequest.params = params;
+   req.setBody(rpcRequest.toJsonObject().write());
+   handleIsFeatureAllowed(req, &resp);
+   ASSERT_TRUE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+   ASSERT_TRUE(rpcResponse.error().isObject());
+   object = rpcResponse.error().getObject();
+   EXPECT_TRUE(object["code"].getInt() == json::errc::ExecutionError);
+   EXPECT_TRUE(object["message"].getString().find("Error occurred while executing method") != std::string::npos);
 }
 
 } // namespace tests

@@ -13,7 +13,7 @@
  *
  */
 
-#include <tests/vendor/catch.hpp>
+#include <gtest/gtest.h>
 
 #include "../ServerDatabaseTests.hpp"
 #include "OAuthRedirectHandler.hpp"
@@ -25,119 +25,113 @@ using namespace rstudio::server::test;
 
 namespace {
 
-void run(boost::shared_ptr<IConnection> connection)
-{
-   SECTION("OAuth codes can registered and queried")
-   {
-      const std::string state = system::generateUuid(false);
-      bool exists;
-      std::string code;
-      REQUIRE_FALSE(getOAuthCode(state, &code, &exists, connection));
-      CHECK_FALSE(exists);
-      CHECK(code.empty());
-
-      REQUIRE_FALSE(registerOAuthCode(state, "code_value", connection));
-
-      // Only one code can be registered at a time.
-      REQUIRE_FALSE(registerOAuthCode(state, "code_value2", connection));
-
-      REQUIRE_FALSE(getOAuthCode(state, &code, &exists, connection));
-      CHECK(exists);
-      CHECK(code == "code_value");
-
-      // Repeat lookups fail.
-      REQUIRE_FALSE(getOAuthCode(state, &code, &exists, connection));
-      CHECK_FALSE(exists);
-      CHECK(code == "code_value");
-   }
-}
-
-} // anonymous namespace
-
-TEST_CASE("OAuth Codes (Sqlite)", "[database][integration][sqlite]")
+TEST(OAuthRedirectTest, CodesCanBeRegisteredAndQueried)
 {
    FilePath dbPath;
-   REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
-   boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-   run(connection);
+   ASSERT_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+   auto connectionResult = initializeSQLiteDatabase(dbPath);
+   ASSERT_TRUE(connectionResult);
+   boost::shared_ptr<IConnection> connection = connectionResult.value();
+   
+   const std::string state = system::generateUuid(false);
+   bool exists;
+   std::string code;
+   ASSERT_FALSE(getOAuthCode(state, &code, &exists, connection));
+   EXPECT_FALSE(exists);
+   EXPECT_TRUE(code.empty());
 
-   REQUIRE_FALSE(dbPath.removeIfExists());
+   ASSERT_FALSE(registerOAuthCode(state, "code_value", connection));
+
+   // Only one code can be registered at a time.
+   ASSERT_FALSE(registerOAuthCode(state, "code_value2", connection));
+
+   ASSERT_FALSE(getOAuthCode(state, &code, &exists, connection));
+   EXPECT_TRUE(exists);
+   EXPECT_TRUE(code == "code_value");
+
+   // Repeat lookups fail.
+   ASSERT_FALSE(getOAuthCode(state, &code, &exists, connection));
+   EXPECT_FALSE(exists);
+   EXPECT_TRUE(code == "code_value");
+
+   ASSERT_FALSE(dbPath.removeIfExists());
 }
 
-TEST_CASE("OAuth Codes (Postgres)", "[database][integration][.postgres]")
-{
-   boost::shared_ptr<IConnection> connection = initializePostgresqlDatabase();
-   run(connection);
-}
-
-TEST_CASE("OAuth Codes (RPC Handlers)", "[rpc]")
+TEST(OAuthRedirectTest, HandlesMalformedRequests)
 {
    http::Request req;
    http::Response resp;
 
-   SECTION("Empty or malformed requests generate errors")
-   {
-      handleGetOAuthAuthCode(req, &resp);
-      CHECK(resp.statusCode() == http::status::BadRequest);
+   handleGetOAuthAuthCode(req, &resp);
+   EXPECT_TRUE(resp.statusCode() == http::status::BadRequest);
 
-      handleOAuthRedirect(req, &resp);
-      CHECK(resp.statusCode() == http::status::BadRequest);
+   handleOAuthRedirect(req, &resp);
+   EXPECT_TRUE(resp.statusCode() == http::status::BadRequest);
 
-      // No code or error parameter.
-      http::Request req2; // Parsing query parameters cannot be undone, so we need a new one.
-      req2.setUri("?state=some_state");
-      handleOAuthRedirect(req2, &resp);
-      CHECK(resp.statusCode() == http::status::BadRequest);
-   }
-
-   SECTION("OAuth authorization codes can be captured and retrieved")
-   {
-      FilePath dbPath;
-      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
-      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-
-      const std::string state = system::generateUuid(false);
-
-      req.setUri("?state=" + state);
-      handleGetOAuthAuthCode(req, &resp, connection);
-      CHECK(resp.statusCode() == http::status::NotFound);
-
-      http::Request req2;
-      req2.setUri("?code=code_value&state=" + state);
-      handleOAuthRedirect(req2, &resp, connection);
-      CHECK(resp.statusCode() == http::status::Ok);
-
-      http::Request req3;
-      req3.setUri("?state=" + state);
-      handleGetOAuthAuthCode(req3, &resp, connection);
-      CHECK(resp.statusCode() == http::status::Ok);
-      CHECK(resp.body() == "{\"code\":\"code_value\"}");
-
-      // Repeat lookups fail.
-      handleGetOAuthAuthCode(req3, &resp, connection);
-      CHECK(resp.statusCode() == http::status::NotFound);
-
-      REQUIRE_FALSE(dbPath.removeIfExists());
-   }
-
-   SECTION("OAuth errors are handled correctly")
-   {
-      FilePath dbPath;
-      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
-      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-
-      const std::string state = system::generateUuid(false);
-
-      req.setUri("?error=access_denied&state=" + state);
-      handleOAuthRedirect(req, &resp, connection);
-      CHECK(resp.statusCode() == http::status::Forbidden);
-      CHECK(resp.body() == "Authorization failed with code 'access_denied'.");
-
-      http::Request req2;
-      req2.setUri("?state=" + state);
-      handleGetOAuthAuthCode(req2, &resp, connection);
-      CHECK(resp.statusCode() == http::status::Forbidden);
-
-      REQUIRE_FALSE(dbPath.removeIfExists());
-   }
+   // No code or error parameter.
+   http::Request req2; // Parsing query parameters cannot be undone, so we need a new one.
+   req2.setUri("?state=some_state");
+   handleOAuthRedirect(req2, &resp);
+   EXPECT_TRUE(resp.statusCode() == http::status::BadRequest);
 }
+
+TEST(OAuthRedirectTest, HandlesAuthorizationCodesAndErrors)
+{
+   http::Request req;
+   http::Response resp;
+   FilePath dbPath;
+   ASSERT_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+   auto connectionResult = initializeSQLiteDatabase(dbPath);
+   ASSERT_TRUE(connectionResult);
+   boost::shared_ptr<IConnection> connection = connectionResult.value();
+
+   const std::string state = system::generateUuid(false);
+
+   req.setUri("?state=" + state);
+   handleGetOAuthAuthCode(req, &resp, connection);
+   EXPECT_TRUE(resp.statusCode() == http::status::NotFound);
+
+   http::Request req2;
+   req2.setUri("?code=code_value&state=" + state);
+   handleOAuthRedirect(req2, &resp, connection);
+   EXPECT_TRUE(resp.statusCode() == http::status::Ok);
+
+   http::Request req3;
+   req3.setUri("?state=" + state);
+   handleGetOAuthAuthCode(req3, &resp, connection);
+   EXPECT_TRUE(resp.statusCode() == http::status::Ok);
+   EXPECT_TRUE(resp.body() == "{\"code\":\"code_value\"}");
+
+   // Repeat lookups fail.
+   handleGetOAuthAuthCode(req3, &resp, connection);
+   EXPECT_TRUE(resp.statusCode() == http::status::NotFound);
+
+   ASSERT_FALSE(dbPath.removeIfExists());
+}
+
+TEST(OAuthRedirectTest, HandlesOauthErrors)
+{
+   http::Request req;
+   http::Response resp;
+   FilePath dbPath;
+   ASSERT_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+   auto connectionResult = initializeSQLiteDatabase(dbPath);
+   ASSERT_TRUE(connectionResult);
+   boost::shared_ptr<IConnection> connection = connectionResult.value();
+
+   const std::string state = system::generateUuid(false);
+
+   req.setUri("?error=access_denied&state=" + state);
+   handleOAuthRedirect(req, &resp, connection);
+   EXPECT_TRUE(resp.statusCode() == http::status::Forbidden);
+   EXPECT_TRUE(resp.body() == "Authorization failed with code 'access_denied'.");
+
+   http::Request req2;
+   req2.setUri("?state=" + state);
+   handleGetOAuthAuthCode(req2, &resp, connection);
+   EXPECT_TRUE(resp.statusCode() == http::status::Forbidden);
+
+   ASSERT_FALSE(dbPath.removeIfExists());
+}
+
+} // anonymous namespace

@@ -17,7 +17,7 @@
 #include <core/system/encryption/Encryption.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <boost/filesystem.hpp>
-#include <tests/vendor/catch.hpp>
+#include <gtest/gtest.h>
 
 #include <server/session/SessionRefreshTokenManager.hpp>
 #include <server/auth/api/AuthTokenStore.hpp>
@@ -40,13 +40,15 @@ boost::shared_ptr<IConnection> getTestDatabaseConnection()
 {
    const char* dbProvider = std::getenv("RSTUDIO_TEST_DATABASE_PROVIDER");
    if (dbProvider != nullptr && std::string(dbProvider) == std::string("postgresql")) {
-      static boost::shared_ptr<IConnection> connection = rstudio::server::test::initializePostgresqlDatabase();
+      auto connectionResult = rstudio::server::test::initializePostgresqlDatabase();
+      static boost::shared_ptr<IConnection> connection = connectionResult ? connectionResult.value() : nullptr;
       return connection;
    } else {
       static boost::filesystem::path tempPath = boost::filesystem::temp_directory_path();
       static FilePath dbPath = FilePath(boost::filesystem::canonical(tempPath).string())
          .completeChildPath("session-refresh-token-manager-test.sqlite");
-      static boost::shared_ptr<IConnection> connection = rstudio::server::test::initializeSQLiteDatabase(dbPath);
+      auto connectionResult = rstudio::server::test::initializeSQLiteDatabase(dbPath);
+      static boost::shared_ptr<IConnection> connection = connectionResult ? connectionResult.value() : nullptr;
       return connection;
    }
 }
@@ -67,7 +69,7 @@ void setupDb()
    Error error = connection->execute(insertUser);
    if (error)
    {
-      FAIL(error.asString());
+      FAIL() << error.asString();
    }
 
    // Add a test session
@@ -77,7 +79,7 @@ void setupDb()
    error = connection->execute(insertSession);
    if (error)
    {
-      FAIL(error.asString());
+      FAIL() << error.asString();
    }
 }
 
@@ -107,10 +109,10 @@ core::Error setupSecureCookie()
 }
 } // anonymous namespace
 
-TEST_CASE("SessionRefreshTokenManager - createTokenForSession creates token successfully")
+TEST(SessionRefreshTokenManager, CreateTokenForSessionCreatesTokenSuccessfully)
 {
    setupDb();
-   REQUIRE_FALSE(setupSecureCookie());
+   ASSERT_FALSE(setupSecureCookie());
 
    AuthTokenStore tokenStore(getTestDatabaseConnection);
    SessionRefreshTokenManager manager(getTestDatabaseConnection);
@@ -118,17 +120,17 @@ TEST_CASE("SessionRefreshTokenManager - createTokenForSession creates token succ
    boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() + boost::posix_time::hours(24 * 365);
    std::string jobuuid = "uuid-123";
    std::string sessionId = "test-session-123";
-   std::string username = "test-user"; 
+   std::string username = "test-user";
    auto result = manager.createTokenForSession(username, jobuuid, sessionId, expiry);
 
-   REQUIRE_FALSE(!result);
-   REQUIRE_FALSE(result.value().refreshTokenKey.empty());
+   ASSERT_TRUE(result);
+   EXPECT_FALSE(result.value().refreshTokenKey.empty());
 }
 
-TEST_CASE("SessionRefreshTokenManager - getActiveTokenForSession retrieves created token")
+TEST(SessionRefreshTokenManager, GetActiveTokenForSessionRetrievesCreatedToken)
 {
    setupDb();
-   REQUIRE_FALSE(setupSecureCookie());
+   ASSERT_FALSE(setupSecureCookie());
 
    AuthTokenStore tokenStore(getTestDatabaseConnection);
    SessionRefreshTokenManager manager(getTestDatabaseConnection);
@@ -138,18 +140,16 @@ TEST_CASE("SessionRefreshTokenManager - getActiveTokenForSession retrieves creat
    std::string sessionId = "test-session-123";
    std::string username = "test-user";
    auto token = manager.allocateToken(username, jobuuid, sessionId, expiry);
-   REQUIRE_FALSE(!token);
+   ASSERT_TRUE(token);
 
    core::http::Cookie rpcCookie = manager.createRpcCookie(username, jobuuid);
    auto tokenHash = manager.recordTokenForID(token.value(), rpcCookie);
 
    auto tokenResult = manager.getActiveTokenForSession(sessionId);
 
-   // REQUIRE_FALSE(manager.isTokenRevoked(tokenResult.value().key).value());
-
-   REQUIRE_FALSE(!tokenResult);
-   REQUIRE(tokenResult.value().jobUuid == jobuuid);
-   REQUIRE(tokenResult.value().sessionId == sessionId);
+   ASSERT_TRUE(tokenResult);
+   EXPECT_EQ(tokenResult.value().jobUuid, jobuuid);
+   EXPECT_EQ(tokenResult.value().sessionId, sessionId);
 }
 
 } // namespace tests

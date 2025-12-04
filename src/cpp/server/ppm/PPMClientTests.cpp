@@ -1,5 +1,5 @@
 /*
- * PPMClientTests.hpp
+ * PPMClientTests.cpp
  *
  * Copyright (C) 2025 by Posit Software, PBC
  *
@@ -12,6 +12,7 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
+
 #include "PPMClient.hpp"
 
 #include <boost/filesystem.hpp>
@@ -19,25 +20,22 @@
 #include <core/json/JsonRpc.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
+#include <core/http/URL.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
 
 #include <shared_core/json/Json.hpp>
 
-#include <tests/TestThat.hpp>
-
+#include <gtest/gtest.h>
 
 using namespace rstudio::core;
 
 namespace rstudio {
 namespace server {
 namespace ppm {
-
-test_context("PPMClient Tests")
-{     
-   http::URL url("http://localhost:8080");
-   std::string emptyBody = "[]";
-   std::string singleRepo = R"(
+static const http::URL kTestUrl("http://localhost:8080");
+static const std::string kEmptyRepoJson = "[]";
+static const std::string kSingleRepoJson = R"(
    [
       {
          "id": 1,
@@ -48,7 +46,7 @@ test_context("PPMClient Tests")
          "hidden": false
       }
    ])";
-   std::string multipleRepos = R"(
+static const std::string kMultipleReposJson = R"(
    [
       {
          "id": 3,
@@ -76,137 +74,154 @@ test_context("PPMClient Tests")
       }
    ])";
 
+TEST(PPMClientTest, ListEmptyRepos) 
+{
+   // Use the test constants
+   const core::http::URL& url = kTestUrl;
+   const std::string& emptyBody = kEmptyRepoJson; 
+   
+   PPMClient ppmClient(
+      [&](const http::Request& request, http::Response* response)
+      { 
+         // Check that the request is correct
+         EXPECT_TRUE(request.method() == "GET");
+         EXPECT_TRUE(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
+         EXPECT_TRUE(request.contentType() == "application/json");
 
-   test_that("Can list empty repos")
-   {
-      PPMClient ppmClient(
-          [&](const http::Request& request, http::Response* response)
-          { 
-            // Check that the request is correct
-            expect_true(request.method() == "GET");
-            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
-            expect_true(request.contentType() == "application/json");
+         // Can't use assignment directly since Response doesn't have a copy assignment operator
+         response->setStatusCode(http::status::Ok);
+         response->setBody(emptyBody);
+         return Success(); 
+      }, url);
 
-            // Can't use assignment directly since Response doesn't have a copy assignment operator
-            response->setStatusCode(http::status::Ok);
-            response->setBody(emptyBody);
-            return Success(); 
-          }, url);
-
-      core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
-      expect_true(result);
-      expect_true(result.value().size() == 0);
-   }
-
-   test_that("Can list single repo")
-   {
-      PPMClient ppmClient(
-          [&](const http::Request& request, http::Response* response)
-          { 
-            // Check that the request is correct
-            expect_true(request.method() == "GET");
-            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
-            expect_true(request.contentType() == "application/json");
-
-            // Can't use assignment directly since Response doesn't have a copy assignment operator
-            response->setStatusCode(http::status::Ok);
-            response->setBody(singleRepo);
-            return Success(); 
-          }, url);
-
-      core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
-      expect_true(result);
-      expect_true(result.value().size() == 1);
-      expect_true(result.value()[0].id == 1);
-      expect_true(result.value()[0].name == "cran");
-   }
-
-   test_that("Can list multiple repos - hidden is ignored")
-   {
-      PPMClient ppmClient(
-          [&](const http::Request& request, http::Response* response)
-          { 
-            // Check that the request is correct
-            expect_true(request.method() == "GET");
-            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
-            expect_true(request.contentType() == "application/json");
-
-            // Can't use assignment directly since Response doesn't have a copy assignment operator
-            response->setStatusCode(http::status::Ok);
-            response->setBody(multipleRepos);
-            return Success(); 
-          }, url);
-
-      core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
-      expect_true(result);
-      std::vector<Repo> results = result.value();
-      expect_true(results.size() == 2);
-      expect_true(results[0].id == 1);
-      expect_true(results[0].name == "cran");
-      expect_true(results[1].id == 2);
-      expect_true(results[1].name == "bioc");
-   }
-
-   test_that("Client properly uses auth key path")
-   {
-      // Create a temporary file for the auth key
-      static boost::filesystem::path tempPath = boost::filesystem::temp_directory_path();
-      FilePath authKeyPath = FilePath(tempPath.string() + "/auth-key");
-      Error error = core::writeStringToFile(authKeyPath, "dXNlcjpwYXNzd29yZA==");
-      expect_true(!error);
-
-      PPMClient ppmClient(
-          [&](const http::Request& request, http::Response* response)
-          { 
-            // Check that the request is correct
-            expect_true(request.method() == "GET");
-            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
-            expect_true(request.contentType() == "application/json");
-
-            // Check that the Authorization header is set correctly
-            // The auth key is base64 encoded as "__token__:dXNlcjpwYXNzd29yZA=="
-            expect_true(request.headerValue("Authorization") == "Basic X190b2tlbl9fOmRYTmxjanB3WVhOemQyOXlaQT09");
-
-            // Respond with empty repo list
-            response->setStatusCode(http::status::Ok);
-            response->setBody(emptyBody);
-            return Success(); 
-          }, url, authKeyPath);
-
-      core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
-      expect_true(result);
-
-      // Clean up
-      authKeyPath.removeIfExists();
-   }
-
-   test_that("Client handles non-existent auth key path")
-   {
-      // Create a file path that doesn't exist
-      FilePath nonExistentPath("/path/does/not/exist/auth-key");
-
-      PPMClient ppmClient(
-         [&](const http::Request& request, http::Response* response)
-         { 
-            // Check that the request is correct
-            expect_true(request.method() == "GET");
-            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
-            expect_true(request.contentType() == "application/json");
-
-            // Check that the Authorization header is NOT set
-            expect_true(request.headerValue("Authorization").empty());
-
-            // Respond with empty repo list
-            response->setStatusCode(http::status::Ok);
-            response->setBody(emptyBody);
-            return Success(); 
-         }, url, nonExistentPath);
-
-      core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
-      expect_true(result);
-   }
+   core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
+   EXPECT_TRUE(result);
+   EXPECT_TRUE(result.value().size() == 0);
 }
 
+TEST(PPMClientTest, ListSingleRepo) 
+{
+   // Use the test constants
+   const core::http::URL& url = kTestUrl;
+   const std::string& singleRepo = kSingleRepoJson; 
+   
+   PPMClient ppmClient(
+      [&](const http::Request& request, http::Response* response)
+      { 
+         // Check that the request is correct
+         EXPECT_TRUE(request.method() == "GET");
+         EXPECT_TRUE(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
+         EXPECT_TRUE(request.contentType() == "application/json");
+
+         // Can't use assignment directly since Response doesn't have a copy assignment operator
+         response->setStatusCode(http::status::Ok);
+         response->setBody(singleRepo);
+         return Success(); 
+      }, url);
+
+   core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
+   EXPECT_TRUE(result);
+   EXPECT_TRUE(result.value().size() == 1);
+   EXPECT_TRUE(result.value()[0].id == 1);
+   EXPECT_TRUE(result.value()[0].name == "cran");
+}
+
+TEST(PPMClientTest, ListMultipleReposIgnoresHidden) 
+{
+   // Use the test constants
+   const core::http::URL& url = kTestUrl;
+   const std::string& multipleRepos = kMultipleReposJson; 
+
+   PPMClient ppmClient(
+      [&](const http::Request& request, http::Response* response)
+      { 
+         // Check that the request is correct
+         EXPECT_TRUE(request.method() == "GET");
+         EXPECT_TRUE(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
+         EXPECT_TRUE(request.contentType() == "application/json");
+
+         // Can't use assignment directly since Response doesn't have a copy assignment operator
+         response->setStatusCode(http::status::Ok);
+         response->setBody(multipleRepos);
+         return Success(); 
+      }, url);
+
+   core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
+   EXPECT_TRUE(result);
+   std::vector<Repo> results = result.value();
+   EXPECT_TRUE(results.size() == 2);
+   EXPECT_TRUE(results[0].id == 1);
+   EXPECT_TRUE(results[0].name == "cran");
+   EXPECT_TRUE(results[1].id == 2);
+   EXPECT_TRUE(results[1].name == "bioc");
+}
+
+TEST(PPMClientTest, UsesAuthKeyPath) 
+{
+   // Use the test constants
+   const core::http::URL& url = kTestUrl;
+   const std::string& emptyBody = kEmptyRepoJson;
+
+   // Create a temporary file for the auth key
+   static boost::filesystem::path tempPath = boost::filesystem::temp_directory_path();
+   FilePath authKeyPath = FilePath(tempPath.string() + "/auth-key");
+   Error error = core::writeStringToFile(authKeyPath, "dXNlcjpwYXNzd29yZA==");
+   EXPECT_FALSE(error);
+
+   PPMClient ppmClient(
+      [&](const http::Request& request, http::Response* response)
+      { 
+         // Check that the request is correct
+         EXPECT_TRUE(request.method() == "GET");
+         EXPECT_TRUE(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
+         EXPECT_TRUE(request.contentType() == "application/json");
+
+         // Check that the Authorization header is set correctly
+         // The auth key is base64 encoded as "__token__:dXNlcjpwYXNzd29yZA=="
+         EXPECT_TRUE(request.headerValue("Authorization") == "Basic X190b2tlbl9fOmRYTmxjanB3WVhOemQyOXlaQT09");
+
+         // Respond with empty repo list
+         response->setStatusCode(http::status::Ok);
+         response->setBody(emptyBody);
+         return Success(); 
+      }, url, authKeyPath);
+
+   core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
+   EXPECT_TRUE(result);
+
+   // Clean up
+   authKeyPath.removeIfExists();
+}
+
+TEST(PPMClientTest, HandlesNonExistentAuthKeyPath)
+{
+   // Use the test constants
+   const core::http::URL& url = kTestUrl;
+   const std::string& emptyBody = kEmptyRepoJson;
+   
+   // Create a file path that doesn't exist
+   FilePath nonExistentPath("/path/does/not/exist/auth-key");
+
+   PPMClient ppmClient(
+      [&](const http::Request& request, http::Response* response)
+      { 
+         // Check that the request is correct
+         EXPECT_TRUE(request.method() == "GET");
+         EXPECT_TRUE(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
+         EXPECT_TRUE(request.contentType() == "application/json");
+
+         // Check that the Authorization header is NOT set
+         EXPECT_TRUE(request.headerValue("Authorization").empty());
+
+         // Respond with empty repo list
+         response->setStatusCode(http::status::Ok);
+         response->setBody(emptyBody);
+         return Success(); 
+      }, url, nonExistentPath);
+
+   core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
+   EXPECT_TRUE(result);
+}
 
 } // namespace ppm
 } // namespace server

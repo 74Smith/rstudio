@@ -13,7 +13,7 @@
  *
  */
 
-#include <tests/vendor/catch.hpp>
+#include <gtest/gtest.h>
 
 #include <boost/filesystem.hpp>
 
@@ -41,12 +41,9 @@ FilePath dbPath = FilePath(boost::filesystem::canonical(tempPath).string())
 
 } // namespace
 
-TEST_CASE("Load and list valid integrations", "[oauth][integrations]")
+// This test has to go first because s_configLoaded is static
+TEST(LoadAndListValidIntegrations, ListIntegrationsReturns404IfConfigNotLoaded)
 {
-
-   // This test has to go first because s_configLoaded is static
-   SECTION("List integrations returns 404 if config not loaded")
-   {
       auto [dbPath, conn] = setupTestDatabase();
 
       http::Request request;
@@ -56,13 +53,13 @@ TEST_CASE("Load and list valid integrations", "[oauth][integrations]")
 
       handleListOAuthIntegrations("test-user", config, request, &response, conn);
 
-      REQUIRE(response.statusCode() == http::status::NotFound);
+      ASSERT_EQ(response.statusCode(), http::status::NotFound);
 
       cleanupTestDatabase(dbPath);
-   }
+}
 
-   SECTION("Loading valid config and return integrations")
-   {
+TEST(LoadAndListValidIntegrations, LoadingValidConfigAndReturnIntegrations)
+{
       auto [dbPath, conn] = setupTestDatabase();
 
       admin_ui::Config config;
@@ -85,112 +82,112 @@ TEST_CASE("Load and list valid integrations", "[oauth][integrations]")
 
       handleListOAuthIntegrations("test-user", config, request, &response, conn);
 
-      REQUIRE(response.statusCode() == http::status::Ok);
+      ASSERT_EQ(response.statusCode(), http::status::Ok);
       json::Object responseObject;
-      REQUIRE(!responseObject.parse(response.body()));
+      ASSERT_FALSE(responseObject.parse(response.body()));
 
-      REQUIRE(responseObject.hasMember("result"));
+      ASSERT_TRUE(responseObject.hasMember("result"));
       auto result = responseObject["result"];
-      REQUIRE(result.isBool());
-      REQUIRE(result.getBool() == true);
+      ASSERT_TRUE(result.isBool());
+      ASSERT_TRUE(result.getBool());
 
-      REQUIRE(responseObject.hasMember("providers"));
+      ASSERT_TRUE(responseObject.hasMember("providers"));
       auto providers = responseObject["providers"];
-      REQUIRE(providers.isArray());
+      ASSERT_TRUE(providers.isArray());
 
       auto providersArray = providers.getArray();
-      REQUIRE(providersArray.getSize() == 1);
+      ASSERT_TRUE(providersArray.getSize() == 1);
 
       auto customProvider = providersArray[0];
-      REQUIRE(customProvider.isObject());
+      ASSERT_TRUE(customProvider.isObject());
       auto customProviderObj = customProvider.getObject();
-      REQUIRE(customProviderObj.hasMember("type"));
-      REQUIRE(customProviderObj["type"].isString());
-      CHECK(customProviderObj["type"].getString() == "custom");
+      ASSERT_TRUE(customProviderObj.hasMember("type"));
+      ASSERT_TRUE(customProviderObj["type"].isString());
+      EXPECT_EQ(customProviderObj["type"].getString(), "custom");
 
-      REQUIRE(customProviderObj.hasMember("integrations"));
+      ASSERT_TRUE(customProviderObj.hasMember("integrations"));
       auto integrations = customProviderObj["integrations"];
-      REQUIRE(integrations.isArray());
+      ASSERT_TRUE(integrations.isArray());
       auto integrationsArray = integrations.getArray();
-      REQUIRE(integrationsArray.getSize() == 2);
+      ASSERT_TRUE(integrationsArray.getSize() == 2);
 
       auto firstIntegration = integrationsArray[0];
-      REQUIRE(firstIntegration.isObject());
+      ASSERT_TRUE(firstIntegration.isObject());
       auto firstIntegrationObj = firstIntegration.getObject();
-      REQUIRE(firstIntegrationObj.hasMember("type"));
-      REQUIRE(firstIntegrationObj["type"].isString());
-      CHECK(firstIntegrationObj["type"].getString() == "custom");
-      REQUIRE(firstIntegrationObj.hasMember("name"));
-      REQUIRE(firstIntegrationObj["name"].isString());
-      CHECK(firstIntegrationObj["name"].getString() == "test-provider");
-      REQUIRE(firstIntegrationObj.hasMember("display_name"));
-      REQUIRE(firstIntegrationObj["display_name"].isString());
-      CHECK(firstIntegrationObj["display_name"].getString() == "Test Provider");
-      REQUIRE(firstIntegrationObj.hasMember("client_id"));
-      REQUIRE(firstIntegrationObj["client_id"].isString());
-      CHECK(firstIntegrationObj["client_id"].getString() == "test-client-id");
-      REQUIRE(firstIntegrationObj.hasMember("issuer"));
-      REQUIRE(firstIntegrationObj["issuer"].isString());
-      CHECK(firstIntegrationObj["issuer"].getString() == "https://example.com/oauth");
-      REQUIRE(firstIntegrationObj.hasMember("auth_url"));
-      REQUIRE(firstIntegrationObj["auth_url"].isString());
-      CHECK(firstIntegrationObj["auth_url"].getString() == "https://example.com/oauth/authorize");
-      REQUIRE(firstIntegrationObj.hasMember("token_url"));
-      REQUIRE(firstIntegrationObj["token_url"].isString());
-      CHECK(firstIntegrationObj["token_url"].getString() == "https://example.com/oauth/token");
-      REQUIRE(firstIntegrationObj.hasMember("scopes"));
-      REQUIRE(firstIntegrationObj["scopes"].isArray());
+      ASSERT_TRUE(firstIntegrationObj.hasMember("type"));
+      ASSERT_TRUE(firstIntegrationObj["type"].isString());
+      EXPECT_EQ(firstIntegrationObj["type"].getString(), "custom");
+      ASSERT_TRUE(firstIntegrationObj.hasMember("name"));
+      ASSERT_TRUE(firstIntegrationObj["name"].isString());
+      EXPECT_EQ(firstIntegrationObj["name"].getString(), "test-provider");
+      ASSERT_TRUE(firstIntegrationObj.hasMember("display_name"));
+      ASSERT_TRUE(firstIntegrationObj["display_name"].isString());
+      EXPECT_EQ(firstIntegrationObj["display_name"].getString(), "Test Provider");
+      ASSERT_TRUE(firstIntegrationObj.hasMember("client_id"));
+      ASSERT_TRUE(firstIntegrationObj["client_id"].isString());
+      EXPECT_EQ(firstIntegrationObj["client_id"].getString(), "test-client-id");
+      ASSERT_TRUE(firstIntegrationObj.hasMember("issuer"));
+      ASSERT_TRUE(firstIntegrationObj["issuer"].isString());
+      EXPECT_EQ(firstIntegrationObj["issuer"].getString(), "https://example.com/oauth");
+      ASSERT_TRUE(firstIntegrationObj.hasMember("auth_url"));
+      ASSERT_TRUE(firstIntegrationObj["auth_url"].isString());
+      EXPECT_EQ(firstIntegrationObj["auth_url"].getString(), "https://example.com/oauth/authorize");
+      ASSERT_TRUE(firstIntegrationObj.hasMember("token_url"));
+      ASSERT_TRUE(firstIntegrationObj["token_url"].isString());
+      EXPECT_EQ(firstIntegrationObj["token_url"].getString(), "https://example.com/oauth/token");
+      ASSERT_TRUE(firstIntegrationObj.hasMember("scopes"));
+      ASSERT_TRUE(firstIntegrationObj["scopes"].isArray());
       auto scopesArray = firstIntegrationObj["scopes"].getArray();
-      REQUIRE(scopesArray.getSize() == 2);
-      CHECK(scopesArray[0].isString());
-      CHECK(scopesArray[0].getString() == "read");
-      CHECK(scopesArray[1].isString());
-      CHECK(scopesArray[1].getString() == "write");
-      REQUIRE(firstIntegrationObj.hasMember("authenticated"));
-      REQUIRE(firstIntegrationObj["authenticated"].isBool());
-      CHECK(firstIntegrationObj["authenticated"].getBool() == false);
+      ASSERT_TRUE(scopesArray.getSize() == 2);
+      EXPECT_TRUE(scopesArray[0].isString());
+      EXPECT_EQ(scopesArray[0].getString(), "read");
+      EXPECT_TRUE(scopesArray[1].isString());
+      EXPECT_EQ(scopesArray[1].getString(), "write");
+      ASSERT_TRUE(firstIntegrationObj.hasMember("authenticated"));
+      ASSERT_TRUE(firstIntegrationObj["authenticated"].isBool());
+      EXPECT_FALSE(firstIntegrationObj["authenticated"].getBool());
 
       auto secondIntegration = integrationsArray[1];
-      REQUIRE(secondIntegration.isObject());
+      ASSERT_TRUE(secondIntegration.isObject());
       auto secondIntegrationObj = secondIntegration.getObject();
-      REQUIRE(secondIntegrationObj.hasMember("type"));
-      REQUIRE(secondIntegrationObj["type"].isString());
-      CHECK(secondIntegrationObj["type"].getString() == "custom");
-      REQUIRE(secondIntegrationObj.hasMember("name"));
-      REQUIRE(secondIntegrationObj["name"].isString());
-      CHECK(secondIntegrationObj["name"].getString() == "another-provider");
-      REQUIRE(secondIntegrationObj.hasMember("display_name"));
-      REQUIRE(secondIntegrationObj["display_name"].isString());
-      CHECK(secondIntegrationObj["display_name"].getString() == "Another Provider");
-      REQUIRE(secondIntegrationObj.hasMember("client_id"));
-      REQUIRE(secondIntegrationObj["client_id"].isString());
-      CHECK(secondIntegrationObj["client_id"].getString() == "another-client-id");
-      REQUIRE(secondIntegrationObj.hasMember("issuer"));
-      REQUIRE(secondIntegrationObj["issuer"].isString());
-      CHECK(secondIntegrationObj["issuer"].getString() == "https://another.com/oauth");
-      REQUIRE(secondIntegrationObj.hasMember("auth_url"));
-      REQUIRE(secondIntegrationObj["auth_url"].isString());
-      CHECK(secondIntegrationObj["auth_url"].getString() == "https://another.com/oauth/authorize");
-      REQUIRE(secondIntegrationObj.hasMember("token_url"));
-      REQUIRE(secondIntegrationObj["token_url"].isString());
-      CHECK(secondIntegrationObj["token_url"].getString() == "https://another.com/oauth/token");
-      REQUIRE(secondIntegrationObj.hasMember("scopes"));
-      REQUIRE(secondIntegrationObj["scopes"].isArray());
+      ASSERT_TRUE(secondIntegrationObj.hasMember("type"));
+      ASSERT_TRUE(secondIntegrationObj["type"].isString());
+      EXPECT_EQ(secondIntegrationObj["type"].getString(), "custom");
+      ASSERT_TRUE(secondIntegrationObj.hasMember("name"));
+      ASSERT_TRUE(secondIntegrationObj["name"].isString());
+      EXPECT_EQ(secondIntegrationObj["name"].getString(), "another-provider");
+      ASSERT_TRUE(secondIntegrationObj.hasMember("display_name"));
+      ASSERT_TRUE(secondIntegrationObj["display_name"].isString());
+      EXPECT_EQ(secondIntegrationObj["display_name"].getString(), "Another Provider");
+      ASSERT_TRUE(secondIntegrationObj.hasMember("client_id"));
+      ASSERT_TRUE(secondIntegrationObj["client_id"].isString());
+      EXPECT_EQ(secondIntegrationObj["client_id"].getString(), "another-client-id");
+      ASSERT_TRUE(secondIntegrationObj.hasMember("issuer"));
+      ASSERT_TRUE(secondIntegrationObj["issuer"].isString());
+      EXPECT_EQ(secondIntegrationObj["issuer"].getString(), "https://another.com/oauth");
+      ASSERT_TRUE(secondIntegrationObj.hasMember("auth_url"));
+      ASSERT_TRUE(secondIntegrationObj["auth_url"].isString());
+      EXPECT_EQ(secondIntegrationObj["auth_url"].getString(), "https://another.com/oauth/authorize");
+      ASSERT_TRUE(secondIntegrationObj.hasMember("token_url"));
+      ASSERT_TRUE(secondIntegrationObj["token_url"].isString());
+      EXPECT_EQ(secondIntegrationObj["token_url"].getString(), "https://another.com/oauth/token");
+      ASSERT_TRUE(secondIntegrationObj.hasMember("scopes"));
+      ASSERT_TRUE(secondIntegrationObj["scopes"].isArray());
       auto secondScopesArray = secondIntegrationObj["scopes"].getArray();
-      REQUIRE(secondScopesArray.getSize() == 2);
-      CHECK(secondScopesArray[0].isString());
-      CHECK(secondScopesArray[0].getString() == "email");
-      CHECK(secondScopesArray[1].isString());
-      CHECK(secondScopesArray[1].getString() == "profile");
-      REQUIRE(secondIntegrationObj.hasMember("authenticated"));
-      REQUIRE(secondIntegrationObj["authenticated"].isBool());
-      CHECK(secondIntegrationObj["authenticated"].getBool() == false);
+      ASSERT_TRUE(secondScopesArray.getSize() == 2);
+      EXPECT_TRUE(secondScopesArray[0].isString());
+      EXPECT_EQ(secondScopesArray[0].getString(), "email");
+      EXPECT_TRUE(secondScopesArray[1].isString());
+      EXPECT_EQ(secondScopesArray[1].getString(), "profile");
+      ASSERT_TRUE(secondIntegrationObj.hasMember("authenticated"));
+      ASSERT_TRUE(secondIntegrationObj["authenticated"].isBool());
+      EXPECT_FALSE(secondIntegrationObj["authenticated"].getBool());
 
       cleanupTestDatabase(dbPath);
-   }
+}
 
-   SECTION("Loading config with no custom integrations returns empty list")
-   {
+TEST(LoadAndListValidIntegrations, LoadingConfigWithNoCustomIntegrationsReturnsEmptyList)
+{
       auto [dbPath, conn] = setupTestDatabase();
 
       admin_ui::Config config;
@@ -202,20 +199,20 @@ TEST_CASE("Load and list valid integrations", "[oauth][integrations]")
 
       handleListOAuthIntegrations("test-user", config, request, &response, conn);
 
-      REQUIRE(response.statusCode() == http::status::Ok);
+      ASSERT_EQ(response.statusCode(), http::status::Ok);
       json::Object responseObject;
-      REQUIRE(!responseObject.parse(response.body()));
+      ASSERT_FALSE(responseObject.parse(response.body()));
 
-      REQUIRE(responseObject.hasMember("result"));
+      ASSERT_TRUE(responseObject.hasMember("result"));
       auto result = responseObject["result"];
-      REQUIRE(result.isBool());
-      REQUIRE(result.getBool() == true);
+      ASSERT_TRUE(result.isBool());
+      ASSERT_TRUE(result.getBool());
 
       cleanupTestDatabase(dbPath);
-   }
+}
 
-   SECTION("Loading config with error returns the error")
-   {
+TEST(LoadAndListValidIntegrations, LoadingConfigWithErrorReturnsTheError)
+{
       auto [dbPath, conn] = setupTestDatabase();
 
       const auto configWithError = Unexpected(
@@ -227,26 +224,26 @@ TEST_CASE("Load and list valid integrations", "[oauth][integrations]")
 
       handleListOAuthIntegrations("test-user", configWithError, request, &response, conn);
 
-      REQUIRE(response.statusCode() == http::status::Ok);
+      ASSERT_EQ(response.statusCode(), http::status::Ok);
       json::Object responseObject;
-      REQUIRE(!responseObject.parse(response.body()));
-      REQUIRE(responseObject.hasMember("error"));
+      ASSERT_FALSE(responseObject.parse(response.body()));
+      ASSERT_TRUE(responseObject.hasMember("error"));
       auto error = responseObject["error"];
-      REQUIRE(error.isObject());
+      ASSERT_TRUE(error.isObject());
       auto errorObj = error.getObject();
-      REQUIRE(errorObj.hasMember("code"));
-      REQUIRE(errorObj["code"].isInt());
-      CHECK(errorObj["code"].getInt() == static_cast<int>(boost::system::errc::invalid_argument));
-      REQUIRE(errorObj.hasMember("message"));
-      REQUIRE(errorObj["message"].isString());
-      CHECK(errorObj["message"].getString() ==
+      ASSERT_TRUE(errorObj.hasMember("code"));
+      ASSERT_TRUE(errorObj["code"].isInt());
+      EXPECT_EQ(errorObj["code"].getInt(), static_cast<int>(boost::system::errc::invalid_argument));
+      ASSERT_TRUE(errorObj.hasMember("message"));
+      ASSERT_TRUE(errorObj["message"].isString());
+      EXPECT_EQ(errorObj["message"].getString(),
             "system error 22 (Invalid argument) [description: Config error]");
 
       cleanupTestDatabase(dbPath);
-   }
+}
 
-   SECTION("Loading config with non-critical validation errors still registers integrations")
-   {
+TEST(LoadAndListValidIntegrations, LoadingConfigWithNonCriticalValidationErrorsStillRegistersIntegrations)
+{
       auto [dbPath, conn] = setupTestDatabase();
 
       admin_ui::Config config;
@@ -270,8 +267,8 @@ TEST_CASE("Load and list valid integrations", "[oauth][integrations]")
       customIntegrations.validationErrors.push_back(infoError);
 
       // Verify that the config has validation errors but not critical ones
-      REQUIRE(customIntegrations.hasValidationErrors());
-      REQUIRE(!customIntegrations.hasCriticalValidationErrors());
+      ASSERT_TRUE(customIntegrations.hasValidationErrors());
+      ASSERT_FALSE(customIntegrations.hasCriticalValidationErrors());
 
       // Load the config - should succeed despite validation errors
       handleLoadOAuthIntegrationsConfig(config, conn);
@@ -282,40 +279,39 @@ TEST_CASE("Load and list valid integrations", "[oauth][integrations]")
       // List integrations - should return the integrations
       handleListOAuthIntegrations("test-user", config, request, &response, conn);
 
-      REQUIRE(response.statusCode() == http::status::Ok);
+      ASSERT_EQ(response.statusCode(), http::status::Ok);
       json::Object responseObject;
-      REQUIRE(!responseObject.parse(response.body()));
+      ASSERT_FALSE(responseObject.parse(response.body()));
 
-      REQUIRE(responseObject.hasMember("result"));
+      ASSERT_TRUE(responseObject.hasMember("result"));
       auto result = responseObject["result"];
-      REQUIRE(result.isBool());
-      REQUIRE(result.getBool() == true);
+      ASSERT_TRUE(result.isBool());
+      ASSERT_TRUE(result.getBool());
 
-      REQUIRE(responseObject.hasMember("providers"));
+      ASSERT_TRUE(responseObject.hasMember("providers"));
       auto providers = responseObject["providers"];
-      REQUIRE(providers.isArray());
+      ASSERT_TRUE(providers.isArray());
 
       auto providersArray = providers.getArray();
-      REQUIRE(providersArray.getSize() == 1);
+      ASSERT_TRUE(providersArray.getSize() == 1);
 
       auto customProvider = providersArray[0];
-      REQUIRE(customProvider.isObject());
+      ASSERT_TRUE(customProvider.isObject());
       auto customProviderObj = customProvider.getObject();
-      REQUIRE(customProviderObj.hasMember("integrations"));
+      ASSERT_TRUE(customProviderObj.hasMember("integrations"));
       auto integrations = customProviderObj["integrations"];
-      REQUIRE(integrations.isArray());
+      ASSERT_TRUE(integrations.isArray());
       auto integrationsArray = integrations.getArray();
-      REQUIRE(integrationsArray.getSize() == 1);
+      ASSERT_TRUE(integrationsArray.getSize() == 1);
 
       auto firstIntegration = integrationsArray[0];
-      REQUIRE(firstIntegration.isObject());
+      ASSERT_TRUE(firstIntegration.isObject());
       auto firstIntegrationObj = firstIntegration.getObject();
-      REQUIRE(firstIntegrationObj.hasMember("name"));
-      REQUIRE(firstIntegrationObj["name"].isString());
-      CHECK(firstIntegrationObj["name"].getString() == "test-provider");
+      ASSERT_TRUE(firstIntegrationObj.hasMember("name"));
+      ASSERT_TRUE(firstIntegrationObj["name"].isString());
+      EXPECT_EQ(firstIntegrationObj["name"].getString(), "test-provider");
 
       cleanupTestDatabase(dbPath);
-   }
 }
 
 } // namespace rstudio::server::oauth_integrations::tests

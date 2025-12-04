@@ -13,11 +13,13 @@
  *
  */
 
-#include <tests/vendor/catch.hpp>
+#include <gtest/gtest.h>
 
 #include <server/auth/ServerLoginStateStore.hpp>
 
 #include "../ServerDatabaseTests.hpp"
+
+#include <cstdlib>
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
@@ -28,60 +30,69 @@ namespace {
 
 void run(boost::shared_ptr<IConnection> connection)
 {
-   SECTION("Login state can be stored and verified")
+   // Login state can be stored and verified
    {
       std::string state;
       const boost::posix_time::ptime expiry =
          boost::posix_time::second_clock::universal_time() +
          boost::posix_time::hours(1);
-      REQUIRE_FALSE(storeLoginState("/uri", true, expiry, &state, connection));
-      CHECK_FALSE(state.empty());
+      ASSERT_FALSE(storeLoginState("/uri", true, expiry, &state, connection));
+      EXPECT_FALSE(state.empty());
 
       std::string uri;
       bool staySignedIn, exists;
-      REQUIRE_FALSE(verifyLoginState(state, &uri, &staySignedIn, &exists,
-                                     connection));
-      CHECK(exists);
-      CHECK(uri == "/uri");
-      CHECK(staySignedIn);
+      ASSERT_FALSE(verifyLoginState(state, &uri, &staySignedIn, &exists,
+                                    connection));
+      EXPECT_TRUE(exists);
+      EXPECT_TRUE(uri == "/uri");
+      EXPECT_TRUE(staySignedIn);
 
       // Repeat lookups fail.
-      REQUIRE_FALSE(verifyLoginState(state, &uri, &staySignedIn, &exists,
-                                     connection));
-      CHECK_FALSE(exists);
+      ASSERT_FALSE(verifyLoginState(state, &uri, &staySignedIn, &exists,
+                                    connection));
+      EXPECT_FALSE(exists);
    }
 
-   SECTION("Expired login state cannot be retrieved")
+   // Expired login state cannot be retrieved
    {
       std::string state;
       const boost::posix_time::ptime expiry =
          boost::posix_time::second_clock::universal_time() -
          boost::posix_time::hours(1);
-      REQUIRE_FALSE(storeLoginState("/uri", true, expiry, &state, connection));
-      CHECK_FALSE(state.empty());
+      ASSERT_FALSE(storeLoginState("/uri", true, expiry, &state, connection));
+      EXPECT_FALSE(state.empty());
 
       std::string uri;
       bool staySignedIn, exists;
-      REQUIRE_FALSE(verifyLoginState(state, &uri, &staySignedIn, &exists,
-                                     connection));
-      CHECK_FALSE(exists);
+      ASSERT_FALSE(verifyLoginState(state, &uri, &staySignedIn, &exists,
+                                    connection));
+      EXPECT_FALSE(exists);
    }
 }
 
 } // anonymous namespace
 
-TEST_CASE("Login State (Sqlite)", "[database][integration][sqlite]")
+TEST(LoginStateTest, Sqlite)
 {
    FilePath dbPath;
-   REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
-   boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+   ASSERT_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+   auto connectionResult = initializeSQLiteDatabase(dbPath);
+   ASSERT_TRUE(connectionResult);
+   boost::shared_ptr<IConnection> connection = connectionResult.value();
    run(connection);
 
-   REQUIRE_FALSE(dbPath.removeIfExists());
+   ASSERT_FALSE(dbPath.removeIfExists());
 }
 
-TEST_CASE("Login State (Postgres)", "[database][integration][.postgres]")
+TEST(LoginStateTest, Postgres)
 {
-   boost::shared_ptr<IConnection> connection = initializePostgresqlDatabase();
+   if (!std::getenv("POSTGRES_ENABLED") || std::string(std::getenv("POSTGRES_ENABLED")) != "1")
+   {
+      GTEST_SKIP() << "Skipping Postgres tests as POSTGRES_ENABLED is not set";
+   }
+
+   auto connectionResult = initializePostgresqlDatabase();
+   ASSERT_TRUE(connectionResult);
+   boost::shared_ptr<IConnection> connection = connectionResult.value();
    run(connection);
 }

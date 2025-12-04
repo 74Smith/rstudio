@@ -22,7 +22,7 @@
  */
 
 #include "shared_core/Error.hpp"
-#include <tests/TestThat.hpp>
+#include <gtest/gtest.h>
 
 #include <shared_core/system/Crypto.hpp>
 
@@ -31,89 +31,89 @@ namespace core {
 namespace system {
 namespace crypto {
 
-TEST_CASE("Crypto Tests")
+TEST(SharedCoreTest, CryptoTests)
 {
-   SECTION("Detect embedded encryption key hash")
+   // Detect embedded encryption key hash section
    {
       // valid
-      CHECK(passwordContainsKeyHash("1234ABCDtheencryptedpassword1234ABCD"));
+      EXPECT_TRUE(passwordContainsKeyHash("1234ABCDtheencryptedpassword1234ABCD"));
 
       // prefix and suffix don't match
-      CHECK_FALSE(passwordContainsKeyHash("1234ABCDtheencryptedpassword5678ABCD"));
+      EXPECT_FALSE(passwordContainsKeyHash("1234ABCDtheencryptedpassword5678ABCD"));
 
       // nothing but key...
-      CHECK_FALSE(passwordContainsKeyHash("1234ABCD1234ABCD"));
+      EXPECT_FALSE(passwordContainsKeyHash("1234ABCD1234ABCD"));
 
       // plain text
-      CHECK_FALSE(passwordContainsKeyHash("MyPlainTextPassword!!"));
+      EXPECT_FALSE(passwordContainsKeyHash("MyPlainTextPassword!!"));
    }
 
-   SECTION("Parse embedded encryption key hash")
+   // Parse embedded encryption key hash section
    {
       auto result = splitPasswordKeyHash("1234ABCDtheencryptedpassword1234ABCD");
-      CHECK(result.first == "1234ABCD");
-      CHECK(result.second == "theencryptedpassword");
+      EXPECT_EQ("1234ABCD", result.first);
+      EXPECT_EQ("theencryptedpassword", result.second);
    }
 
-   SECTION("Parse password without embedded key hash")
+   // Parse password without embedded key hash section
    {
       auto result = splitPasswordKeyHash("MyPlainTextPassword!!");
-      CHECK(result.first.empty());
-      CHECK(result.second == "MyPlainTextPassword!!");
+      EXPECT_TRUE(result.first.empty());
+      EXPECT_EQ("MyPlainTextPassword!!", result.second);
    }
 
-   SECTION("Base64 Encode/Decode")
+   // Base64 Encode/Decode section
    {
       // Encode
       // An empty string encoded is also empty
       std::vector<unsigned char> input = {};
       std::string result = "";
       base64Encode(input, result);
-      CHECK(input.size() == input.size());
-      CHECK(result == "");
+      EXPECT_EQ(input.size(), input.size());
+      EXPECT_EQ("", result);
 
       // Output parameter should be empty when passed with an empty input vector
       // even if it's passed in while non-empty
       result = "hello";
       base64Encode(input, result);
-      CHECK(input.size() == input.size());
-      CHECK(result == "");
+      EXPECT_EQ(input.size(), input.size());
+      EXPECT_EQ("", result);
 
       input.clear();
       std::string inStr = "t";
       std::copy(inStr.begin(), inStr.end(), std::back_inserter(input));
       base64Encode(input, result);
-      CHECK(result == "dA");
+      EXPECT_EQ("dA", result);
 
       input.clear();
       inStr = "test";
       std::copy(inStr.begin(), inStr.end(), std::back_inserter(input));
       base64Encode(input, result);
-      CHECK(result == "dGVzdA==");
+      EXPECT_EQ("dGVzdA==", result);
 
       input.clear();
       inStr = "test string";
       std::copy(inStr.begin(), inStr.end(), std::back_inserter(input));
       base64Encode(input, result);
-      CHECK(result == "dGVzdCBzdHJpbmc=");
+      EXPECT_EQ("dGVzdCBzdHJpbmc=", result);
 
       // Decode
       // An empty string decoded is also empty
       result = "";
       base64Decode("", result);
-      CHECK(result == "");
+      EXPECT_EQ("", result);
 
       result = "";
       base64Decode("Zg==", result);
-      CHECK(result == "f");
+      EXPECT_EQ("f", result);
 
       result = "";
       base64Decode("Zm9vYmFy", result);
-      CHECK(result == "foobar");
+      EXPECT_EQ("foobar", result);
 
       result = "";
       base64Decode("aGVsbG8gd29ybGQ=", result);
-      CHECK(result == "hello world");
+      EXPECT_EQ("hello world", result);
    }
 }
 

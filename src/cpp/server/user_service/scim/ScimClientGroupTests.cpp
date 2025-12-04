@@ -12,7 +12,8 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-#include <tests/TestThat.hpp>
+
+#include <gtest/gtest.h>
 
 #include "ScimClientTestFixture.hpp"
 
@@ -20,7 +21,7 @@ namespace rstudio {
 namespace server {
 namespace user_service {
 
-class ScimClientGroupTestFixture : public ScimClientTestFixture
+class GroupFixture : public ScimClientTestFixture
 {
 protected:
    MockTransaction* expectUserExists()
@@ -37,95 +38,91 @@ protected:
    }
 };
 
-TEST_CASE_METHOD(ScimClientGroupTestFixture, "ScimClient Group Tests", "[scim][group]")
+
+TEST_F(GroupFixture, AddUserWhenGroupMissing)
 {
-   SECTION("Group creation")
-   {
-      SECTION("ensureUser adds user to group when group does not exist")
-      {
-         // First request - check if user exists
-         expectUserExists();
-         
-         // Second request - check if group exists
-         expectGroupLookup("testgroup", emptyGroupResponseBody);
-         
-         // Third request - create group with member
-         auto* createGroupTx = new MockTransaction();
-         http::Request req;
-         expectedCreateGroupRequest(req, "testgroup", "2");
-         http::Response resp;
-         resp.setBody(groupCreatedResponseBody);
-         resp.setStatusCode(http::status::Created);
-         createGroupTx->when(req).thenReturn(resp);
-         requestSequence.expect(createGroupTx);
-         
-         Result<ScimUser> result = client->ensureUser("testuser@test.com", {"testgroup"});
-         REQUIRE(result);
-      }
-      
-      SECTION("ensureUser adds user to existing group")
-      {
-         // First request - check if user exists
-         expectUserExists();
-         
-         // Second request - check if group exists
-         expectGroupLookup("testgroup", groupExistsResponseBody);
-         
-         // Third request - add member to group
-         expectAddToGroupOperation("3", "2");
-         
-         Result<ScimUser> result = client->ensureUser("testuser@test.com", {"testgroup"});
-         REQUIRE(result);
-      }
-      
-      SECTION("ensureUser succeeds when user is already in group")
-      {
-         // First request - check if user exists
-         expectUserExists();
-         
-         // Second request - check if group exists with user already a member
-         auto* tx = new MockTransaction();
-         http::Request req;
-         expectedGetGroupRequest(req, "testgroup");
-         http::Response resp;
-         resp.setBody(groupWithUserResponseBody);
-         resp.setStatusCode(http::status::Ok);
-         tx->when(req).thenReturn(resp);
-         requestSequence.expect(tx);
-         
-         Result<ScimUser> result = client->ensureUser("testuser@test.com", {"testgroup"});
-         REQUIRE(result);
-      }
-   }
+   // First request - check if user exists
+   expectUserExists();
    
-   SECTION("Group error handling")
-   {
-      SECTION("ensureUser returns error when group search returns multiple groups")
-      {
-         // First request - check if user exists
-         expectUserExists();
-         
-         // Second request - group search returns multiple groups
-         expectGroupLookup("testgroup", multipleGroupsResponseBody);
-         
-         Result<ScimUser> result = client->ensureUser("testuser@test.com", {"testgroup"});
-         REQUIRE_FALSE(result);
-         expectErrorCode(result.error(), errc::TooManyUsersFoundError);
-      }
-      
-      SECTION("ensureUser returns error when group search request fails")
-      {
-         // First request - check if user exists
-         expectUserExists();
-         
-         // Second request - group search fails
-         expectGroupLookup("testgroup", "", http::status::InternalServerError);
-         
-         Result<ScimUser> result = client->ensureUser("testuser@test.com", {"testgroup"});
-         REQUIRE_FALSE(result);
-         expectErrorCode(result.error(), errc::UserServiceError);
-      }
-   }
+   // Second request - check if group exists
+   expectGroupLookup("testgroup", emptyGroupResponseBody);
+   
+   // Third request - create group with member
+   auto* createGroupTx = new MockTransaction();
+   http::Request req;
+   expectedCreateGroupRequest(req, "testgroup", "2");
+   http::Response resp;
+   resp.setBody(groupCreatedResponseBody);
+   resp.setStatusCode(http::status::Created);
+   createGroupTx->when(req).thenReturn(resp);
+   requestSequence.expect(createGroupTx);
+   
+   Result<ScimUser> result = client->ensureUser("testuser@test.com", {"testgroup"});
+   ASSERT_TRUE(result);
+}
+
+
+TEST_F(GroupFixture, EnsureUserAddsUserToExistingGroup)
+{
+   // First request - check if user exists
+   expectUserExists();
+   
+   // Second request - check if group exists
+   expectGroupLookup("testgroup", groupExistsResponseBody);
+   
+   // Third request - add member to group
+   expectAddToGroupOperation("3", "2");
+   
+   Result<ScimUser> result = client->ensureUser("testuser@test.com", {"testgroup"});
+   ASSERT_TRUE(result);
+}
+
+
+TEST_F(GroupFixture, EnsureUserSucceedsWhenUserIsAlreadyInGroup)
+{
+   // First request - check if user exists
+   expectUserExists();
+   
+   // Second request - check if group exists with user already a member
+   auto* tx = new MockTransaction();
+   http::Request req;
+   expectedGetGroupRequest(req, "testgroup");
+   http::Response resp;
+   resp.setBody(groupWithUserResponseBody);
+   resp.setStatusCode(http::status::Ok);
+   tx->when(req).thenReturn(resp);
+   requestSequence.expect(tx);
+   
+   Result<ScimUser> result = client->ensureUser("testuser@test.com", {"testgroup"});
+   ASSERT_TRUE(result);
+}
+
+
+TEST_F(GroupFixture, EnsureUserReturnsErrorWhenGroupSearchReturnsMultipleGroups)
+{
+   // First request - check if user exists
+   expectUserExists();
+   
+   // Second request - group search returns multiple groups
+   expectGroupLookup("testgroup", multipleGroupsResponseBody);
+   
+   Result<ScimUser> result = client->ensureUser("testuser@test.com", {"testgroup"});
+   ASSERT_FALSE(result);
+   ASSERT_EQ(result.error().getCode(), static_cast<int>(errc::TooManyUsersFoundError));
+}
+
+
+TEST_F(GroupFixture, EnsureUserReturnsErrorWhenGroupSearchRequestFails)
+{
+   // First request - check if user exists
+   expectUserExists();
+   
+   // Second request - group search fails
+   expectGroupLookup("testgroup", "", http::status::InternalServerError);
+   
+   Result<ScimUser> result = client->ensureUser("testuser@test.com", {"testgroup"});
+   ASSERT_FALSE(result);
+   ASSERT_EQ(result.error().getCode(), static_cast<int>(errc::UserServiceError));
 }
 
 } // namespace user_service

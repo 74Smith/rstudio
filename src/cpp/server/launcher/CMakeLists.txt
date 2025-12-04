@@ -53,6 +53,15 @@ install(TARGETS rserver-launcher DESTINATION ${RSTUDIO_INSTALL_BIN})
 install(DIRECTORY www-launcher DESTINATION ${RSTUDIO_INSTALL_SUPPORTING})
 
 if (RSTUDIO_UNIT_TESTS_ENABLED)
+   # Use gtest from vendor directory
+   set(GTEST_SOURCE_DIR ${CMAKE_SOURCE_DIR}/src/cpp/tests/cpp/tests/vendor/gtest)
+   include_directories(${GTEST_SOURCE_DIR}/include)
+
+   # Add Google Test if not already added
+   if(NOT TARGET gtest)
+      add_subdirectory(${GTEST_SOURCE_DIR} gtest-build EXCLUDE_FROM_ALL)
+   endif()
+
    file(GLOB_RECURSE LAUNCHER_TEST_FILES "*Tests.cpp")
 
    add_executable(rserver-launcher-tests
@@ -67,8 +76,14 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
       rstudio-core
       rstudio-server-core
       rstudio-monitor
+      gtest
+      pthread
       ${PAM_LIBRARIES}
    )
+
+   enable_testing()
+   include(GoogleTest)
+   gtest_discover_tests(rserver-launcher-tests)
 endif()
 
 

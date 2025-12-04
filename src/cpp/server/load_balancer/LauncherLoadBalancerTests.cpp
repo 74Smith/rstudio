@@ -13,65 +13,65 @@
  *
  */
 
-#include <tests/TestThat.hpp>
+#include <gtest/gtest.h>
 #include "LauncherLoadBalancer.hpp"
 
 namespace rstudio {
 namespace server {
 namespace load_balancer {
 
-TEST_CASE("truncateJobOutput handles empty output", "[LauncherLoadBalancer]")
+TEST(LoadBalancerTest, TruncateJobOutputHandlesEmptyOutput)
 {
    std::string output = "";
    int maxLogCount = 10;
    int logCount = 0;
 
    std::string result = truncateJobOutput(output, maxLogCount, logCount);
-   
+
    // Empty output should not be truncated
-   CHECK(result == output);
+   EXPECT_TRUE(result == output);
 }
 
-TEST_CASE("truncateJobOutput handles output below log limit", "[LauncherLoadBalancer]")
+TEST(LoadBalancerTest, TruncateJobOutputHandlesOutputBelowLimit)
 {
    std::string output = "Line 1\nLine 2\nLine 3\n";
    int maxLogCount = 10;
    int logCount = 5;
 
    std::string result = truncateJobOutput(output, maxLogCount, logCount);
-   
+
    // Output within limits shouldn't be truncated
-   CHECK(result == output);
+   EXPECT_TRUE(result == output);
 }
 
-TEST_CASE("truncateJobOutput truncates at correct position", "[LauncherLoadBalancer]")
+TEST(LoadBalancerTest, TruncateJobOutputTruncatesAtCorrectPosition)
 {
    std::string output = "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\n";
    int maxLogCount = 5;
    int logCount = 3; // We already have 3 lines, can only accept 2 more
 
    std::string result = truncateJobOutput(output, maxLogCount, logCount);
-   
+
    // Should truncate after 2 lines (since logCount + 2 = maxLogCount)
-   CHECK(result.find("Line 1\nLine 2\n") == 0);
-   CHECK(result.find("Line 3") == std::string::npos);
-   CHECK(result.find("...") != std::string::npos);
-   CHECK(result.find("Job output truncated to 5 lines") != std::string::npos);
+   EXPECT_TRUE(result.find("Line 1\nLine 2\n") == 0);
+   EXPECT_TRUE(result.find("Line 3") == std::string::npos);
+   EXPECT_TRUE(result.find("...") != std::string::npos);
+   EXPECT_TRUE(result.find("Job output truncated to 5 lines") != std::string::npos);
 }
 
-TEST_CASE("truncateJobOutput handles output at exact log limit", "[LauncherLoadBalancer]")
+TEST(LoadBalancerTest, TruncateJobOutputHandlesOutputAtExactLimit)
 {
    std::string output = "Line 1\nLine 2\n";
    int maxLogCount = 10;
    int logCount = 8; // 8 lines already, 2 more max
 
    std::string result = truncateJobOutput(output, maxLogCount, logCount);
-   
+
    // Should not truncate as we're exactly at the limit
-   CHECK(result == output);
+   EXPECT_TRUE(result == output);
 }
 
-TEST_CASE("truncateJobOutput handles large output", "[LauncherLoadBalancer]")
+TEST(LoadBalancerTest, TruncateJobOutputHandlesLargeOutput)
 {
    // Create a string with 100 lines
    std::ostringstream largeOutput;
@@ -88,25 +88,25 @@ TEST_CASE("truncateJobOutput handles large output", "[LauncherLoadBalancer]")
    size_t truncateAt = 0;  // Change from int to size_t to match std::string::npos type
    for (int i = 0; i < 10; i++) {
       truncateAt = result.find("\n", truncateAt + 1);
-      REQUIRE(truncateAt != std::string::npos);
+      ASSERT_TRUE(truncateAt != std::string::npos);
    }
    
    // Should contain truncation message
-   CHECK(result.find("...") != std::string::npos);
-   CHECK(result.find("Job output truncated") != std::string::npos);
+   EXPECT_TRUE(result.find("...") != std::string::npos);
+   EXPECT_TRUE(result.find("Job output truncated") != std::string::npos);
    
    // Line 11 should not be present
-   CHECK(result.find("Line 11") == std::string::npos);
+   EXPECT_TRUE(result.find("Line 11") == std::string::npos);
 }
 
-TEST_CASE("truncateJobOutput handles output without trailing newline", "[LauncherLoadBalancer]")
+TEST(LoadBalancerTest, TruncateJobOutputHandlesOutputWithoutTrailingNewline)
 {
    std::string output = "Line 1\nLine 2\nLine 3";  // No trailing newline
    int maxLogCount = 4;
    int logCount = 2; // 2 lines already, 2 more max
 
    std::string result = truncateJobOutput(output, maxLogCount, logCount);
-   CHECK(result == output);
+   EXPECT_TRUE(result == output);
 }
 
 } // namespace load_balancer
