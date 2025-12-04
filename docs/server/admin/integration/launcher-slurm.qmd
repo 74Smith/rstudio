@@ -15,12 +15,10 @@ Components are installed on all other Slurm nodes.
 ## Requirements
 
 - An existing Slurm cluster
-- Supported versions of Slurm are:
-  - 21.X
-  - 22.X
-  - 23.X
-  - 24.X
-  - 25.X
+- A supported version of Slurm:
+
+{{< include ../_snippets/supported_slurm.qmd >}}
+
 - Access to the `rsession.conf` file:
   - The `rsession.conf` contains configurations specific to the sessions Workbench launches. Therefore, it needs to exist on the Slurm nodes where the sessions are being run. See the [Appendix H - rsession.conf](../reference/rsession_conf.qmd) section for more information.
 
