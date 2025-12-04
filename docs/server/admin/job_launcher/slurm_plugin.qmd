@@ -218,15 +218,7 @@ gpu-types=tesla,v100
 
 ### Supported Slurm versions {#slurm-versions}
 
-| Slurm Version | Notes                                                    | Certified (Y/N) |
-|-------------------|----------------------------------|-------------------|
-| 25.05         |                                                          | **Y**           |
-| 24.11         |                                                          | **Y**           |
-| 24.05         |                                                          | **Y**           |
-| 23.11         |                                                          | **Y**           |
-| 23.02         |                                                          | **Y**           |
-| 22.05         |                                                          | **Y**           |
-| 21.08         |                                                          | **Y**           |
+{{< include ../_snippets/supported_slurm.qmd >}}
 
 ## Using the Slurm Launcher plugin with Posit Workbench {#using-the-slurm-launcher-plugin-with-rstudio-workbench}
 
