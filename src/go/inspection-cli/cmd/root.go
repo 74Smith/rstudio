@@ -31,13 +31,13 @@ var (
 // NewRootCommand creates the root command for the runtime CLI
 func NewRootCommand(version string) *cli.Command {
 	return &cli.Command{
-		Name:  "rstudio-server runtimes",
+		Name:  "rstudio-server interpreters",
 		Usage: "Manages RStudio Workbench environments",
-		Description: `Manages runtime environments for RStudio Workbench.
+		Description: `Manages interpreter environments for RStudio Workbench.
 
 Note: sudo must be used to run this command, as it requires administrative privileges.
 
-sudo rstudio-server runtimes [command] [options]`,
+sudo rstudio-server interpreters [command] [options]`,
 		Commands: []*cli.Command{
 			newAddCommand(),
 			newListCommand(),

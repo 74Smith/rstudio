@@ -22,7 +22,7 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-// newInspectCommand creates a new command for inspecting runtimes
+// newInspectCommand creates a new command for inspecting interpreters
 func newInspectCommand() *cli.Command {
 	var cluster string
 	var image string
@@ -34,47 +34,47 @@ func newInspectCommand() *cli.Command {
 
 	return &cli.Command{
 		Name:  "inspect",
-		Usage: "(preview) Inspect runtime environments",
-		Description: `Inspect available runtime environments in the cluster and resource specified.
+		Usage: "(preview) Inspect interpreter environments",
+		Description: `Inspect available interpreter environments in the cluster and resource specified.
 
 Examples:
-  # Inspect all runtimes in a cluster
-  sudo rstudio-server runtimes inspect --cluster=Local --user=a-workbench-user
+  # Inspect all interpreters in a cluster
+  sudo rstudio-server interpreters inspect --cluster=Local --user=a-workbench-user
 
   # Inspect image in a cluster
-  sudo rstudio-server runtimes inspect --cluster=Kubernetes --image=rstudio/workbench-session:ubuntu2204-r4.4.3_4.3.3-py3.11.13_3.10.18 --user=a-workbench-user
-
+  sudo rstudio-server interpreters inspect --cluster=Kubernetes --image=rstudio/workbench-session:ubuntu2204-r4.4.3_4.3.3-py3.11.13_3.10.18 --user=a-workbench-user
+  
   # Inspect queue in a cluster
-  sudo rstudio-server runtimes inspect --cluster=Slurm --queue=high-mem --user=a-workbench-user
+  sudo rstudio-server interpreters inspect --cluster=Slurm --queue=high-mem --user=a-workbench-user
 
-  # Inspect only Python runtimes
-  sudo rstudio-server runtimes inspect --cluster=Local --language=python --user=a-workbench-user
+  # Inspect only Python interpreters
+  sudo rstudio-server interpreters inspect --cluster=Local --language=python --user=a-workbench-user
 
-  # Inspect only R runtimes
-  sudo rstudio-server runtimes inspect --cluster=Local --language=r --user=a-workbench-user`,
+  # Inspect only R interpreters
+  sudo rstudio-server interpreters inspect --cluster=Local --language=r --user=a-workbench-user`,
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:        "cluster",
 				Aliases:     []string{"n"},
-				Usage:       "Inspect runtime by cluster name",
+				Usage:       "Inspect interpreter by cluster name",
 				Destination: &cluster,
 			},
 			&cli.StringFlag{
 				Name:  "user",
 				Aliases: []string{"u"},
-				Usage: "User to inspect runtimes as. Required.",
+				Usage: "User to inspect interpreters as. Required.",
 				Destination: &user,
 			},
 			&cli.StringFlag{
 				Name:        "image",
 				Aliases:     []string{"i"},
-				Usage:       "Inspect runtimes in this cluster using this image.",
+				Usage:       "Inspect interpreters in this cluster using this image.",
 				Destination: &image,
 			},
 			&cli.StringFlag{
 				Name:        "queue",
 				Aliases:     []string{"q"},
-				Usage:       "Inspect runtimes in this cluster using this queue.",
+				Usage:       "Inspect interpreters in this cluster using this queue.",
 				Destination: &queue,
 			},
 			&cli.StringSliceFlag{
@@ -100,12 +100,11 @@ Examples:
 			client := getClient()
 			result, err := client.Inspect(cluster, image, queue, pythonPaths, rPaths, languages, user)
 			if err != nil {
-				client.Logger.Error("Error listing runtimes", "error", err)
+				client.Logger.Error("Error listing interpreters", "error", err)
 				return err
 			}
 
-			client.Logger.Info("Got runtime inspection result")
-
+			client.Logger.Info("Got interpreter inspection result")
 			fmt.Println(string(result))
 
 			return nil

@@ -41,41 +41,41 @@ func newAddCommand() *cli.Command {
 
 	return &cli.Command{
 		Name:  "add",
-		Usage: "Add one or more runtime environments",
-		Description: `Add one or more runtime environments from JSON input.
+		Usage: "Add one or more interpreters",
+		Description: `Add one or more interpreters from JSON input.
 
 The JSON must include the following fields:
 - clusterName: The name of the cluster
-- language: The runtime language (R or Python)
-- displayName: The human-readable name of the runtime
-- source: The source of the runtime (user or system)
-- path: The path to the runtime
-- executable: The executable path for the runtime
+- language: The interpreter language (R or Python)
+- displayName: The human-readable name of the interpreter
+- source: The source of the interpreter (user or system)
+- path: The path to the interpreter
+- executable: The executable path for the interpreter
 
 And may optionally include:
 - resourceId: The resource identifier of the cluster (optional)
 
 Examples:
   # With resource ID
-  sudo rstudio-server runtimes add '[{"clusterName": "test-cluster", "resourceId": "test-resource", "language": "r", "displayName": "Test R Runtime", "source": "user", "path": "/path/to/r/runtime", "executable": "/path/to/r"}]'
+  sudo rstudio-server interpreters add '[{"clusterName": "test-cluster", "resourceId": "test-resource", "language": "r", "displayName": "Test R Runtime", "source": "user", "path": "/path/to/r/runtime", "executable": "/path/to/r"}]'
 
   # Without resource ID (omitted entirely)
-  sudo rstudio-server runtimes add '[{"clusterName": "test-cluster", "language": "r", "displayName": "Test R Runtime", "source": "user", "path": "/path/to/r/runtime", "executable": "/path/to/r"}]'
+  sudo rstudio-server interpreters add '[{"clusterName": "test-cluster", "language": "r", "displayName": "Test R Runtime", "source": "user", "path": "/path/to/r/runtime", "executable": "/path/to/r"}]'
 
   # With file input
-  sudo rstudio-server runtimes add --file runtime.json
+  sudo rstudio-server interpreters add --file runtime.json
 
   # With stdin input
-  cat runtime.json | sudo rstudio-server runtimes add --stdin
+  cat runtime.json | sudo rstudio-server interpreters add --stdin
 
   # With py-versions input
-  sudo rstudio-server runtimes add --py-versions /path/to/py-versions.json --cluster Local
+  sudo rstudio-server interpreters add --py-versions /path/to/py-versions.json --cluster Local
 
   # With r-versions input
-  sudo rstudio-server runtimes add --r-versions /path/to/r-versions --cluster Local
+  sudo rstudio-server interpreters add --r-versions /path/to/r-versions --cluster Local
 
   # With resource ID
-  sudo rstudio-server runtimes add --r-versions /path/to/r-versions --cluster Local --resource-id compute-cluster-1
+  sudo rstudio-server interpreters add --r-versions /path/to/r-versions --cluster Local --resource-id compute-cluster-1
 
 Note:
 - The --cluster flag is required when using --r-versions or --py-versions.
@@ -85,22 +85,22 @@ Note:
 			&cli.StringFlag{
 				Name:        "file",
 				Aliases:     []string{"f"},
-				Usage:       "Read runtime JSON from file",
+				Usage:       "Read interpreter JSON from file",
 				Destination: &fromFile,
 			},
 			&cli.BoolFlag{
 				Name:        "stdin",
-				Usage:       "Read runtime JSON from standard input",
+				Usage:       "Read interpreter JSON from standard input",
 				Destination: &fromStdin,
 			},
 			&cli.StringFlag{
 				Name:        "r-versions",
-				Usage:       "Read runtime JSON from r-versions",
+				Usage:       "Read interpreter JSON from r-versions",
 				Destination: &fromRVersions,
 			},
 			&cli.StringFlag{
 				Name:        "py-versions",
-				Usage:       "Read runtime JSON from py-versions",
+				Usage:       "Read interpreter JSON from py-versions",
 				Destination: &fromPyVersions,
 			},
 			&cli.StringFlag{

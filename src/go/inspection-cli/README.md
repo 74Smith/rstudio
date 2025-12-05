@@ -1,8 +1,8 @@
 # Workbench Inspection
 
-This cli is used by the rstudio-server cli to handle various runtime and inspection operations. This is run through the rstudio-server cli,
+This cli is used by the rstudio-server cli to handle various interpreter and inspection operations. This is run through the rstudio-server cli,
 
-`sudo rstudio-server runtimes --help`
+`sudo rstudio-server interpreters --help`
 
 ## Usage
 
@@ -20,7 +20,7 @@ sudo inspection-cli [command] [options]
 
 #### add
 
-Add one or more runtime environments from JSON input.
+Add one or more interpreter environments from JSON input.
 
 ```
 sudo inspection-cli add [json-string] [options]
@@ -28,12 +28,12 @@ sudo inspection-cli add [json-string] [options]
 
 | Option | Description |
 |--------|-------------|
-| `--file`, `-f` | Read runtime JSON from file |
-| `--stdin` | Read runtime JSON from standard input |
+| `--file`, `-f` | Read interpreter JSON from file |
+| `--stdin` | Read interpreter JSON from standard input |
 
 #### list
 
-List available runtime environments with optional filtering.
+List available interpreter environments with optional filtering.
 
 ```
 sudo inspection-cli list [options]
@@ -46,7 +46,7 @@ sudo inspection-cli list [options]
 
 #### delete
 
-Delete runtime environments by ID or cluster information.
+Delete interpreter environments by ID or cluster information.
 
 ```
 sudo inspection-cli delete [options]
@@ -54,13 +54,13 @@ sudo inspection-cli delete [options]
 
 | Option | Description |
 |--------|-------------|
-| `--id` | Delete runtime by ID |
-| `--cluster`, `-n` | Delete runtimes by cluster name |
-| `--resource-id`, `-r` | Delete runtimes by resource ID (optional) |
+| `--id` | Delete interpreter by ID |
+| `--cluster`, `-n` | Delete interpreters by cluster name |
+| `--resource-id`, `-r` | Delete interpreters by resource ID (optional) |
 
 #### inspect
 
-Inspect runtime environments in the specified cluster and resource.
+Inspect interpreter environments in the specified cluster and resource.
 
 ```
 sudo inspection-cli inspect [options]
@@ -68,9 +68,9 @@ sudo inspection-cli inspect [options]
 
 | Option | Description |
 |--------|-------------|
-| `--cluster`, `-n` | Inspect runtime by cluster name |
-| `--image`, `-i` | Inspect runtimes in this cluster using this image |
-| `--queue`, `-q` | Inspect runtimes in this cluster using this queue |
+| `--cluster`, `-n` | Inspect interpreter by cluster name |
+| `--image`, `-i` | Inspect interpreters in this cluster using this image |
+| `--queue`, `-q` | Inspect interpreters in this cluster using this queue |
 
 ## Architecture
 
