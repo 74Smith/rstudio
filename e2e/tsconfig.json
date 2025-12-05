@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",                  // supports async/await out of the box
+    "lib": ["ESNext", "DOM"],            // Promise, async, fetch, etc.
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "outDir": "dist",
+    "types": ["@playwright/test", "node"]
+  },
+  "include": ["tests/**/*.ts", "playwright.config.ts"]
+}

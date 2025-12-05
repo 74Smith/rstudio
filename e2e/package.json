@@ -1,0 +1,15 @@
+{
+  "name": "workbench-e2e-automation",
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "^1.48.0",
+    "@types/node": "^22.7.4",
+    "dotenv": "^17.2.3"
+  },
+  "scripts": {
+    "install:browsers": "npx playwright install --with-deps",
+    "test": "playwright test",
+    "test:debug": "playwright test --headed --grep",
+    "report": "playwright show-report"
+  }
+}

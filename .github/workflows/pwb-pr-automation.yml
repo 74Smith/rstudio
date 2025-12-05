@@ -6,22 +6,50 @@ on:
       - 'src/**'
       - '.github/workflows/pwb-pr-automation.yml'
       - 'dependencies/**'
+      - 'e2e/**'
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
+
 permissions:
   contents: read
   id-token: write
+  pull-requests: write
+
 jobs:
+  parse-tags:
+    name: Parse PR Tags
+    runs-on: ubuntu-latest
+    outputs:
+      tags: ${{ steps.parse.outputs.tags }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse tags from PR description
+        id: parse
+        run: bash e2e/pr-scripts/pr-tags-parse.sh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
+
+      - name: Comment on PR with detected tags
+        run: bash e2e/pr-scripts/pr-e2e-comment.sh "${{ steps.parse.outputs.tags }}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
+
   wait-for-build:
     name: Wait for PR Build from Jenkins
     runs-on: ubuntu-latest
+    needs: parse-tags
     steps:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.PYPI_PUBLISH_AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ secrets.PYPI_PUBLISH_AWS_REGION }}
+
       - name: Wait for PR Build
         run: |
           PR_NUMBER="${{ github.event.pull_request.number }}"
@@ -57,26 +85,29 @@ jobs:
   pr-automation:
     name: PWB PR Automation
     runs-on: ubuntu-latest-8x
-    needs: wait-for-build
+    needs: [parse-tags, wait-for-build]
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-compose-action@v1
+
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.PYPI_PUBLISH_AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ secrets.PYPI_PUBLISH_AWS_REGION }}
+
       - name: Download PR build
         run: |
           COMMIT_SHA_SHORT="${{ github.event.pull_request.head.sha }}"
           COMMIT_SHA_SHORT="${COMMIT_SHA_SHORT:0:8}"
           ./download-installer.sh pwb-pr-builds ${{ github.event.pull_request.number }} "${COMMIT_SHA_SHORT}"
         working-directory: ./docker/workbench-pr
+
       - name: Build and run Workbench PR Docker Compose
-        run: |
-         docker compose -f docker/workbench-pr/docker-compose.yml up --build -d
+        run: docker compose -f docker/workbench-pr/docker-compose.yml up --build -d
         env:
           RSW_LICENSE_KEY: ${{ secrets.RSW_LICENSE_KEY }}
+
       - name: Wait for Workbench to be ready
         run: |
           MAX_WAIT_SECONDS=300  # 5 minutes
@@ -93,3 +124,57 @@ jobs:
             elapsed=$((elapsed + 5))
           done
           echo "Workbench is ready!"
+
+      - name: Transform tags to Playwright grep pattern
+        id: transform-tags
+        run: |
+          TAGS="${{ needs.parse-tags.outputs.tags }}"
+          echo "Input Tags: '$TAGS'"
+
+          if [[ -z "$TAGS" ]]; then
+            echo "Running all tests (no grep filter)"
+            echo "grep_pattern=" >> $GITHUB_OUTPUT
+          else
+            # Remove duplicates and sort
+            TAGS=$(echo "$TAGS" | tr ',' '\n' | sort -u | tr '\n' ',' | sed 's/,$//')
+            # Convert to Playwright grep pattern: "@:smoke,@:rstudio" becomes "(@smoke|@rstudio)"
+            # Remove all colons but keep the @
+            GREP_PATTERN=$(echo "$TAGS" | sed 's/://g' | tr ',' '|' | sed 's/^/(/' | sed 's/$/)/')
+            echo "Output Grep Pattern: '$GREP_PATTERN'"
+            echo "grep_pattern=$GREP_PATTERN" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install E2E deps & browsers
+        working-directory: ./e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps
+
+      - name: Run Playwright E2E tests
+        working-directory: ./e2e
+        env:
+          WORKBENCH_URL: http://127.0.0.1:8787
+          USE_WORKBENCH_CONTAINER: true
+          WORKBENCH_CONTAINER: workbench-pr-workbench-1
+        run: |
+          if [ -z "${{ steps.transform-tags.outputs.grep_pattern }}" ]; then
+            echo "Running all tests (no grep filter)"
+            npm run test
+          else
+            echo "Running tests with grep pattern: ${{ steps.transform-tags.outputs.grep_pattern }}"
+            npm run test -- --grep "${{ steps.transform-tags.outputs.grep_pattern }}"
+          fi
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
