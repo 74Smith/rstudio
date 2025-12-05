@@ -1,0 +1,169 @@
+## Interpreters
+
+The most comprehensive solution for making interpreters available is the `rstudio-server runtimes` command-line tool. This allows you to add R and Python interpreters to Workbench scoped to a particular cluster.
+
+Interpreters include the following fields:
+
+- `clusterName`: Name of the cluster.
+- `language`: Interpreter language (`r` or `python`).
+- `displayName`: Human-readable name.
+- `source`: Source type (`global`, `user`, `conda`, `venv`, etc.).
+- `path`: Path to the interpreter.
+- `executable`: Path to the executable.
+- (Optional) `resourceId`: Resource identifier for the cluster. If `resourceId` is omitted, all jobs in the cluster use these interpreters. If `resourceId` is present, the jobs in the cluster use either an image or the name of a Slurm queue, depending on context.
+
+### Add interpreters
+
+Interpreters can be registered globally, allowing any Workbench Job in the cluster to select them as an option. For example:
+
+```{.bash}
+sudo rstudio-server runtimes add '[{
+  "clusterName": "Local",
+  "language": "r",
+  "displayName": "R 4.4.3",
+  "source": "system",
+  "path": "/opt/R/4.4.3",
+  "executable": "/opt/R/4.4.3/bin/R"
+}]'
+```
+
+In a containerized environment like Kubernetes, they can be associated with an image:
+
+```{.bash}
+sudo rstudio-server runtimes add '[{
+  "clusterName": "Kubernetes",
+  "language": "r",
+  "displayName": "R 4.4.3",
+  "resource_id": "rstudio/workbench-session:ubuntu2204-r4.4.3_4.3.3-py3.12.11_3.11.13",
+  "source": "system",
+  "path": "/opt/R/4.4.3",
+  "executable": "/opt/R/4.4.3/bin/R"
+}]'
+```
+
+In a Slurm environment, they can be associated with a queue:
+
+```{.bash}
+sudo rstudio-server runtimes add '[{
+  "clusterName": "Slurm",
+  "language": "r",
+  "displayName": "R 4.4.3",
+  "resource_id": "high-memory",
+  "source": "system",
+  "path": "/opt/R/4.4.3",
+  "executable": "/opt/R/4.4.3/bin/R"
+}]'
+```
+
+### List interpreters
+
+View all available interpreter environments or filter by cluster and resource ID:
+
+```{.bash}
+# List all runtimes
+sudo rstudio-server runtimes list
+# Filter by cluster name
+sudo rstudio-server runtimes list --cluster=Local
+# Filter by cluster and resource ID
+sudo rstudio-server runtimes list --cluster=Kubernetes \
+   --resource-id=rstudio/workbench-session:ubuntu2204-r4.4.3_4.3.3-py3.11.13_3.10.18
+```
+
+### Delete interpreters
+
+Remove interpreter environments by ID, cluster, or resource:
+
+```{.bash}
+# Delete by runtime ID
+sudo rstudio-server runtimes delete --id=8f7e6d5c-4b3a-2d1c-9f8e-7d6c5b4a3f2e
+# Delete all runtimes for a cluster
+sudo rstudio-server runtimes delete --cluster=Kubernetes
+# Delete by cluster and resource ID
+sudo rstudio-server runtimes delete --cluster=Kubernetes \
+  --resource-id=rstudio/workbench-session:ubuntu2204-r4.4.3_4.3.3-py3.11.13_3.10.18
+```
+
+::: {.callout-warning}
+If you delete by cluster name without specifying a resource ID, **all interpreters** for that cluster are deleted, regardless of their resource ID.
+:::
+
+### Transitioning from r-versions or py-versions files
+
+Convert R or Python version files to interpreter entries:
+
+::: {.callout-note}
+Only JSON-formatted version files are supported. You must convert non-JSON version files to JSON format first.
+:::
+
+```{.bash}
+# Add from r-versions file (JSON format)
+sudo rstudio-server runtimes add --r-versions /path/to/r-versions \
+  --cluster=Local
+# Add from py-versions file (JSON format)
+sudo rstudio-server runtimes add --py-versions /path/to/py-versions.json \
+  --cluster=Local
+```
+
+### Inspect interpreters 
+
+{{< status Preview >}}
+
+:::{.callout-note}
+Inspection of interpreters is currently released as a preview and is not available for SUSE. Additionally the error handling is unpolished.
+:::
+
+Discover available R and Python versions in your clusters, images, or queues:
+
+```{.bash}
+# Inspect all runtimes in a cluster
+sudo rstudio-server runtimes inspect --cluster=Local --user=a-workbench-user
+  
+# Inspect specific image
+sudo rstudio-server runtimes inspect --cluster=Kubernetes \
+  --user=a-workbench-user \
+  --image=rstudio/workbench-session:ubuntu2204-r4.4.3_4.3.3-py3.11.13_3.10.18
+
+# Inspect specific queue
+sudo rstudio-server runtimes inspect --cluster=Slurm \
+  --user=a-workbench-user \ 
+  --queue=high-mem 
+
+# Include additional paths
+sudo rstudio-server runtimes inspect --cluster=Local \
+  --user=a-workbench-user \
+  --python-path=/custom/python/3.12 \
+  --r-path=/custom/R/4.4.0
+
+```
+
+The `inspect` command automatically discovers R and Python installations in the specified environment and returns their details. This is a read-only command and does not modify any interpreters.
+
+To save the results, they may be written to file and add it later:
+
+```{.bash}
+# Write the output of inspection to a file
+sudo rstudio-server runtimes inspect --cluster=Local --user=a-workbench-user > local.json
+
+# When the file looks good, add it
+sudo rstudio-server runtimes add --file local.json
+```
+
+Or added directly through standard input:
+
+```{.bash}
+# Pipe the output of inspection directly to add
+sudo rstudio-server runtimes inspect --cluster=Local --user=a-workbench-user | sudo rstudio-server runtimes add --stdin
+```
+
+#### Inspection configuration
+
+Configure default inspection behavior in `/etc/rstudio/rserver.conf`:
+
+| Setting | Description | Default |
+|---------|-------------|---------|
+| `inspection-python-paths` | Python paths to search during inspection | `/opt/python` |
+| `inspection-r-paths` | R paths to search during inspection | `/opt/R` |
+| `inspection-timeout` | Maximum seconds for inspection job execution | `300` |
+
+See [rserver.conf reference](../reference/rserver_conf.qmd) for complete configuration details.
+

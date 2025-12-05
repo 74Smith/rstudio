@@ -1,3 +1,4 @@
+
 ## The Workbench Jobs view
 
 - To display the **Workbench Jobs** view, in the **Activity Bar**, click the **Posit Workbench Extension** tab.
@@ -14,13 +15,13 @@
   The Launcher options for a new job display. This dialog is similar to the [one in RStudio Pro](../../rstudio-pro/guide/workbench-jobs.qmd).
 
 
-- To enable the launch button, in the **Script Options** section, use the Script **Browse** button navigate to and select your script.
+- To enable the launch button, in the **Script Options** section, use the Script **Browse** button to navigate to and select your script.
 
   ![](../../images/vscode/vs-code-wb-launch-job-base.png){fig-alt="Workbench Jobs - Starting a new job" fig-align="center"}
 
 If you worked on an R or Python script, the launcher opens that script as the Script parameter. Opening a directory in {{< meta ide >}} sets the Working Directory parameter; otherwise, it defaults to your home directory. Click the Script and Working Directory fields to browse the file system and change their default values.
 
-If you don’t have an active script or haven’t taken recent actions in the {{< meta ide >}}, the launcher dialog displays without default settings for Script and Working Directory. In this case, use the browse feature to specify the desired paths. Once you select a script with a supported extension, the dialog shows additional script options.
+If you do not have an active script or have not taken recent actions in the {{< meta ide >}}, the launcher dialog displays without default settings for Script and Working Directory. In this case, use the browse feature to specify the desired paths. Once you select a script with a supported extension, the dialog shows additional script options.
 
 ### Version and arguments
 
@@ -28,14 +29,23 @@ The version and argument settings are preconfigured based on the selected script
 
 #### Version
 
-System Default:
+![](../../images/vscode/vs-code-wb-job-sys-default.png){fig-alt="System Default" fig-align="center" width="60%"}
 
-- The System Default version option is the safest for running jobs in clusters like Kubernetes, which may not include the R versions presented in the dropdown. The version information is pulled from the local server and not from the Kubernetes image, so it is possible there could be a version mismatch. A reminder displays if you select a non-local cluster and specify a version other than System Default.
+The version list that appears in the dropdown menu comes from a couple of sources:
 
-  ![](../../images/vscode/vs-code-wb-job-sys-default.png){fig-alt="System Default" fig-align="center" width="60%"}
+<!-- This is a bit duplicative. But .content-visible seems to have issues when applied to the last line in the list.  -->
+::: {.content-visible when-meta="include_virtual_environments"}
+- The System Default version calls `R` or `python` directly using whatever is found on the `PATH` when the job executes.
+- Versions defined in the `r-versions` and `py-versions` files, which are typically located at `/var/lib/rstudio-server/r-versions` and `/var/lib/rstudio-server/py-versions` respectively. The path to the `r-versions` file can be adjusted in [rserver.conf](/admin/reference/rserver_conf.qmd#r-versions-path).
+- R and Python versions added to Posit Workbench as an interpreter for use with the jobs environment.
+- Virtual environments detected from the current environment.
+:::
 
-
-- System Default calls `R` or `python` directly, and assumes that they are specified on the `PATH` variable. Local Version information is read from the `r-versions` and `py-versions` files, which are typically located at `/var/lib/rstudio-server/r-versions` and `/var/lib/rstudio-server/py-versions` respectively. The path to the `r-versions` file can be adjusted in [rserver.conf](/admin/reference/rserver_conf.qmd#r-versions-path).
+::: {.content-visible unless-meta="include_virtual_environments"}
+- The System Default version calls `R` or `python` directly using whatever is found on the `PATH` when the job executes.
+- Versions defined in the `r-versions` and `py-versions` files, which are typically located at `/var/lib/rstudio-server/r-versions` and `/var/lib/rstudio-server/py-versions` respectively. The path to the `r-versions` file can be adjusted in [rserver.conf](/admin/reference/rserver_conf.qmd#r-versions-path).
+- R and Python versions added to Posit Workbench as an interpreter for use with the jobs environment.
+:::
 
 
 Other:
@@ -46,7 +56,7 @@ Other:
 
 #### Arguments
 
-If you want more control over the arguments, you can modify them. When you first select a script, the arguments display as they will be passed. To make changes, click **Modify** next to the argument preview.
+If you want more control over the arguments, you can modify them. When you first select a script, the arguments display as they are passed. To make changes, click **Modify** next to the argument preview.
 
 ![](../../images/vscode/vs-code-wb-modify-arguments.png){fig-alt="Modify arguments of the script before launch"}
 
@@ -61,7 +71,7 @@ Once a job has been submitted, it displays in the **Workbench Jobs** view and up
 
 ![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-wb-job-output.png){fig-alt="View and manage the job statuses and stream their output"}
 
-  1. The dropdown next to each job shows additional details about the job, and in the event of a failure, what the non-zero exit code was.
-  2. The **notepad** button (adjacent to the **X** button) opens that job's output stream and views it in the **Output viewer**. The **Output viewer** automatically opens. If it does not, then open it with **View** > **Output**. 
+  1. The dropdown next to each job shows additional details about the job, and in the event of a failure, the non-zero exit code.
+  2. The **notepad** button (adjacent to the **X** button) opens that job's output stream and displays it in the **Output viewer**. The **Output viewer** opens automatically. If it does not, open it with **View** > **Output**.
   3. The **X** button stops a running job. Additional confirmation is required for this operation.
 

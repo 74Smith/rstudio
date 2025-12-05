@@ -165,6 +165,8 @@ website:
             href: admin/positron_sessions/index.qmd
           - text: "Session Configuration"
             href: admin/positron_sessions/configuration.qmd
+          - text: "Workbench Job Interpreters"
+            href: admin/positron_sessions/workbench_job_interpreters.qmd
           - section: "Custom Settings"
             contents:
              - text: "User and Group Settings"
@@ -205,6 +207,8 @@ website:
           - admin/vscode_sessions/pwb_code_server.qmd
           - text: "Session Configuration"
             href: admin/vscode_sessions/configuration.qmd
+          - text: "Workbench Job Interpreters"
+            href: admin/vscode_sessions/workbench_job_interpreters.qmd
           - text: "User and Group Settings"
             href: admin/vscode_sessions/user_settings.qmd
           - admin/vscode_sessions/extension_configuration.qmd

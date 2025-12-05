@@ -1,0 +1,35 @@
+## py-versions and r-versions files
+
+Including an `r-versions` file in the session at `/var/lib/rstudio-server/r-versions` adds the included R binaries to the options available when launching a Workbench Job:
+
+```{.json}
+[
+  {
+    "number": "4.3.2",
+    "environment": {
+      "R_HOME": "/opt/R/4.3.2"
+    }
+  },
+  {
+    "number": "4.2.3",
+    "environment": {
+      "R_HOME": "/opt/R/4.2.3"
+    }
+  }
+]
+```
+
+Including a `py-versions` file in the session at `/var/lib/rstudio-server/py-versions` adds the included Python interpreters to the options available when launching a Workbench Job:
+
+```{.json}
+[
+  {
+    "number": "3.11.6",
+    "path": "/opt/python/3.11.6/bin/python3"
+  },
+  {
+    "number": "3.10.13",
+    "path": "/opt/python/3.10.13/bin/python3"
+  }
+]
+```

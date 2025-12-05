@@ -211,3 +211,36 @@ Where `<DOCKER_REGISTRY>` is the name or URL of your Docker registry.
 You can view a full list of the available `rstudio/workbench-session` images on Docker Hub:
 
 <https://hub.docker.com/r/rstudio/workbench-session>
+
+### Using images for Workbench jobs
+
+Any image can be used for Workbench jobs. However, in order to use some advanced job features like [audited jobs](../auditing_and_monitoring/audited_workbench_jobs.qmd) and interpreter inspection, some Workbench session components need to be present on the image.
+
+#### Getting components onto job images
+
+**Option 1: Using init container (recommended)**
+
+The recommended approach is to use the Workbench init container, which automatically provides the necessary Workbench job components without requiring them to be baked into your image.
+
+Enable this feature by adding the following to your Workbench configuration:
+
+```{.bash filename="File: /etc/rstudio/rserver.conf"}
+launcher-sessions-auto-update=1
+```
+
+This allows job components to be bootstrapped into any image and does not add additional requirements to the Docker images that you use with Workbench jobs.
+
+See the [Workbench session init container section](#session-init-container) for more details.
+
+**Option 2: Image inheritance**
+
+Alternatively, you can inherit your job's image from the [`rstudio/workbench-session` images](#options-for-using-docker-images) you prepared for sessions above.
+
+#### Python and R version consistency
+
+We recommend matching R and Python versions between sessions and jobs. Version mismatches can cause unexpected errors and increase troubleshooting complexity.
+
+For example, Python virtual environments are commonly stored in the user's home directory (e.g., `~/.virtualenvs/myenv`). When you create a virtual environment in a session, it creates symbolic links to the specific Python interpreter used to create it (e.g., `/opt/python/3.11.13/bin/python`). If you later launch a job using an image with a different Python version or installation path, the virtual environment fails to load. This happens because those symbolic links point to a Python installation that does not exist or is incompatible.
+
+To allow the virtual environment to run correctly in both the session and the job, ensure that both the job and the session image install the same versions of Python and R in the same locations.
+
