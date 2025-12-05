@@ -613,10 +613,10 @@ TEST_CASE("RefreshTokenStore - loadRpcCookieCacheFromDatabase cleans up invalid 
 
    // Helper function to create and store tokens
    auto createToken = [&](const std::string& sessionId, const boost::posix_time::ptime& expiry) -> std::pair<RefreshToken, std::string> {
-      auto tokenResult = store.allocateToken("test-user", sessionId + "test-project", sessionId + "test-project", expiry);
+      auto tokenResult = store.allocateToken("test-user", "test-project" + sessionId, "test-project" + sessionId, expiry);
       REQUIRE(tokenResult);
       
-      core::http::Cookie rpcCookie = sessionRefreshTokenManager().createRpcCookie("test-user", sessionId + "test-project");
+      core::http::Cookie rpcCookie = sessionRefreshTokenManager().createRpcCookie("test-user", "test-project" + sessionId);
       rpcCookie.setExpires(boost::posix_time::hours(1));
       
       auto result = store.associateWithId(tokenResult.value(), rpcCookie);

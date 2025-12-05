@@ -631,7 +631,7 @@ core::Error RefreshTokenStore::cleanupInvalidTokensAndCookies()
       "OR (session_id IS NOT NULL "
            "AND NOT EXISTS ("
                "SELECT 1 FROM active_session_metadata asm "
-               "WHERE session_refresh_tokens.session_id = asm.session_id || COALESCE(asm.project, '')"
+               "WHERE session_refresh_tokens.session_id = COALESCE(asm.project, '') || asm.session_id"
            "))");
 
    Error error = connection->execute(cleanupTokensQuery);
