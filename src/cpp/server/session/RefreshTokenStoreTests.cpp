@@ -749,6 +749,53 @@ TEST_CASE("RefreshTokenStore - Cache Stats")
 }
 
 
+TEST_CASE("RefreshTokenStore - deleteTokensForJobUuid removes from cache")
+{
+   setupDb();
+   REQUIRE_FALSE(setupSecureCookie());
+
+   RefreshTokenStore store(getTestDatabaseConnection);
+
+   // 1. Create valid token and rpc cookie
+   std::string uuid = "uuid-cache-test";
+   std::string sessionId = "session-cache-test";
+   boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() + boost::posix_time::hours(24);
+   
+   auto tokenResult = store.allocateToken("test-user", uuid, sessionId, expiry);
+   REQUIRE(tokenResult);
+   RefreshToken token = tokenResult.value();
+
+   core::http::Cookie rpcCookie = sessionRefreshTokenManager().createRpcCookie("test-user", uuid);
+   rpcCookie.setExpires(boost::posix_time::hours(1));
+
+   auto result = store.associateWithId(token, rpcCookie);
+   REQUIRE(result);
+
+   // Get cookie hash for verification
+   auto cookieHash = AuthTokenStore::hashToken(rpcCookie.value());
+   REQUIRE(cookieHash);
+   
+   // Reset stats to have a clean slate
+   store.getCacheStatsSnapshot(true);
+
+   // 2. Delete the token using deleteTokensForJobUuid()
+   Error deleteError = store.deleteTokensForJobUuid(uuid);
+   REQUIRE_FALSE(deleteError);
+
+   // 3. Verify that the RPC Cookie is not in the store
+   auto exists = store.isCookieHashInStore(cookieHash.value());
+   REQUIRE(exists);
+   REQUIRE_FALSE(exists.value());
+
+   // 4. Verify that the correct unknown cache stat increments
+   // We expect a cache miss (because it was removed from cache) 
+   // and an unknown lookup (because it was removed from DB)
+   auto stats = store.getCacheStatsSnapshot(false);
+   REQUIRE(stats.cacheMisses == 1);
+   REQUIRE(stats.cacheHits == 0);
+   REQUIRE(stats.unknownLookup == 1);
+}
+
 } // namespace tests
 } // namespace rpc_refresh
 } // namespace session
