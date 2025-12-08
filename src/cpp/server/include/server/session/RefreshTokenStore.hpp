@@ -223,7 +223,7 @@ private:
    core::Result<RefreshToken> findTokenInDatabase(const std::string& hashedKey);
 
    core::database::DatabaseConnectionFactory getConnection_;
-   core::collection::LruCache<std::string, int> rpcCookieCache_;
+   core::collection::MultiIndexLruCache<std::string, std::string> rpcCookieCache_;
    CookieCacheStats stats_;
 };
 

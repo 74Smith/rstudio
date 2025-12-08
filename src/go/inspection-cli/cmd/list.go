@@ -22,7 +22,7 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-// newListCommand creates a new command for listing runtimes
+// newListCommand creates a new command for listing interpreters
 func newListCommand() *cli.Command {
 	var (
 		clusterName string
@@ -31,20 +31,20 @@ func newListCommand() *cli.Command {
 
 	return &cli.Command{
 		Name:  "list",
-		Usage: "List runtime environments",
-		Description: `List available runtime environments with optional filtering by cluster name and/or resource ID.
-If resource ID is not provided when filtering, all runtimes matching the cluster name
+		Usage: "List interpreter environments",
+		Description: `List available interpreter environments with optional filtering by cluster name and/or resource ID.
+If resource ID is not provided when filtering, all interpreters matching the cluster name
 will be returned, regardless of their resource ID.
 
 Examples:
-  # List all runtimes
-  sudo rstudio-server runtimes list
+  # List all interpreters
+  sudo rstudio-server interpreters list
 
-  # Filter by cluster name only (returns all runtimes for that cluster)
-  sudo rstudio-server runtimes list --cluster=test-cluster
+  # Filter by cluster name only (returns all interpreters for that cluster)
+  sudo rstudio-server interpreters list --cluster=test-cluster
 
   # Filter by cluster name and specific resource ID
-  sudo rstudio-server runtimes list --cluster=test-cluster --resource-id=test-resource`,
+  sudo rstudio-server interpreters list --cluster=test-cluster --resource-id=test-resource`,
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:        "cluster",
@@ -55,7 +55,7 @@ Examples:
 			&cli.StringFlag{
 				Name:        "resource-id",
 				Aliases:     []string{"r"},
-				Usage:       "Filter by resource ID (optional). If omitted when used with --cluster, matches all runtimes for the cluster regardless of resource ID.",
+				Usage:       "Filter by resource ID (optional). If omitted when used with --cluster, matches all interpreters for the cluster regardless of resource ID.",
 				Destination: &resourceID,
 			},
 		},
@@ -63,12 +63,12 @@ Examples:
 			client := getClient()
 			result, err := client.ListRuntimes(clusterName, resourceID)
 			if err != nil {
-				client.Logger.Error("Error listing runtimes", "error", err)
+				client.Logger.Error("Error listing interpreters", "error", err)
 				return err
 			}
 
-			client.Logger.Info("Got runtime list result")
-
+			client.Logger.Info("Got interpreter list result")
+			
 			fmt.Println(string(result))
 
 			return nil

@@ -105,9 +105,9 @@ void removeSessionTokenForJob(const rstudio_boost::shared_ptr<rstudio::job_launc
          std::string uuid = tag.substr(colonPos + 1);
          auto result = server::session::rpc_refresh::sessionRefreshTokenManager().deleteTokensForJobUuid(uuid);
          if (!result)
-         {
             LOG_ERROR_MESSAGE("Failed to delete refresh token for Job UUID " + uuid + ": " + result.error().asString());
-         }
+         else
+            LOG_DEBUG_MESSAGE("Deleted refresh token for Job UUID " + uuid + " because of terminal job status: " + job->status);
       }
    }
 }

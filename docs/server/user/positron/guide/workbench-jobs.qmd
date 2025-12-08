@@ -3,6 +3,7 @@ title: "Launching Workbench Jobs"
 ide: Positron Pro
 ide-file: positron
 ide-filename: positron
+include_virtual_environments: true
 ---
 
 {{< tier Advanced >}}

@@ -43,11 +43,6 @@ namespace rpc_refresh {
 // Note that this is a max size it can grow to, not a pre-allocated size.
 const int kRpcCookieCacheMaxSize = 10000;
 
-// LRU Cache is a key:value map. We don't need the value since we use the cache
-// Just to quickly check key existence. We could re-implement LruCache to be a set,
-// but for virtually zero speed gains, so we can just use a value placeholder instead
-const int kNotUsed = 1;
-
 RefreshTokenStore::RefreshTokenStore(DatabaseConnectionFactory getConnection)
     : getConnection_(getConnection),
       rpcCookieCache_(kRpcCookieCacheMaxSize)
@@ -152,7 +147,7 @@ Result<RefreshToken> RefreshTokenStore::associateWithId(
    cachedToken.userId = userId;
    cachedToken.plainTextToken.clear(); // Don't cache plain text token value
 
-   rpcCookieCache_.insert(cookieHash.value(), kNotUsed);
+   rpcCookieCache_.insert(cookieHash.value(), token.jobUuid);
 
    return cachedToken;
 }
@@ -176,6 +171,15 @@ Error RefreshTokenStore::deleteToken(const std::string& hashedKey)
    Error error = connection->execute(selectCookiesQuery, cookieRows);
    if (error)
       return error;
+
+   // Must check the Rowset result here before doing the next query, 
+   // as apparently the next query will clear out the Rowset results of the first query.
+   for (const auto& row : cookieRows)
+   {
+      std::string cookieHash = row.get<std::string>(0);
+      if (!cookieHash.empty())
+         rpcCookieCache_.remove(cookieHash);
+   }
    
    // Delete token will cascade delete related RPC cookies
    Query deleteQuery = connection->query(
@@ -187,13 +191,6 @@ Error RefreshTokenStore::deleteToken(const std::string& hashedKey)
       return error;
    
    transaction.commit();
-
-   for (const auto& row : cookieRows)
-   {
-      std::string cookieHash = row.get<std::string>(0);
-      if (!cookieHash.empty())
-         rpcCookieCache_.remove(cookieHash);
-   }
 
    return Success();
 }
@@ -355,21 +352,7 @@ Error RefreshTokenStore::deleteTokensForJobUuid(
                         "Failed to get database connection",
                         ERROR_LOCATION);
 
-   Transaction transaction(connection);
-   
-   // Deleting tokens cascade deletes associated RPC cookies
-   // So we make sure to gather affected cookies to update our cache
-   Query selectQuery = connection->query(
-       "SELECT rc.rpc_cookie_hash "
-       "FROM session_refresh_tokens srt "
-       "LEFT JOIN rpc_cookies rc ON srt.refresh_token_key = rc.refresh_token_key "
-       "WHERE srt.job_uuid = :job_uuid")
-       .withInput(jobUuid, "job_uuid");
-   
-   Rowset rows;
-   Error error = connection->execute(selectQuery, rows);
-   if (error)
-      return error;
+   rpcCookieCache_.removeByValue(jobUuid);
 
    // Delete token(s) (cascade deletes RPC cookies)
    Query deleteQuery = connection->query(
@@ -377,20 +360,9 @@ Error RefreshTokenStore::deleteTokensForJobUuid(
        "WHERE job_uuid = :job_uuid")
        .withInput(jobUuid);
 
-   error = connection->execute(deleteQuery);
+   Error error = connection->execute(deleteQuery);
    if (error)
       return error;
-   
-   transaction.commit();
-   
-   // Now update cache to remove any deleted cookies
-   for (const auto& row : rows)
-   {
-      std::string cookieHash = row.get<std::string>(0);
-      
-      if (!cookieHash.empty())
-         rpcCookieCache_.remove(cookieHash);
-   }
 
    return Success();
 }
@@ -534,9 +506,12 @@ core::Result<RpcCookie> RefreshTokenStore::getCookieForHashFromDatabase(
    RpcCookie rpcCookie;
    std::string expiresAtStr;
    boost::optional<std::string> revokedAtStr;
+   std::string jobUuid;
    Query query = connection->query(
-         "SELECT rpc_cookie_hash, refresh_token_key, user_id, expires_at, status, revoked_at, revocation_reason "
-         "FROM rpc_cookies WHERE rpc_cookie_hash = :cookie_hash")
+         "SELECT rc.rpc_cookie_hash, rc.refresh_token_key, rc.user_id, rc.expires_at, rc.status, rc.revoked_at, rc.revocation_reason, COALESCE(srt.job_uuid, '') "
+         "FROM rpc_cookies rc "
+         "LEFT JOIN session_refresh_tokens srt ON rc.refresh_token_key = srt.refresh_token_key "
+         "WHERE rc.rpc_cookie_hash = :cookie_hash")
          .withInput(cookieHash, "cookie_hash")
          .withOutput(rpcCookie.rpcCookieHash)
          .withOutput(rpcCookie.refreshTokenKey)
@@ -544,7 +519,8 @@ core::Result<RpcCookie> RefreshTokenStore::getCookieForHashFromDatabase(
          .withOutput(expiresAtStr)
          .withOutput(rpcCookie.status)
          .withOutput(revokedAtStr)
-         .withOutput(rpcCookie.revocationReason);
+         .withOutput(rpcCookie.revocationReason)
+         .withOutput(jobUuid);
 
    Error error = connection->execute(query);
    if (error)
@@ -566,9 +542,9 @@ core::Result<RpcCookie> RefreshTokenStore::getCookieForHashFromDatabase(
    }
    rpcCookie.expiresAt = expiresAt;
 
-   if (!rpcCookie.rpcCookieHash.empty())
+   if (!rpcCookie.rpcCookieHash.empty() && !jobUuid.empty())
    {
-      rpcCookieCache_.insert(rpcCookie.rpcCookieHash, kNotUsed);
+      rpcCookieCache_.insert(rpcCookie.rpcCookieHash, jobUuid);
       return rpcCookie;
    }
 
@@ -579,8 +555,8 @@ core::Result<RpcCookie> RefreshTokenStore::getCookieForHashFromDatabase(
 
 core::Result<bool> RefreshTokenStore::isCookieHashInStore(const std::string& cookieHash)
 {
-   int notUsed;
-   if (rpcCookieCache_.get(cookieHash, &notUsed))
+   std::string uuid;
+   if (rpcCookieCache_.get(cookieHash, &uuid))
    {
       stats_.cacheHits.fetch_add(1, std::memory_order_relaxed);
       return true;
@@ -631,7 +607,7 @@ core::Error RefreshTokenStore::cleanupInvalidTokensAndCookies()
       "OR (session_id IS NOT NULL "
            "AND NOT EXISTS ("
                "SELECT 1 FROM active_session_metadata asm "
-               "WHERE session_refresh_tokens.session_id = asm.session_id || COALESCE(asm.project, '')"
+               "WHERE session_refresh_tokens.session_id = COALESCE(asm.project, '') || asm.session_id"
            "))");
 
    Error error = connection->execute(cleanupTokensQuery);

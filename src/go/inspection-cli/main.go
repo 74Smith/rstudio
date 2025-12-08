@@ -27,7 +27,7 @@ func main() {
 	// Check if running as root
 	if os.Geteuid() != 0 {
 		fmt.Fprintln(os.Stderr, "Error: This command must be run as root (with sudo)")
-		fmt.Fprintln(os.Stderr, "Usage: sudo rstudio-server runtimes [command] [options]")
+		fmt.Fprintln(os.Stderr, "Usage: sudo rstudio-server interpreters [command] [options]")
 		os.Exit(1)
 	}
 

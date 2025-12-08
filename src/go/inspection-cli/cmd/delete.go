@@ -23,7 +23,7 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-// newDeleteCommand creates a new command for deleting runtimes
+// newDeleteCommand creates a new command for deleting interpreters
 func newDeleteCommand() *cli.Command {
 	var (
 		runtimeID         string
@@ -33,37 +33,37 @@ func newDeleteCommand() *cli.Command {
 
 	return &cli.Command{
 		Name:  "delete",
-		Usage: "Delete runtime environments",
-		Description: `Delete runtime environments by ID or cluster information.
-When deleting by cluster name without specifying resource ID, all runtimes
+		Usage: "Delete interpreter environments",
+		Description: `Delete interpreter environments by ID or cluster information.
+When deleting by cluster name without specifying resource ID, all interpreters
 for that cluster will be deleted regardless of their resource ID.
 
 Examples:
-  # Delete by runtime ID
-  sudo rstudio-server runtimes delete --id=8f7e6d5c-4b3a-2d1c-9f8e-7d6c5b4a3f2e
+  # Delete by interpreter ID
+  sudo rstudio-server interpreters delete --id=8f7e6d5c-4b3a-2d1c-9f8e-7d6c5b4a3f2e
 
-  # Delete by cluster name (deletes ALL runtimes for this cluster)
-  sudo rstudio-server runtimes delete --cluster=test-cluster
+  # Delete by cluster name (deletes ALL interpreters for this cluster)
+  sudo rstudio-server interpreters delete --cluster=test-cluster
 
   # Delete by cluster name and specific resource ID
-  sudo rstudio-server runtimes delete --cluster=test-cluster --resource-id=test-resource
+  sudo rstudio-server interpreters delete --cluster=test-cluster --resource-id=test-resource
 `,
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:        "id",
-				Usage:       "Delete runtime by ID",
+				Usage:       "Delete interpreter by ID",
 				Destination: &runtimeID,
 			},
 			&cli.StringFlag{
 				Name:        "cluster",
 				Aliases:     []string{"n"},
-				Usage:       "Delete runtimes by cluster name",
+				Usage:       "Delete interpreters by cluster name",
 				Destination: &clusterName,
 			},
 			&cli.StringFlag{
 				Name:        "resource-id",
 				Aliases:     []string{"r"},
-				Usage:       "Delete runtimes by resource ID (optional). If omitted when used with --cluster, deletes all runtimes for the cluster regardless of resource ID.",
+				Usage:       "Delete interpreters by resource ID (optional). If omitted when used with --cluster, deletes all interpreters for the cluster regardless of resource ID.",
 				Destination: &clusterResourceID,
 			},
 		},
@@ -71,30 +71,30 @@ Examples:
 			client := getClient()
 
 			if runtimeID != "" {
-				client.Logger.Info("Deleting runtime by ID", "id", runtimeID)
+				client.Logger.Info("Deleting interpreters by ID", "id", runtimeID)
 				result, err := client.DeleteRuntimeByID(runtimeID)
 				if err != nil {
-					client.Logger.Error("Failed to delete runtime by ID", "id", runtimeID, "error", err)
+					client.Logger.Error("Failed to delete interpreters by ID", "id", runtimeID, "error", err)
 					return err
 				}
 
-				client.Logger.Info("Successfully deleted runtime", "id", runtimeID)
+				client.Logger.Info("Successfully deleted interpreters", "id", runtimeID)
 				fmt.Println(string(result))
 				return nil
 			}
 
 			if clusterName != "" {
-				client.Logger.Info("Deleting runtimes by cluster information",
+				client.Logger.Info("Deleting interpreters by cluster information",
 					"clusterName", clusterName, "resourceId", clusterResourceID)
 
 				result, err := client.DeleteRuntimesByResource(clusterName, clusterResourceID)
 				if err != nil {
-					client.Logger.Error("Failed to delete runtimes by resource",
+					client.Logger.Error("Failed to delete interpreters by resource",
 						"clusterName", clusterName, "resourceId", clusterResourceID, "error", err)
 					return err
 				}
 
-				client.Logger.Info("Successfully deleted runtimes by resource",
+				client.Logger.Info("Successfully deleted interpreters by resource",
 					"clusterName", clusterName, "resourceId", clusterResourceID)
 				fmt.Println(string(result))
 
