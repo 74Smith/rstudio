@@ -553,10 +553,13 @@ void sessionRpcProxyResponse(
 std::string createServerRpcProxyAuthCookie(const std::string& username,
                                            const http::Request& request)
 {
+   using namespace http::secure_cookie;
+   std::string identifier = username + kUserAndServerNodeDelim + kServerRpcNodePrefix + config().localNode().id;
    http::Cookie authCookie =
-       http::secure_cookie::createSecureCookie(kRStudioRpcCookieHeader, username, request,
-                                               boost::posix_time::time_duration(1, 0, 0, 0),
-                                               boost::none);
+      createSecureCookie(kServerRpcCookieHeader, identifier, request,
+                         boost::posix_time::time_duration(0, 5, 0, 0),
+                         boost::none);
+                         
    return authCookie.cookieHeaderValue();
 }
 
@@ -623,7 +626,7 @@ void onJobInfoProxySessionRpc(const session_proxy::overlay::SessionJobInfo& jobI
    // require a session on the receiving node (maybe not needed for job launcher sessions?)
    headers.push_back(core::http::Header(kRStudioSessionRequiredHeader, "1"));
    // Authorize this server-to-server request for the session user
-   headers.push_back(core::http::Header(kRStudioRpcCookieHeader, createServerRpcProxyAuthCookie(username, *pRequest)));
+   headers.push_back(core::http::Header(kServerRpcCookieHeader, createServerRpcProxyAuthCookie(username, *pRequest)));
    headers.push_back(viaHeader(*pRequest));
 
    // If this request came from rworkspaces, it will have the session-rpc-key in the request which is not

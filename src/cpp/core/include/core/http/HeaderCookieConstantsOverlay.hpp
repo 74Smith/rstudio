@@ -37,5 +37,6 @@ constexpr const char* kEventTimestampHeader = "X-RS-Distributed-Event-Timestamp"
 constexpr const char* kMonitorSharedSecretHeader = "X-RS-Monitor-Shared-Secret";
 constexpr const char* kSessionBaseUrlHeader = "X-RStudio-Base-Address";
 constexpr const char* kViaHeader = "Via";
+constexpr const char* kViaHeaderValue = "1.1 RStudio";
 
 #endif // SERVER_CORE_HTTP_HEADER_CONSTANTS_OVERLAY_HPP

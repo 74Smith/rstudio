@@ -16,8 +16,6 @@
 #ifndef SERVER_LOAD_BALANCER_COMMON_HPP
 #define SERVER_LOAD_BALANCER_COMMON_HPP
 
-#define kViaHeaderValue        "1.1 RStudio"
-
 #include <string>
 
 #include <boost/shared_ptr.hpp>
