@@ -377,7 +377,7 @@ void ActivationContextRemote::setRetryTimer(bool reset)
       return;
 
    // start the timer
-   timer_.expires_from_now(boost::posix_time::seconds(retrySeconds_));
+   timer_.expires_after(std::chrono::seconds(retrySeconds_));
    timer_.async_wait(boost::bind(
             &ActivationContextRemote::retryLeaseAcquisition, this, _1));
 }

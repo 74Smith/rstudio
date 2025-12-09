@@ -99,7 +99,7 @@ int s_leaveSeconds = 10;
 // without active clients for too long
 int s_activeClients = 0;
 boost::asio::io_context s_ioContext;
-boost::asio::deadline_timer s_shutdownTimer(s_ioContext);
+boost::asio::system_timer s_shutdownTimer(s_ioContext);
 
 void onServerTimeout(boost::system::error_code ec)
 {
@@ -345,8 +345,8 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
          if (s_activeClients == 0)
             s_leaveSeconds = 1;
 
-         s_shutdownTimer.expires_from_now(
-                  boost::posix_time::seconds(expireSeconds));
+         s_shutdownTimer.expires_after(
+                  std::chrono::seconds(expireSeconds));
          s_shutdownTimer.async_wait(onServerTimeout);
       }
 
@@ -687,8 +687,8 @@ int main(int argc, char** argv)
       }
 
       // shut down the server if no clients connect in time
-      s_shutdownTimer.expires_from_now(
-               boost::posix_time::seconds(s_joinSeconds));
+      s_shutdownTimer.expires_after(
+               std::chrono::seconds(s_joinSeconds));
       s_shutdownTimer.async_wait(onServerTimeout);
       
       // initialize file locks

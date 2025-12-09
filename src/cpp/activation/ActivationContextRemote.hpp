@@ -21,8 +21,7 @@
 #include <boost/function.hpp>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/signal_set.hpp>
-#include <boost/asio/deadline_timer.hpp>
-#include <iostream>
+#include <boost/asio/system_timer.hpp>
 
 namespace rstudio {
 namespace activation {
@@ -78,7 +77,7 @@ private:
    unsigned retrySeconds_;
    unsigned retries_;
    boost::asio::io_context service_;
-   boost::asio::deadline_timer timer_;
+   boost::asio::system_timer timer_;
    bool verbose_ = false;
 };
 

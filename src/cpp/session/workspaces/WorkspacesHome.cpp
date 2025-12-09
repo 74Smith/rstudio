@@ -370,7 +370,7 @@ private:
    friend ModelRequestManager& modelRequestManager();
    ModelRequestManager()
       : lastUpdate_(0),
-        timer_(boost::asio::deadline_timer(workspaces::server().ioContext()))
+        timer_(boost::asio::system_timer(workspaces::server().ioContext()))
    {
       // monitor filesystem changes (any changes force fulfillment of all
       // pending requests)
@@ -475,7 +475,7 @@ private:
       scheduleRequestsAfter(guard, boost::posix_time::min_date_time, true);
    }
 
-   // Accessing the deadline_timer is not thread-safe, so this method must be
+   // Accessing the deadline timer is not thread-safe, so this method must be
    // called inside a lock.
    void scheduleRequestsAfter(const std::lock_guard<std::mutex>& guard,
                               const boost::posix_time::ptime& expiry,
@@ -484,22 +484,26 @@ private:
       if (expiry != boost::posix_time::min_date_time)
       {
          // Check if we've already got something scheduled in the near future.
-         const boost::posix_time::ptime existing = timer_.expires_at();
-         if (!existing.is_not_a_date_time() &&
-             expiry != boost::posix_time::min_date_time &&
-             existing < expiry &&
-             existing > boost::posix_time::microsec_clock::universal_time())
+         if (timerIsScheduled_)
          {
             return;
          }
       }
+
       if (server().stopping())
       {
          return;
       }
-      timer_.expires_at(expiry); // Sends operation_aborted to existing handlers.
+
+      // Convert expiry time to something system_timer can accept
+      std::time_t tt = boost::posix_time::to_time_t(expiry);
+      auto tp = std::chrono::system_clock::from_time_t(tt);
+
+      timerIsScheduled_ = true;
+      timer_.expires_at(tp); // Sends operation_aborted to existing handlers.
       timer_.async_wait([=](const boost::system::error_code& error)
       {
+         timerIsScheduled_ = false;
          if (error == boost::asio::error::operation_aborted)
             return;
 
@@ -1065,7 +1069,8 @@ private:
    std::mutex mutex_;
    bool flushInProgress_;
    bool needsImmediateRefresh_;
-   boost::asio::deadline_timer timer_;
+   bool timerIsScheduled_;
+   boost::asio::system_timer timer_;
 
    // Used when debug logging to prevent two update model requests from running at the same time
    std::mutex debugMutex_;

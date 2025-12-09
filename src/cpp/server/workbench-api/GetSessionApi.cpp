@@ -16,13 +16,14 @@
 #include "GetSessionApi.hpp"
 #include "WorkbenchApi.hpp"
 
+#include <boost/regex.hpp>
+#include <boost/asio/system_timer.hpp>
+
+#include <core/r_util/RSessionContext.hpp>
+
 #include <server/auth/api/AuthToken.hpp>
 #include <server/auth/api/AuthTokenStore.hpp>
 
-#include <boost/regex.hpp>
-#include <boost/asio/deadline_timer.hpp>
-
-#include <core/r_util/RSessionContext.hpp>
 #include <session/SessionWorkspaces.hpp>
 
 using namespace rstudio::core;
@@ -92,7 +93,7 @@ public:
 std::mutex s_modelMutex; // Lock for accessing the UserModelManagers and UserModelRequests
 std::map<std::string, boost::shared_ptr<UserModelManager> > s_userModelManagers;
 
-boost::shared_ptr<boost::asio::deadline_timer> s_modelTimer; // One timer responds to all model requests that have expired
+boost::shared_ptr<boost::asio::system_timer> s_modelTimer; // One timer responds to all model requests that have expired
 
 static boost::posix_time::milliseconds s_pollInterval(250); // Don't want too many to accumulate since it will batch up traffic to job launcher
 
@@ -356,8 +357,7 @@ void checkForTimeouts(boost::system::error_code ec)
 
    flushAllReadyResponses();
 
-   boost::system::error_code errc;
-   s_modelTimer->expires_at(boost::posix_time::microsec_clock::universal_time() + s_pollInterval, errc);
+   s_modelTimer->expires_after(std::chrono::milliseconds(s_pollInterval.total_milliseconds()));
    s_modelTimer->async_wait(checkForTimeouts);
 }
 
@@ -828,7 +828,8 @@ namespace api {
 
 void initializeUserModel(boost::asio::io_context& ioContext)
 {
-   s_modelTimer = boost::shared_ptr<boost::asio::deadline_timer>(new boost::asio::deadline_timer(ioContext, s_pollInterval));
+   s_modelTimer = boost::make_shared<boost::asio::system_timer>(ioContext);
+   s_modelTimer->expires_after(std::chrono::milliseconds(s_pollInterval.total_milliseconds()));
    s_modelTimer->async_wait(checkForTimeouts);
 }
 
