@@ -87,23 +87,6 @@ sudo rstudio-server runtimes delete --cluster=Kubernetes \
 If you delete by cluster name without specifying a resource ID, **all interpreters** for that cluster are deleted, regardless of their resource ID.
 :::
 
-### Transitioning from r-versions or py-versions files
-
-Convert R or Python version files to interpreter entries:
-
-::: {.callout-note}
-Only JSON-formatted version files are supported. You must convert non-JSON version files to JSON format first.
-:::
-
-```{.bash}
-# Add from r-versions file (JSON format)
-sudo rstudio-server runtimes add --r-versions /path/to/r-versions \
-  --cluster=Local
-# Add from py-versions file (JSON format)
-sudo rstudio-server runtimes add --py-versions /path/to/py-versions.json \
-  --cluster=Local
-```
-
 ### Inspect interpreters 
 
 {{< status Preview >}}
