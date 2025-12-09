@@ -177,24 +177,34 @@ void syncNamedUsersState(const std::vector<std::string> & userNamesToInvalidate)
 
    // create and send message to resync state with other nodes
    json::Object data;
+   std::string curVal;
 
    {
       boost::unique_lock<boost::mutex> lock(s_mutex);
 
       data["uid"] = s_userListUid;
+      curVal = s_userListUid;
    }
 
+   std::string userNamesStr;
    if (!userNamesToInvalidate.empty())
    {
       json::Array jsonUserNamesToInvalidate;
 
+      bool first = true;
       for(const auto & userName : userNamesToInvalidate)
       {
          jsonUserNamesToInvalidate.push_back(userName);
+         if (!first)
+            userNamesStr += ", ";
+         userNamesStr += userName;
+         first = false;
       }
 
       data["userNamesToInvalidate"] = jsonUserNamesToInvalidate;
    }
+
+   LOG_DEBUG_MESSAGE("Sending distributed event with new user_list_id: " + curVal + " and invalid users: " + userNamesStr);
 
    DistributedEvent event(DistEvtSyncNamedUsers, data, "server");
 
@@ -422,7 +432,7 @@ Error updateLicenseMetaData(const boost::shared_ptr<IConnection>& connection)
    {
       if (query.getAffectedRows() == 1)
       {
-         LOG_DEBUG_MESSAGE("Updated license meta - setting user list uid to " + s_userListUid);
+         LOG_DEBUG_MESSAGE("Updated license meta - setting user list uid to " + newUid);
 
          boost::unique_lock<boost::mutex> lock(s_mutex);
 
@@ -993,9 +1003,6 @@ bool shouldShowUserLicenseWarning()
 
 bool isUserListCookieValid(const std::string& cookieValue)
 {
-   if (activation::users() == 0)
-      return true;
-
    boost::unique_lock<boost::mutex> lock(s_mutex);
 
    LOG_DEBUG_MESSAGE("Validating user-list-id cookie value " + cookieValue + " against " + s_userListUid);
@@ -1129,9 +1136,11 @@ void handleDistributedEvent(const DistributedEvent& event)
       json::Object data = event.data();
 
       std::string uid;
-      json::Array users;
+      json::Array userNames;
       Error error = json::readObject(data,
                                      "uid", uid);
+      if (!error)
+         error = json::getOptionalParam(data, "userNamesToInvalidate", json::Array(), &userNames);
       if (error)
       {
          LOG_ERROR_MESSAGE("Could not synchronize named user state");
@@ -1139,8 +1148,21 @@ void handleDistributedEvent(const DistributedEvent& event)
       }
       else
       {
-         boost::unique_lock<boost::mutex> lock(s_mutex);
-         s_userListUid = uid;
+         {
+            boost::unique_lock<boost::mutex> lock(s_mutex);
+            s_userListUid = uid;
+         }
+         LOG_DEBUG_MESSAGE("Received new user-list-uid: " + uid + " from remote server - used to invalidate cookies. Invalidating: " + std::to_string(userNames.getSize()) + " users");
+         for (json::Array::Iterator itr = userNames.begin(); itr != userNames.end(); ++itr)
+         {
+            json::Value val = *itr;
+            if (val.isString())
+            {
+               std::string username = val.getString();
+               LOG_DEBUG_MESSAGE("Invalidating user session for: " + username);
+               auth::handler::UserSession::invalidateUserSession(username);
+            }
+         }
       }
       // Since one or more users were locked on a remote node, and their rpc cookies
       // removed from the database, need to clear the in-memory cache of cookies on this node.

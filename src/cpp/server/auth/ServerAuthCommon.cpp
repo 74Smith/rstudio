@@ -58,7 +58,7 @@ bool mainPageFilter(const core::http::Request& request,
                     core::http::Response* pResponse)
 {
    // check for user identity, if we have one then allow the request to proceed
-   std::string userIdentifier = auth::handler::getUserIdentifier(request, true);
+   std::string userIdentifier = auth::handler::getUserIdentifier(request, pResponse, true);
    if (userIdentifier.empty())
    {
       LOG_DEBUG_MESSAGE("Request for main page with no user-identifier - redirecting to login page: " + request.uri());
@@ -96,7 +96,7 @@ void signIn(const core::http::Request& request,
             std::map<std::string,std::string> variables /*= {}*/)
 {
    // any attempt to load the sign in page with a valid cookie is sent back (multi-tab sign in)
-   std::string username = auth::handler::getUserIdentifier(request, true);
+   std::string username = auth::handler::getUserIdentifier(request, pResponse, true);
    if (!username.empty())
    {
       // Ensure the appUri is always gets appended
@@ -461,6 +461,31 @@ boost::optional<boost::posix_time::time_duration> getCookieExpiry(bool staySigne
       expiry = boost::none;
 
    return expiry;
+}
+
+void setUserListCookie(const core::http::Request& request,
+                       core::http::Response* pResponse)
+{
+   boost::optional<boost::posix_time::ptime> loginExpiry;
+   std::string path = request.rootPath();
+   boost::posix_time::time_duration validity = getCookieExpiry(true).get();
+   core::http::Cookie::SameSite sameSite = server::options().wwwSameSite();
+   bool secureCookie = isSecureCookie(request);
+   boost::optional<boost::posix_time::time_duration> expiry = getCookieExpiry(true);
+
+   // set a cookie that is tied to the specific user list we have written
+   // if the user list ever has conflicting changes (e.g. a user is locked),
+   // the user will be forced to sign back in
+   core::http::secure_cookie::set(kUserListCookie,
+                                  auth::handler::overlay::getUserListCookieValue(),
+                                  request,
+                                  validity,
+                                  expiry,
+                                  loginExpiry,
+                                  path,
+                                  pResponse,
+                                  secureCookie,
+                                  sameSite);
 }
 
 void setSignInCookies(const core::http::Request& request,

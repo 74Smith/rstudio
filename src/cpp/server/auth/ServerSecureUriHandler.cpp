@@ -58,7 +58,7 @@ public:
    // provide http::UriHandlerFunction concept
    void operator()(const http::Request& request, http::Response *pResponse)
    {
-      std::string userIdentifier = handler::getUserIdentifier(request, requireUserListCookie_);
+      std::string userIdentifier = handler::getUserIdentifier(request, pResponse, requireUserListCookie_);
       if (userIdentifier.empty())
       {
          unauthorizedResponseFunction_(request, pResponse);
@@ -191,6 +191,7 @@ private:
       if (userIdentifier_.empty() || username_.empty())
       {
          userIdentifier_ = handler::getUserIdentifier(pConnection->request(),
+                                                      &(pConnection->response()),
                                                       requireUserListCookie_);
          if (userIdentifier_.empty())
          {
@@ -243,11 +244,13 @@ private:
    
 void setHttpError(const http::Request& request, http::Response* pResponse)
 {
+   LOG_DEBUG_MESSAGE("Returning http unauthorized response for: " + request.debugInfo());
    pResponse->setError(http::status::Unauthorized, "Unauthorized");
 }
 
-void setJsonRpcError(const http::Request&, http::Response* pResponse)
+void setJsonRpcError(const http::Request& request, http::Response* pResponse)
 {
+   LOG_DEBUG_MESSAGE("Returning json unauthorized error for: " + request.debugInfo());
    json::setJsonRpcError(Error(json::errc::Unauthorized, ERROR_LOCATION), pResponse);
 }
    

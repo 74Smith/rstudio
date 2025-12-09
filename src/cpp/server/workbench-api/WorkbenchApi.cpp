@@ -178,7 +178,7 @@ bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnectio
    {
       if (allowAuthCookie)
       {
-         std::string cookieUser = auth::handler::getUserIdentifier(request,
+         std::string cookieUser = auth::handler::getUserIdentifier(request, &(ptrConnection->response()),
                                  true /* enforce userListCookie for licensing like main filter */);
          if (!cookieUser.empty())
          {

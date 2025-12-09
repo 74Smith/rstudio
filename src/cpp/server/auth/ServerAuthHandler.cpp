@@ -46,6 +46,7 @@
 #include <session/SessionScopes.hpp>
 
 #include "../ServerMetrics.hpp"
+#include "../ServerLoginPages.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
@@ -53,6 +54,12 @@ using namespace rstudio::core::database;
 namespace rstudio {
 namespace server {
 namespace auth {
+
+// Declaring here because of the dependency on ServerLoginPages.hpp for ErrorType
+namespace common {
+   ErrorType checkUser(const std::string& username, bool authenticated);
+}
+
 namespace handler {
 
 namespace {
@@ -1299,6 +1306,7 @@ void UserSession::updateLastCookieRefreshTime()
 }
 
 std::string getUserIdentifier(const core::http::Request& request,
+                              core::http::Response* pResponse,
                               bool requireUserListCookie)
 {
    std::string cookieValue = request.cookieValue(kUserIdCookie);
@@ -1324,16 +1332,17 @@ std::string getUserIdentifier(const core::http::Request& request,
       std::string userListCookie = request.cookieValue(kUserListCookie);
       if (!overlay::isUserListCookieValid(userListCookie))
       {
-         if (userListCookie.empty())
+         // When the userList cookie changes, it means something in the user database changed (or maybe it expired at a different time) and we have to re-validate
+         // the user and update the userList cookie.
+         ErrorType errorType = auth::common::checkUser(userIdentifier, true);
+         if (errorType == kErrorNone)
          {
-            LOG_WARNING_MESSAGE("Request contains a user-identifier but is missing the "
-                                "user-list-id cookie required for named user licensing.");
+            LOG_DEBUG_MESSAGE("User list cookie changed for valid user - updating user-list cookie for: " + userIdentifier);
+            common::setUserListCookie(request, pResponse);
+            return userIdentifier;
          }
-         else
-         {
-            LOG_WARNING_MESSAGE("Request contains a user-indentifier with an invalid user-list-id "
-                                "cookie");
-         }
+
+         LOG_WARNING_MESSAGE("Logging out user: " + userIdentifier + " - valid cookie but no longer a valid system user: " + loginErrorMessage(errorType));
          return std::string();
       }
    }

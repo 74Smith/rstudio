@@ -55,6 +55,7 @@ constexpr unsigned int kHoursInOneYear = 365 * 24;
 
 // functions which can be called on the handler directly
 std::string getUserIdentifier(const core::http::Request& request,
+                              core::http::Response* pResponse,
                               bool requireUserListCookie);
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier);
