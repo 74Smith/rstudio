@@ -437,13 +437,16 @@ void getLauncherSessionLimit(const std::string& username,
    int maxSessions = core::activation::sessions();
    using namespace user_profiles;
    UserProfile profile = profileForUser(username);
-   if (maxUsers <= 0 && maxSessions <= 0 && profile.sessionLimit == boost::none)
+   if (maxSessions <= 0 && profile.sessionLimit == boost::none)
    {
+      LOG_DEBUG_MESSAGE("Skipping session limit check for user: " + username + " no session limit in place (max users: " + std::to_string(maxUsers));
+
       // we're done - there is no license limit in place
       onComplete(false, false);
       return;
    }
 
+   LOG_DEBUG_MESSAGE("Requesting jobs from job launcher to check session limit of: " + std::to_string(maxSessions) + " for user: " + username);
    getLauncherSessions(
     [=](const std::vector<server_core::sessions::SessionInfo>& sessionInfos)
     {
@@ -455,6 +458,10 @@ void getLauncherSessionLimit(const std::string& username,
           onError(error);
           return;
        }
+       if (softLimitReached)
+          LOG_DEBUG_MESSAGE("Soft limit reached - starting session for: " + username + " with: " + std::to_string(sessionInfos.size()) + " current sessions");
+       else
+          LOG_DEBUG_MESSAGE("Under session limit - starting session for: " + username + " with: " + std::to_string(sessionInfos.size()) + " current sessions");
 
        // done - there is a license limit in place, but this session is allowed to launch
        onComplete(true, softLimitReached);

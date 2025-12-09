@@ -788,6 +788,8 @@ bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection
    boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
    pRequest->assign(ptrConnection->request());
 
+   LOG_DEBUG_MESSAGE("New load balanced request to launch new session - checking cluster capacity for: " + pRequest->debugInfo());
+
    nodeStatus(ptrConnection->ioContext(),
               boost::bind(handleNodeStatus, context, ptrConnection, pRequest, _1),
               true /* excludeMissingCheckIn */);

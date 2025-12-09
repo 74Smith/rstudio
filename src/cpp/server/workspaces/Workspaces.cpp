@@ -297,13 +297,11 @@ void handleEventFromWorkspaces(const DistributedEvent& event)
          return;
       }
 
-      auto onSessionEndpoints = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints,
-                                    const rstudio::job_launcher::impls::JobPtr& pJob)
-      {
-         if (endpoints.size() != 0)
+      auto onSessionEndpoints = [=](const session_proxy::overlay::SessionJobInfo& jobInfo, bool cached) {
+         if (jobInfo.endpoints.size() != 0)
          {
-            boost::posix_time::time_duration startDuration = boost::posix_time::microsec_clock::universal_time() - pJob->submissionTime;
-            std::string sessionEditor = job_launcher::getEditorFromJob(pJob);
+            boost::posix_time::time_duration startDuration = boost::posix_time::microsec_clock::universal_time() - jobInfo.submissionTime;
+            std::string sessionEditor = jobInfo.editor;
             LOG_DEBUG_MESSAGE("Started session: " + sessionEditor + "(" + initSession.sessionId + ") for " + initSession.username + " in: " +
                               std::to_string(startDuration.total_seconds()) + "." +
                               std::to_string(startDuration.total_milliseconds() % 1000) + "s");
@@ -334,14 +332,11 @@ void handleEventFromWorkspaces(const DistributedEvent& event)
       };
 
       using namespace session_proxy::overlay;
-      error = getLauncherSessionEndpoints(initSession.sessionId,
-                                          initSession.username,
-                                          onSessionEndpoints,
-                                          onSessionEndpointsError);
-      if (error)
-      {
-         sendSessionStatusUpdate(initSession.username, initSession.sessionId, "failed", "Error in get endpoints request");
-      }
+      getLauncherSessionJobInfo(initSession.sessionId,
+                                initSession.username,
+                                onSessionEndpoints,
+                                onSessionEndpointsError,
+                                "rworkspaces start event");
    }
    else if (event.type() == DistEvtSessionExit)
    {

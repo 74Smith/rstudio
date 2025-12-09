@@ -154,6 +154,8 @@ private:
       {
          if (!http::isConnectionUnavailableError(error))
             logError(node, error);
+         else
+            LOG_DEBUG_MESSAGE("Unavailable connection for load balanced node: " + node.toString() + ": " + error.asString());
          nodeStatus_.push_back(NodeStatus::unreachable(node));
       }
       CATCH_UNEXPECTED_EXCEPTION

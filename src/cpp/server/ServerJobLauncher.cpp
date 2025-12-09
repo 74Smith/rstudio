@@ -3305,7 +3305,20 @@ bool getCachedSessionEndpoint(
 {
    std::string key =
        session_proxy::overlay::getSessionCacheKey(sessionId, username);
-   return s_endpointCache.get(key, pOutEndpoint);
+   bool res = s_endpointCache.get(key, pOutEndpoint);
+   if (!res)
+   {
+      session_proxy::overlay::SessionJobInfo jobInfo;
+      if (session_proxy::overlay::getCachedSessionJobInfo(sessionId, username, &jobInfo))
+      {
+         // Using the first ip-address returned - should we instead choose a preferred one?  Or
+         // get the job launcher to only return one. This seems like it could be a source of random
+         // delays if the launcher returns an ip-address which does not respond to packets.
+         *pOutEndpoint = jobInfo.endpoints.front();
+         return true;
+      }
+   }
+   return res;
 }
 
 void removeCachedSessionEndpoint(const std::string& sessionId,

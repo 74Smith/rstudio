@@ -303,10 +303,36 @@ Error LauncherClient::getJobSessionEndpoints(const JobPtr& pJob,
           return;
        }
 
+       // Put hostnames first in the returned list since they are likely in the certs when SSL is used.
+       // Otherwise, preserve the order.
+       std::vector<std::string> sortedIpAddresses, ipAddressesOnly;
+       for (std::string ipAddr : ipAddresses)
+       {
+          boost::system::error_code err;
+          (void) boost::asio::ip::make_address(ipAddr, err);
+          if (err)
+             sortedIpAddresses.push_back(ipAddr);
+          else
+             ipAddressesOnly.push_back(ipAddr);
+       }
+       sortedIpAddresses.insert(sortedIpAddresses.end(), ipAddressesOnly.begin(), ipAddressesOnly.end());
+
+       std::string ipAddrString;
+       bool first = true;
+       for (std::string ipAddr : sortedIpAddresses)
+       {
+          if (!first)
+              ipAddrString += ", ";
+          first = false;
+          ipAddrString += ipAddr;
+       }
+       LOG_DEBUG_MESSAGE("Found ip-addresses for user: " + username + " job: " + jobId + " addresses: " + ipAddrString);
+
        // get the port that the session has bound to
        instance->getSessionPort(jobId, username, portRegex,
         [=](const std::string& port, bool https)
         {
+           LOG_DEBUG_MESSAGE("Found port for user: " + username + " job: " + jobId + " port: " + port);
            if (port.empty())
            {
               Error error = clientError(errc::ObjectNotFound,
@@ -317,7 +343,7 @@ Error LauncherClient::getJobSessionEndpoints(const JobPtr& pJob,
            }
 
            SessionEndpoints endpoints;
-           for (const std::string& ipAddress : ipAddresses)
+           for (const std::string& ipAddress : sortedIpAddresses)
            {
               endpoints.push_back(SessionEndpoint{ipAddress, port, https ? "https" : "http"});
            }
@@ -350,14 +376,35 @@ Error LauncherClient::getJobSessionEndpoints(const JobPtr& pJob,
           return;
        }
 
+       // Put hostnames first in the returned list since they are likely in the certs when SSL is used.
+       // Otherwise, preserve the order.
+       std::vector<std::string> sortedIpAddresses, ipAddressesOnly;
+       for (std::string ipAddr : ipAddresses)
+       {
+          boost::system::error_code err;
+          (void) boost::asio::ip::make_address(ipAddr, err);
+          if (err)
+             sortedIpAddresses.push_back(ipAddr);
+          else
+             ipAddressesOnly.push_back(ipAddr);
+       }
+       sortedIpAddresses.insert(sortedIpAddresses.end(), ipAddressesOnly.begin(), ipAddressesOnly.end());
+
+       std::string ipAddrString;
+       bool first = true;
        SessionEndpoints endpoints;
-       for (const std::string& ipAddress : ipAddresses)
+       for (const std::string& ipAddress : sortedIpAddresses)
        {
           endpoints.push_back({ipAddress, publishedPort, "http"});
+          if (!first)
+              ipAddrString += ", ";
+          first = false;
+          ipAddrString += ipAddress;
        }
 
        if (requirePortBound)
        {
+          LOG_DEBUG_MESSAGE("Found ip-addresses for user: " + username + " job: " + jobId + " addresses: " + ipAddrString + " looking for session port");
           // ensure that the session port is bound
           // this ensures that we do not attempt to connect to the session
           // before it is actually available - works around an issue in Kubernetes services
@@ -384,6 +431,7 @@ Error LauncherClient::getJobSessionEndpoints(const JobPtr& pJob,
                     endpoint.protocol = "https";
               }
 
+              LOG_DEBUG_MESSAGE("Found port for user: " + username + " job: " + jobId + " port: " + port);
               onComplete(modifiedEndpoints, pJob);
            }, onError);
        }
@@ -1169,8 +1217,6 @@ void LauncherClient::handleGetJobNetworkResponse(const http::Response& response,
          return ip1 < ip2;
    });
 
-   LOG_DEBUG_MESSAGE("-- launcher get job ip addrs: " + boost::algorithm::join(ipAddresses, " "));
-
    onComplete(ipAddresses);
 }
 
@@ -1191,8 +1237,6 @@ Error LauncherClient::getJobNetwork(const std::string& jobId,
    Error error = server_core::sessions::signRequest(launcherKey(), req, false);
    if (error)
       return error;
-
-   LOG_DEBUG_MESSAGE("- Start launcher job ip addrs request for: " + username + " job: " + jobId);
 
    pClient->execute(boost::bind(&LauncherClient::handleGetJobNetworkResponse, shared_from_this(),
                                 _1, jobId, onComplete, onError),
@@ -1492,11 +1536,16 @@ Error LauncherClient::getSessionPort(const std::string& jobId,
    SharedThis instance = shared_from_this();
    boost::shared_ptr<std::string> pOutput(new std::string());
 
+
+   LOG_DEBUG_MESSAGE("Start job output request to find session port for: " +  username + " with job: " + jobId);
+
    Error error = getJobOutput(jobId, username,
     [=](const json::Object& outputJson)
     {
        if (!outputJson.hasMember("output"))
        {
+          LOG_DEBUG_MESSAGE("No port found - closing stream for: " +  username + " with job: " + jobId);
+
           // No port, so http vs. https is irrelevant
           onComplete("", false);
           return false;
@@ -1515,6 +1564,7 @@ Error LauncherClient::getSessionPort(const std::string& jobId,
           return false;
        }
 
+       long outputCharsSeen = pOutput->size();
        (*pOutput) += output;
 
        boost::smatch matches;
@@ -1529,6 +1579,12 @@ Error LauncherClient::getSessionPort(const std::string& jobId,
           onComplete(port, https);
           return false;
        }
+       if (outputCharsSeen == 0)
+       {
+          LOG_DEBUG_MESSAGE("No port found in first output chunk for: " + username + " with job: " + jobId +
+                            " size: " + std::to_string(pOutput->size()));
+       }
+       outputCharsSeen = pOutput->size();
 
        // Need to trim the output in case the session never starts and generates output out of control
        size_t lastNewLineIx = pOutput->rfind('\n');

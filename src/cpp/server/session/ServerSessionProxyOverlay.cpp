@@ -209,6 +209,146 @@ collection::LruCache<std::string, std::string> s_jupyterSessionTokens(2000);
 collection::LruCache<std::string, std::string> s_vscodeSessionKeys(2000);
 collection::LruCache<std::string, std::string> s_positronSessionTokens(2000);
 
+// Created for each getLauncherSessionJobInfo call made to get the ip-address/port info from
+// the launcher for a given job. This is an expensive operation so we avoid making duplicate requests
+// with a map of session-id/username keys to a list of pending requests.
+class JobInfoRequest
+{
+public:
+
+   JobInfoRequest(const std::string& sessionKey,
+                  const SessionJobInfoHandler& handler,
+                  const http::ErrorHandler& errorHandler,
+                  const std::string& reason) :
+                        sessionKey(sessionKey),
+                        handler(handler),
+                        errorHandler(errorHandler),
+                        reason(reason)
+   {}
+
+   virtual ~JobInfoRequest() {}
+
+   std::string sessionKey;
+   SessionJobInfoHandler handler;
+   http::ErrorHandler errorHandler;
+   std::string reason;
+};
+
+// Tracks the list of outstanding requests using a shared_ptr
+class JobInfoRequestManager
+{
+public:
+
+   JobInfoRequestManager() {}
+
+   virtual ~JobInfoRequestManager() {}
+
+   std::vector<boost::shared_ptr<JobInfoRequest>> pendingRequests;
+   std::chrono::steady_clock::time_point startTime = std::chrono::steady_clock::now();
+};
+
+// Store the list of pending JobInfoRequests for each JobInfoRequestManager in this map to
+// avoid redundant requests for getLauncherSessionInfo.
+std::mutex s_jobInfoMutex;
+std::map<std::string, boost::shared_ptr<JobInfoRequestManager>> s_pendingJobInfoRequests;
+
+boost::shared_ptr<JobInfoRequest> createJobInfoRequest(const std::string& sessionCacheKey,
+                                                       const SessionJobInfoHandler& onSessionJobInfo,
+                                                       const http::ErrorHandler& onSessionJobInfoError,
+                                                       const std::string& reason,
+                                                       bool* pSendRequest)
+{
+   std::lock_guard<std::mutex> guard(s_jobInfoMutex);
+   static std::chrono::seconds s_jobInfoMaxWait(60); // how long to wait for a previous getJobSessionEndpoints request before retrying...
+
+   boost::shared_ptr<JobInfoRequest> newRequest = boost::shared_ptr<JobInfoRequest>(new JobInfoRequest(sessionCacheKey,
+                                        onSessionJobInfo, onSessionJobInfoError, reason));
+
+   boost::shared_ptr<JobInfoRequestManager> requestMgr;
+
+   auto it = s_pendingJobInfoRequests.find(sessionCacheKey);
+   if (it == s_pendingJobInfoRequests.end())
+   {
+      *pSendRequest = true;
+
+      requestMgr = boost::shared_ptr<JobInfoRequestManager>(new JobInfoRequestManager());
+      s_pendingJobInfoRequests[sessionCacheKey] = requestMgr;
+   }
+   else
+   {
+      requestMgr = it->second;
+
+      std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+      // Resend the request if too much time has passed... if both end up responding, the first will
+      // remove the JobInfoRequest so the 2nd knows not to bother responding.
+      if (now - requestMgr->startTime > s_jobInfoMaxWait)
+      {
+         LOG_DEBUG_MESSAGE("Resending job info request for: " + sessionCacheKey + " after previous request timed out");
+         *pSendRequest = true;
+         requestMgr->startTime = std::chrono::steady_clock::now();
+      }
+      else
+         *pSendRequest = false;
+   }
+   requestMgr->pendingRequests.push_back(newRequest);
+
+   return newRequest;
+}
+
+// Once we get the endpoints - the SessionJobInfo, call each of the pending request handlers with the result.
+void sendJobInfoSuccessResponse(const std::string& key, boost::shared_ptr<JobInfoRequest> jobInfoRequest,
+                                const std::string& sessionId, const std::string& username,
+                                SessionJobInfo& jobInfo)
+{
+   // First cache the job info to avoid having the Lru mutex and this one at the same time
+   cacheSessionJobInfo(sessionId, username, jobInfo);
+
+   std::lock_guard<std::mutex> guard(s_jobInfoMutex);
+
+   auto mgrIt = s_pendingJobInfoRequests.find(key);
+   if (mgrIt == s_pendingJobInfoRequests.end())
+   {
+      LOG_DEBUG_MESSAGE("Received delayed job info response - client request already completed for: " + username + ":" + sessionId);
+      return;
+   }
+   boost::shared_ptr<JobInfoRequestManager> mgr = mgrIt->second;
+
+   if (mgr->pendingRequests.size() > 1)
+      LOG_DEBUG_MESSAGE("Sending batch response for: " + std::to_string(mgr->pendingRequests.size()) +
+                        " job info requests for: " + username + ":" + sessionId);
+
+   for (auto reqIt = mgr->pendingRequests.begin(); reqIt != mgr->pendingRequests.end(); ++reqIt)
+   {
+      boost::shared_ptr<JobInfoRequest> jobReq = *reqIt;
+      jobReq->handler(jobInfo, false);
+   }
+
+   s_pendingJobInfoRequests.erase(mgrIt);
+}
+
+void sendJobInfoErrorResponse(const std::string& key, boost::shared_ptr<JobInfoRequest> jobInfoRequest,
+                              const std::string& sessionId, const std::string& username,
+                              core::Error error)
+{
+   std::lock_guard<std::mutex> guard(s_jobInfoMutex);
+
+   auto mgrIt = s_pendingJobInfoRequests.find(key);
+   if (mgrIt == s_pendingJobInfoRequests.end())
+   {
+      LOG_DEBUG_MESSAGE("Received delayed job info error response - client request already completed for: " + username + ":" + sessionId);
+      return;
+   }
+   boost::shared_ptr<JobInfoRequestManager> mgr = mgrIt->second;
+
+   for (auto reqIt = mgr->pendingRequests.begin(); reqIt != mgr->pendingRequests.end(); ++reqIt)
+   {
+      boost::shared_ptr<JobInfoRequest> jobReq = *reqIt;
+      jobReq->errorHandler(error);
+   }
+
+   s_pendingJobInfoRequests.erase(mgrIt);
+}
+
 void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContext, bool resumeSession)
 {
    std::string homeUrl = session::workspaces::workspacesHomeUrlPath();
@@ -1027,6 +1167,8 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
             }
 
             jobInfo.endpoints = *pSessionEndpoints;
+            jobInfo.editor = job_launcher::getEditorFromJob(pJob);
+            jobInfo.submissionTime = pJob->submissionTime;
             cacheSessionJobInfo(pContext->sessionIdentifier(), pContext->context().username, jobInfo);
 
             // with new endpoints, we might need to proxy to load balance to another server
@@ -1513,6 +1655,16 @@ void getLauncherSessionJobInfo(const std::string& sessionId,
       return;
    }
 
+   bool needsRequest;
+   // Create an object to track this request so we can batch calls for the same session
+   boost::shared_ptr<JobInfoRequest> jobInfoRequest = createJobInfoRequest(key, onSessionJobInfo,
+                                                                           onSessionJobInfoError, reason, &needsRequest);
+   if (!needsRequest)
+   {
+      LOG_DEBUG_MESSAGE("Queuing job info request for: " + username + ":" + sessionId + " - reason:" + reason);
+      return;
+   }
+
    auto fetchSessionJobInfo = [=](ExponentialBackoffPtr pBackoff)
    {
 
@@ -1537,13 +1689,15 @@ void getLauncherSessionJobInfo(const std::string& sessionId,
                jobInfo.sessionSslCert = getJobSessionSslCert(pJob, sessionId, username);
                if (jobInfo.sessionSslCert.empty())
                {
-                  onSessionJobInfoError(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+                  sendJobInfoErrorResponse(key, jobInfoRequest, sessionId, username,
+                                           systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
                   return;
                }
             }
          }
-         cacheSessionJobInfo(sessionId, username, jobInfo);
-         onSessionJobInfo(jobInfo, false);
+         jobInfo.editor = job_launcher::getEditorFromJob(pJob);
+         jobInfo.submissionTime = pJob->submissionTime;
+         sendJobInfoSuccessResponse(key, jobInfoRequest, sessionId, username, jobInfo);
       };
 
       Error error = getLauncherSessionEndpoints(
@@ -1553,24 +1707,17 @@ void getLauncherSessionJobInfo(const std::string& sessionId,
                [=](const core::Error& error) {
                   if (error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound)
                   {
-                     SessionJobInfo cachedJobInfo;
-                     // We may be doing this for a few requests in parallel so check for another one caching the job before we run
-                     if (s_sessionJobInfoCache.get(key, &cachedJobInfo))
-                     {
-                        onSessionJobInfo(cachedJobInfo, true);
-                        return;
-                     }
                      if (pBackoff->next())
                      {
                         LOG_DEBUG_MESSAGE("Retrying getLauncherSessionJobInfo: " + key + " - job not found:" + reason);
                         return;
                      }
                   }
-                  onSessionJobInfoError(error);
+                  sendJobInfoErrorResponse(key, jobInfoRequest, sessionId, username, error);
                });
 
        if (error)
-          onSessionJobInfoError(error);
+          sendJobInfoErrorResponse(key, jobInfoRequest, sessionId, username, error);
    };
 
    LOG_DEBUG_MESSAGE("Request to getLauncherSessionJobInfo: " + reason);
@@ -1663,6 +1810,7 @@ Error getSessionProxyPort(
 
       if (isContainerized)
       {
+         LOG_DEBUG_MESSAGE("Getting session endpoints to find session proxy port for: " + username + ":" + sessionId);
          Error error = job_launcher::launcherClient()->getSessionEndpoints(
           sessionId, kSessionProxyDefaultPort, username, getProxyPortRegex,
           [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints,
@@ -1782,8 +1930,11 @@ void addPortTokenCookie(const std::string& portToken,
                         const boost::shared_ptr<AsyncConnectionContext>& pContext)
 {
    std::string path = pContext->request()->proxiedUri();
+   LOG_DEBUG_MESSAGE("In addPortTokenCookie with path:  "+ path + " and uri: " + pContext->request()->uri());
    boost::algorithm::replace_all(path, pContext->request()->uri(), "");
    http::URL completePath(path);
+
+   LOG_DEBUG_MESSAGE("Adding port token cookie with path: " + path);
 
    bool isSecure = options().authCookiesForceSecure() ||
                    options().getOverlayOption("ssl-enabled") == "1" ||
@@ -2371,6 +2522,7 @@ void cacheSessionJobInfo(const std::string& sessionId,
    std::string key = getSessionCacheKey(sessionId, username);
    jobInfo.cacheTime = boost::posix_time::microsec_clock::universal_time();
    s_sessionJobInfoCache.insert(key, jobInfo);
+   LOG_DEBUG_MESSAGE("Cached session job info: " + key + " new size: " + std::to_string(s_sessionJobInfoCache.size()));
 }
 
 void removeCachedSessionJobInfo(const std::string& sessionId,

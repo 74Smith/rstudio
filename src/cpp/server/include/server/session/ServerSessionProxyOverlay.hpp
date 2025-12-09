@@ -29,7 +29,9 @@ struct SessionJobInfo {
    rstudio::job_launcher::client::SessionEndpoints endpoints;
    std::string jobId;
    std::string sessionSslCert;
+   std::string editor;
    boost::posix_time::ptime cacheTime;
+   boost::posix_time::ptime submissionTime;
 };
 
 typedef boost::function<void(const SessionJobInfo&,bool)> SessionJobInfoHandler;
