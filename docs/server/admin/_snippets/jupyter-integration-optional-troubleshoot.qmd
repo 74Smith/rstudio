@@ -5,7 +5,7 @@
     <li>Give your session a name.</li>
     <li>In the **Editor** field, select either <strong>Jupyter Notebooks</strong> or <strong>JupyterLab</strong> as the
       IDE.</li>
-    <li>Click <strong>Start Session</strong>.</li>
+    <li>Click <strong>Launch</strong>.</li>
   </ol>
 
     ![](/admin/images/jupyter-notebook-local.png){width=600 fig-alt="A screenshot of the New Session dialog on the Workbench homepage, configured to launch a new Jupyter Notebook session locally."}

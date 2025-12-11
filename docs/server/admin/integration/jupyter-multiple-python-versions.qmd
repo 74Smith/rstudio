@@ -65,7 +65,7 @@ Administrators can use this method to install an additional version of Python th
       - **Jupyter Notebook** *or*
       - **JupyterLab**
   b. Give your session a name.
-  c. Click **Start Session**.
+  c. Click **Launch**.
 
 ![](/admin/images/jupyter/jupyter-notebook-local.png){fig-align="center" width="600"}
 

@@ -53,11 +53,11 @@ logs for individual sessions using the following steps:
 
     <img class="img-border" src="images/session-logs-1a.png" alt="Workbench Home Page - New Session Button" width="500px"/>
 
-2. Start a new session in Kubernetes (you may wish to clear **Join session when ready**):
+2. Start a new session in Kubernetes (you may wish to clear **Auto-join session**):
 
     <img class="img-border" src="images/session-logs-1b.png" alt="Workbench Home Page - New Session Dialog Box" width="500px" />
 
-3. Click the **Info** button next to the running session:
+3. Click the **Details** button next to the running session:
 
     <img class="img-border" src="images/session-logs-2.png" alt="Workbench Home Page - Info Button" width="500px" />
 

@@ -293,7 +293,7 @@ by running `id rstudio-server` on the  Workbench host machine.
 ## Step 10. Test Workbench with Launcher and Slurm {#test-rstudio-server-pro-with-launcher-and-slurm}
 
 - In your browser, navigate to the Workbench interface and log in.
-- Select **New Session**, then click the **Start Session** button.
+- Select **New Session**, then click the **Launch** button.
 - You can then use the RStudio Session, which is running as a Slurm job.
 
 ## Additional Documentation
