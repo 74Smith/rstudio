@@ -330,6 +330,16 @@ public class PaneConfig extends UserPrefsAccessor.Panes
       return true;
    }
 
+   private final boolean hasTab(JsArrayString tabs, String tab)
+   {
+      for (int idx = 0; idx < tabs.length(); idx++)
+      {
+         if (tabs.get(idx).equals(tab))
+            return true;
+      }
+      return false;
+   }
+
    private final native void spliceTab(JsArrayString tabs, int index) /*-{
       tabs.splice(index, 1);
    }-*/;
