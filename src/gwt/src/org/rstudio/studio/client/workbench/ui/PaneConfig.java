@@ -280,12 +280,6 @@ public class PaneConfig extends UserPrefsAccessor.Panes
             return false;
          }
       }
-      
-      // if we don't have Presentation2 then provide it 
-      if (!hasTab(ts1, PaneManager.PRESENTATIONS_PANE) && !hasTab(ts2, PaneManager.PRESENTATIONS_PANE))
-      {
-         ts2.set(ts2.length(), PaneManager.PRESENTATIONS_PANE);
-      }
 
       // if we don't have Databricks then provide it
       if (RStudioGinjector.INSTANCE.getSession().getSessionInfo().getDatabricksEnabled() &&
@@ -334,16 +328,6 @@ public class PaneConfig extends UserPrefsAccessor.Panes
       }
 
       return true;
-   }
-   
-   private final boolean hasTab(JsArrayString tabs, String tab)
-   {
-      for (int idx = 0; idx < tabs.length(); idx++)
-      {
-         if (tabs.get(idx).equals(tab))
-            return true;
-      }
-      return false;
    }
 
    private final native void spliceTab(JsArrayString tabs, int index) /*-{
