@@ -18,6 +18,7 @@
 #include <shared_core/json/Json.hpp>
 
 #include <core/SocketRpc.hpp>
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
 #include <core/system/User.hpp>
 
@@ -81,6 +82,57 @@ void writeInvalidRequest(boost::shared_ptr<core::http::AsyncConnection> pConnect
    pConnection->writeResponse();
 }
 
+bool validateServerRpcCookie(const http::Request& request, const std::string serverCookieValue, std::string* pUser)
+{
+   // Must have Via header to indicate proxied request
+   std::string via = request.headerValue(kViaHeader);
+   if (!boost::algorithm::contains(via, kViaHeaderValue))
+      return false;
+
+   using namespace http::secure_cookie;
+
+   std::string cookieData;
+   boost::posix_time::ptime expires;
+   boost::optional<boost::posix_time::ptime> loginExpiry;
+   http::secure_cookie::readSecureCookie(serverCookieValue, &cookieData, &expires, &loginExpiry);
+   if (cookieData.empty())
+   {
+      LOG_WARNING_MESSAGE("Invalid server RPC cookie");
+      return false;
+   }
+
+   if (expires < boost::posix_time::second_clock::universal_time())
+   {
+      LOG_WARNING_MESSAGE("Expired servecr RPC Cookie received");
+      return false;
+   }
+
+   // Server-to-Server RPC Format: "<username>:SERVER_NODE_<nodeId> | <expiry> | <HMAC>"
+   std::vector<std::string> parts;
+   boost::algorithm::split(parts, cookieData, boost::is_any_of(kUserAndServerNodeDelim));
+
+   if (parts.size() != 2)
+   {
+      LOG_WARNING_MESSAGE("Malformed server RPC cookie format");
+      return false;
+   }
+
+   std::string username = parts[0];
+   std::string serverNodeId = parts[1];
+
+   if (!boost::algorithm::starts_with(serverNodeId, kServerRpcNodePrefix))
+   {
+      LOG_WARNING_MESSAGE("Malformed server RPC cookie node ID");
+      return false;
+   }
+   std::string nodeId = serverNodeId.substr(strlen(kServerRpcNodePrefix));
+
+   *pUser = username;
+   LOG_DEBUG_MESSAGE("Validated server-to-server RPC cookie for user " + username +
+                     " from node " + nodeId);
+   return true;
+}
+
 // used when clients are sending RPC via TCP
 // ensures messages are sent from a trusted (logged in) user
 bool validateSecureCookie(boost::shared_ptr<core::http::AsyncConnection> pConnection,
@@ -88,6 +140,13 @@ bool validateSecureCookie(boost::shared_ptr<core::http::AsyncConnection> pConnec
                           bool fallbackAllowed)
 {
    const http::Request& request = pConnection->request();
+
+   // We use a special server-to-server cookie for proxying in load balanced setups
+   std::string serverCookieValue = request.cookieValueFromHeader(kServerRpcCookieHeader);
+   if (!serverCookieValue.empty())
+   {
+      return validateServerRpcCookie(request, serverCookieValue, pUser);
+   }
 
    std::string cookieValue = request.cookieValueFromHeader(kRStudioRpcCookieHeader);
    if (cookieValue.empty())
@@ -104,7 +163,6 @@ bool validateSecureCookie(boost::shared_ptr<core::http::AsyncConnection> pConnec
          LOG_WARNING_MESSAGE("Invalid auth cookie supplied for server RPC call");
       return false;
    }
-
 
    auto cookieInStore = session::rpc_refresh::sessionRefreshTokenManager().isCookieInStore(cookieValue);
    if ( !cookieInStore ||cookieInStore.value() == false )

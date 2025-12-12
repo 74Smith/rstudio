@@ -59,7 +59,7 @@ Workbench supports the following settings in `/etc/rstudio/rserver.conf` to cont
 | `auth-openid-email-claim` | `email` | The claim that contains the user's email address. |
 | `auth-openid-name-claim` | `name` | The claim that contains the user's full name. |
 | `auth-openid-posix-id-claim` | None | The claim that contains the user's POSIX ID. |
-| `auth-openid-groups-claim` | None | The claim that contains the user's groups. |
+| `auth-openid-groups-claim` | `groups` | The claim that contains the user's groups. |
 | `auth-openid-posix-name-claim` | None | The claim that contains the user's POSIX username. |
 | `auth-openid-homedir-claim` | None | The claim that contains the user's home directory path. |
 

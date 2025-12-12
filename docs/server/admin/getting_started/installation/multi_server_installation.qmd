@@ -366,7 +366,7 @@ To verify that Workbench is operating correctly, do the following:
     - If using an external load balancer, use the appropriate URL for the load balancer.
     - If not using an external load balancer, use the appropriate URL for one of the nodes in the cluster.
 - Log into Workbench using your username and password.
-- Click the **+ New Session** button. Clear the **Join session when ready** check box. Then, launch four RStudio Pro sessions.
+- Click the **+ New Session** button. Clear the **Auto-join session** check box. Then, launch four RStudio Pro sessions.
 - Once the sessions are running, visit each session and verify that you can use the IDE.
 - SSH into any one of the Workbench nodes and run the following commands:
 

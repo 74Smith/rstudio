@@ -40,6 +40,7 @@ constexpr const char* kPostbackExitCodeHeader = "X-Postback-ExitCode";
 constexpr const char* kRStudioRpcCookieHeader = "X-RS-Session-Server-RPC-Cookie";
 constexpr const char* kRStudioRpcRefreshAuthCreds = "X-RStudio-Refresh-Auth-Creds";
 constexpr const char* kRStudioSessionRequiredHeader = "X-RStudio-Session-Required";
+constexpr const char* kServerRpcCookieHeader = "X-RS-Server-Server-RPC-Cookie";
 constexpr const char* kServerRpcSecretHeader = "X-RS-Session-Server-RPC-Secret";
 constexpr const char* kSessionOriginalUri = "X-RStudio-Session-Original-Uri";
 constexpr const char* kVirtualPathHeader = "X-RStudio-Virtual-Path";
