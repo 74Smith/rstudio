@@ -1,0 +1,36 @@
+name: 'Get Version Metadata'
+description: 'Extract version, flower name, and metadata from the repository'
+outputs:
+  version:
+    description: 'Full version string (e.g., 2024.12.0-daily+123)'
+    value: ${{ steps.extract.outputs.version }}
+  version_major:
+    description: 'Major version number'
+    value: ${{ steps.extract.outputs.major }}
+  version_minor:
+    description: 'Minor version number'
+    value: ${{ steps.extract.outputs.minor }}
+  version_patch:
+    description: 'Patch version number'
+    value: ${{ steps.extract.outputs.patch }}
+  version_suffix:
+    description: 'Version suffix (e.g., daily+123, pro-1)'
+    value: ${{ steps.extract.outputs.suffix }}
+  flower:
+    description: 'Release flower name from version/RELEASE'
+    value: ${{ steps.extract.outputs.flower }}
+  is_pro:
+    description: 'Whether this is a Pro version (true/false)'
+    value: ${{ steps.extract.outputs.is_pro }}
+  commit_hash:
+    description: 'Full commit hash'
+    value: ${{ steps.extract.outputs.commit_hash }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Extract version and metadata
+      id: extract
+      shell: bash
+      run: |
+        "${{ github.action_path }}/extract-version.sh" >> $GITHUB_OUTPUT

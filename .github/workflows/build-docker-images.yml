@@ -1,0 +1,123 @@
+name: Build and Push Docker Images to GHCR
+
+on:
+  push:
+    branches:
+      - main
+      - 'rel-*'
+    paths:
+      - 'docker/**'
+      - 'dependencies/**'
+      - 'version/RELEASE'
+      - '.github/workflows/build-docker-images.yml'
+  workflow_dispatch:
+    inputs:
+      os_filter:
+        description: 'OS filter (all, jammy, rhel8, rhel9, opensuse15, fedora36, or comma-separated list)'
+        required: false
+        default: 'all'
+      arch_filter:
+        description: 'Architecture filter (all, x86_64, arm64, or comma-separated list)'
+        required: false
+        default: 'all'
+      dry_run:
+        description: 'Dry run - build images but do not push to registry'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ghcr.io/${{ github.repository }}/build
+
+jobs:
+  prepare:
+    name: Prepare build metadata
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      version_major: ${{ steps.version.outputs.version_major }}
+      version_minor: ${{ steps.version.outputs.version_minor }}
+      version_patch: ${{ steps.version.outputs.version_patch }}
+      version_suffix: ${{ steps.version.outputs.version_suffix }}
+      flower: ${{ steps.version.outputs.flower }}
+      is_pro: ${{ steps.version.outputs.is_pro }}
+      commit_hash: ${{ steps.version.outputs.commit_hash }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract version and metadata
+        id: version
+        uses: ./.github/actions/get-version-metadata
+
+      - name: Generate build matrix
+        id: matrix
+        uses: ./.github/actions/generate-build-matrix
+        with:
+          os_filter: ${{ github.event.inputs.os_filter || 'all' }}
+          arch_filter: ${{ github.event.inputs.arch_filter || 'all' }}
+
+  build-and-push:
+    name: Build ${{ matrix.os }}-${{ matrix.arch }}
+    runs-on: ${{ matrix.arch == 'x86_64' && 'ubuntu-latest-4x' || 'ubuntu-24.04-arm64-4-core' }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        # v3.6.0 via sha to guard against potential security breaches
+        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate Docker tag
+        id: tag
+        run: |
+          IS_PRO="${{ needs.prepare.outputs.is_pro }}"
+          OS="${{ matrix.os }}"
+          ARCH="${{ matrix.arch }}"
+          FLOWER="${{ needs.prepare.outputs.flower }}"
+
+          if [ "$IS_PRO" = "true" ]; then
+            DOCKER_TAG="pro-${OS}-${ARCH}-${FLOWER}"
+          else
+            DOCKER_TAG="${OS}-${ARCH}-${FLOWER}"
+          fi
+
+          echo "docker_tag=${DOCKER_TAG}" >> $GITHUB_OUTPUT
+          echo "Docker tag: ${DOCKER_TAG}"
+
+      - name: Build and push Docker image
+        # v6.18.0 via sha to guard against potential security breaches
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83
+        with:
+          context: .
+          file: docker/jenkins/Dockerfile.${{ matrix.os }}
+          platforms: linux/${{ matrix.docker_arch }}
+          push: ${{ !inputs.dry_run }}
+          tags: ${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.docker_tag }}
+          build-args: |
+            ARCH=${{ matrix.docker_arch }}
+            GITHUB_LOGIN=${{ github.actor }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Image digest
+        run: echo "Image pushed with tag ${{ steps.tag.outputs.docker_tag }}"

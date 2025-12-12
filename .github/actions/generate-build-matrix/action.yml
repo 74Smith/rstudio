@@ -1,0 +1,26 @@
+name: 'Generate Build Matrix'
+description: 'Generate a GitHub Actions build matrix for Docker image builds'
+inputs:
+  os_filter:
+    description: 'OS filter: comma-separated list or "all"'
+    required: false
+    default: 'all'
+  arch_filter:
+    description: 'Architecture filter: comma-separated list or "all"'
+    required: false
+    default: 'all'
+outputs:
+  matrix:
+    description: 'JSON matrix for GitHub Actions strategy'
+    value: ${{ steps.generate.outputs.matrix }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Generate matrix
+      id: generate
+      shell: bash
+      run: |
+        MATRIX=$("${{ github.action_path }}/generate-matrix.sh" "${{ inputs.os_filter }}" "${{ inputs.arch_filter }}")
+        echo "matrix=${MATRIX}" >> $GITHUB_OUTPUT
+        echo "Generated matrix: ${MATRIX}"

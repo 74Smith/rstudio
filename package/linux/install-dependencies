@@ -23,10 +23,14 @@ if $install_cmake ; then
 	wget https://www.cmake.org/files/v3.25/$CMAKE_TARBALL
 	tar xf $CMAKE_TARBALL
 	cd $CMAKE_VERSION
-	./bootstrap 
+	./bootstrap
 	make
-	sudo make install
-        
+	if [ "$EUID" -eq 0 ]; then
+		make install
+	else
+		sudo make install
+	fi
+
         # after installing the new cmake, we need to forget the old locations
         # otherwise, cmake will crash
         hash -r
@@ -43,7 +47,11 @@ if ! command -v patchelf &> /dev/null; then
 	cd patchelf-0.9
 	./configure
 	make
-	sudo make install
+	if [ "$EUID" -eq 0 ]; then
+		make install
+	else
+		sudo make install
+	fi
 	cd ..
 	rm -rf patchelf-0.9
 	rm -f patchelf-0.9.tar.gz
