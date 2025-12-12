@@ -86,6 +86,7 @@ Installing Python is optional unless you need to integrate Workbench with VS Cod
   ## Air-gapped (offline) environments
   For air-gapped (offline) environments, download the files on a connected machine and securely copy them to the air-gapped environment following your approved process. Then, proceed to [Step 3. Activate license](#activate-license) and follow the offline activation option.
   :::
+
 ## Step 3. Activate license {#activate-license}
 
 - Run the following command to determine the status of your license and verify
@@ -94,6 +95,11 @@ that your evaluation license is active:
   ```bash
   sudo rstudio-server license-manager status
   ```
+
+  :::{.callout-note collapse="true"}
+  ## License file activation *(recommended)*
+  If you were provided a license file, follow the steps in the [License activation - License file](../../license_management/license_management.html#license-file) section to activate your license.
+  :::
 
   :::{.callout-note collapse="true"}
   ## Using online activation
