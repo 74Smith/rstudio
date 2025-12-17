@@ -96,11 +96,12 @@ The provided configuration options can configure the policy module to be compati
   ```
 
 If any errors occur when building or installing the module, then resolve them with changes to `workbench.te` or `workbench.if`. The necessary changes depend on your base policy. For more information, consult these guides:
-    - Your Linux distribution's SELinux documentation
-    - Your SELinux base policy's documentation
-    - [SELinux Reference Policy](https://github.com/SELinuxProject/refpolicy/wiki) documentation
-    - [Quick start to write a custom SELinux policy](https://access.redhat.com/articles/6999267)
-    - [Writing a custom SELinux policy](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/writing-a-custom-selinux-policy_using-selinux)
+
+- Your Linux distribution's SELinux documentation
+- Your SELinux base policy's documentation
+- [SELinux Reference Policy](https://github.com/SELinuxProject/refpolicy/wiki) documentation
+- [Quick start to write a custom SELinux policy](https://access.redhat.com/articles/6999267)
+- [Writing a custom SELinux policy](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/writing-a-custom-selinux-policy_using-selinux)
 
 ## Step 2. Set SELinux booleans {#selinux-booleans}
 
