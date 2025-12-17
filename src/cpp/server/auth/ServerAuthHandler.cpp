@@ -999,6 +999,9 @@ Error isUserLicensed(const system::User& user,
       if (error)
          return error;
 
+      // Update the cached active user count again
+      std::tie(numActiveUsers, error) = overlay::getActiveUserCount(connection);
+
       if(isSigningIn)
       {
          // If the user is signing in, we need to update their last sign-in time

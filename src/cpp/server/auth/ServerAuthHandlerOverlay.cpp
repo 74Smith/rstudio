@@ -56,6 +56,8 @@ boost::mutex s_mutex;
 // tracks the last id of the last user modified so we can determine if cached user data might be stale
 std::string s_userListUid;
 
+// when licensed users > 0, updated periodically for license warnings - avoids extra DB queries during session start
+std::atomic<size_t> s_cachedActiveUsersCount{0};
 
 namespace {
 
@@ -98,6 +100,9 @@ Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
                      std::to_string(numActive));
 
    *pNumActiveUsers = numActive;
+
+   s_cachedActiveUsersCount.store(numActive);
+
    return Success();
 }
 
@@ -228,11 +233,8 @@ FilePath namedUsersLockFile()
    return getServerPathOption(kSharedStoragePath).completeChildPath("users.lock");
 }
 
-Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& lock,
-                                     const boost::shared_ptr<IConnection>& connection)
+Error writeUserLicenseFileToDatabase(const boost::shared_ptr<IConnection>& connection)
 {
-   BOOST_ASSERT(lock.owns_lock());
-
    // gain exclusive access to the file
    for (int numAttempts = 0; numAttempts < 30; ++numAttempts)
    {
@@ -375,11 +377,8 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
                       ERROR_LOCATION);
 }
 
-Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
-                          const boost::shared_ptr<IConnection>& connection)
+Error readLicenseMetaData(const boost::shared_ptr<IConnection>& connection, bool retry)
 {
-   BOOST_ASSERT(lock.owns_lock());
-
    Query query = connection->query("SELECT uid FROM licensed_users_metadata")
          .withOutput(s_userListUid);
 
@@ -396,23 +395,39 @@ Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
       if (namedUsersFile().exists() && !getServerBoolOption(kUserProvisioningEnabled))
       {
          // previous named users file exists - attempt to port it to the database
-         Error error = writeUserLicenseFileToDatabase(lock, connection);
+         Error error = writeUserLicenseFileToDatabase(connection);
          if (error)
             return error;
       }
       else
       {
          // no previous named users file exists - simply generate new metadata
-         s_userListUid = core::system::generateUuid(false);
-         LOG_DEBUG_MESSAGE("Read license meta - set user list uid to " + s_userListUid);
+         std::string newUserListUid = core::system::generateUuid(false);
+         LOG_DEBUG_MESSAGE("Attempting to define a new userListUid: " + newUserListUid);
 
          Query metadataQuery = connection->query("INSERT INTO licensed_users_metadata (uid) SELECT (:uid) "
                                                     "WHERE NOT EXISTS (SELECT uid FROM licensed_users_metadata)")
-               .withInput(s_userListUid);
+               .withInput(newUserListUid);
 
          error = connection->execute(metadataQuery);
          if (error)
             return error;
+         if (metadataQuery.getAffectedRows() == 1)
+         {
+            boost::unique_lock<boost::mutex> lock(s_mutex);
+
+            s_userListUid = newUserListUid;
+         }
+         else // Someone else beat us to it so retry once - this might happen in a load balanced situation on a new database
+         {
+            LOG_DEBUG_MESSAGE("Retrying initial update of the userListUid - our attempt failed");
+            if (retry)
+               readLicenseMetaData(connection, false /* don't retry again */);
+            else
+               return systemError(boost::system::errc::state_not_recoverable,
+                                  "Could not access or define a database userListUid - used for authenticating cookies",
+                                  ERROR_LOCATION);
+         }
       }
    }
 
@@ -451,44 +466,34 @@ Error initializeNamedUsers()
 {
    boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
 
-   // TODO - This mutex is ambiguous and used for everything under the sun in this module. What is it meant to protect here?
-   //        Does this entire function need to be under the lock? why? See issue # 7549
-   boost::unique_lock<boost::mutex> lock(s_mutex);
-
-   Error error = readLicenseMetaData(lock, connection);
+   Error error = readLicenseMetaData(connection, true /* retry if our attempt to populate fails */);
    if (error)
       return error;
 
+   Transaction transaction(connection);
+   size_t numActiveUsers = 0;
+   std::tie(numActiveUsers, error) = overlay::getActiveUserCount(connection);
+   if (error)
+      return error;
+   transaction.commit();
+         
    // ensure that there are not too many active users defined in the list
    // if so, log an error
    const unsigned int userLimit = activation::users();
-   for (int i = 0; i < 3; ++i)
+   if (userLimit > 0)
    {
-      if (userLimit > 0)
-      {
-         Transaction transaction(connection);
-         size_t numActiveUsers = 0;
-         std::tie(numActiveUsers, error) = overlay::getActiveUserCount(connection);
-         if (error)
-            return error;
-            
-         if (numActiveUsers > userLimit)
-            LOG_ERROR_MESSAGE("Active user limit exceeded by " + safe_convert::numberToString(numActiveUsers - userLimit) + ". "
-                              "There are " + safe_convert::numberToString(numActiveUsers) + " active users "
-                              "but license only supports a maximum of " + safe_convert::numberToString(userLimit) + 
-                              ". Please contact your Posit account team to increase your user limit.");
-         if (numActiveUsers == userLimit)
-            LOG_WARNING_MESSAGE("Active user limit reached at " + safe_convert::numberToString(userLimit) + " users. "
-                                "Please contact your Posit account team to increase your user limit.");                       
+      if (numActiveUsers > userLimit)
+         LOG_ERROR_MESSAGE("Active user limit exceeded by " + safe_convert::numberToString(numActiveUsers - userLimit) + ". "
+                           "There are " + safe_convert::numberToString(numActiveUsers) + " active users "
+                           "but license only supports a maximum of " + safe_convert::numberToString(userLimit) + 
+                           ". Please contact your Posit account team to increase your user limit.");
+      if (numActiveUsers == userLimit)
+         LOG_WARNING_MESSAGE("Active user limit reached at " + safe_convert::numberToString(userLimit) + " users. "
+                             "Please contact your Posit account team to increase your user limit.");                       
 
-         transaction.commit();
-         return Success();
-      }
    }
 
-   error.addProperty("description",
-                     "Could not fix user table after 3 tries - try again later (database contention may be high)");
-   return error;
+   return Success();
 }
 
 namespace overlay {
@@ -602,11 +607,20 @@ Error lockUser(boost::asio::io_context& ioContext,
 
       transaction.commit();
 
-      // Update license metadata - this will cause existing users that are signed in to be required to sign back in
-      // to ensure that they are not locked out
+      // Update license metadata - we'll revalidate all cookies against the database. Any locked users will be invalidated
       error = updateLicenseMetaData(connection);
       if (error)
          return error;
+      
+      // Log for the admin and also update the cached active users to update any user warnings
+      size_t numActiveUsers;
+      error = getNumActiveUsers(connection, &numActiveUsers);
+      if (error)
+      {
+         error.addProperty("description", "Database error occurred while determining active users");
+      }
+      else
+         LOG_INFO_MESSAGE("After lock user - num active users is: " + std::to_string(numActiveUsers));
    }
 
    // After the connection has been returned, invalidate the user session and
@@ -972,42 +986,33 @@ bool canStaySignedIn()
    return getServerBoolOption(kAuthStaySignedIn);
 }
 
+int getCachedActiveUserCount()
+{
+   return s_cachedActiveUsersCount.load();
+}
+
 bool shouldShowUserLicenseWarning()
 {
    // if name user licensing is not enabled, we should not show the license warning bar
-   if (activation::users() == 0)
+   uint32_t licensedUserCt = activation::users();
+   if (licensedUserCt == 0)
       return false;
-
-   // check to see if the number of active users is greater than the allowed amount
-   boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::milliseconds(250), &connection))
-   {
-      LOG_DEBUG_MESSAGE("Could not determine if license bar should be shown - "
-                         "could not get database connection");
-      return false;
-   }
 
    size_t numActiveUsers = 0;
-   Error error; 
-   std::tie(numActiveUsers, error) = getActiveUserCount(connection);
-   if (error)
-   {
-      LOG_DEBUG_MESSAGE("Could not determine if license bar should be shown - named user "
-                         "licensing system temporarily unavailable: " + error.getMessage());
-      return false;
-   }
+   numActiveUsers = getCachedActiveUserCount();
 
    // We want to actually return the named user limit here, not the grace value.
-   return numActiveUsers > activation::users();
+   return numActiveUsers > licensedUserCt;
 }
 
 bool isUserListCookieValid(const std::string& cookieValue)
 {
-   boost::unique_lock<boost::mutex> lock(s_mutex);
+   std::string curUserListUid = getUserListCookieValue();
 
-   LOG_DEBUG_MESSAGE("Validating user-list-id cookie value " + cookieValue + " against " + s_userListUid);
-   if (boost::starts_with(cookieValue, s_userListUid))
+   if (boost::starts_with(cookieValue, curUserListUid))
       return true;
+
+   LOG_DEBUG_MESSAGE("Found invalid user-list cookie: " + cookieValue + " checking database in case it changed - current value: " + curUserListUid);
 
    // the user list uid did not match - it is possible that our cached value
    // is stale with respect to the database, so ensure that is not the case
@@ -1022,16 +1027,18 @@ bool isUserListCookieValid(const std::string& cookieValue)
       return true;
    }
 
-   Error error = readLicenseMetaData(lock, connection);
+   Error error = readLicenseMetaData(connection, false /* no retry required */);
    if (error)
    {
       error.addProperty("description", "Could not determine if user cookie is valid");
       LOG_ERROR(error);
       return true;
    }
-   LOG_DEBUG_MESSAGE("Refreshed cached userListUid. Checking " + cookieValue + " against " + s_userListUid);
 
-   return boost::starts_with(cookieValue, s_userListUid);
+   curUserListUid = getUserListCookieValue();
+   LOG_DEBUG_MESSAGE("Refreshed cached userListUid. Checking " + cookieValue + " against " + curUserListUid);
+
+   return boost::starts_with(cookieValue, curUserListUid);
 }
 
 std::string getUserListCookieValue()
@@ -1167,6 +1174,15 @@ void handleDistributedEvent(const DistributedEvent& event)
       // Since one or more users were locked on a remote node, and their rpc cookies
       // removed from the database, need to clear the in-memory cache of cookies on this node.
       session::rpc_refresh::sessionRefreshTokenManager().clearCookieCache();
+
+      // Calling this here to update the cached active user count and provide diagnostics
+      size_t numActiveUsers;
+      std::tie(numActiveUsers, error) = overlay::getActiveUserCount(nullptr);
+      if (error)
+         LOG_ERROR(error);
+      else
+         LOG_DEBUG_MESSAGE("Number of active users is now: " + std::to_string(numActiveUsers));
+        
    }
 }
 

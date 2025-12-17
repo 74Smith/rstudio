@@ -173,6 +173,11 @@ public:
 
    Error readProfiles()
    {
+      {
+         std::lock_guard<std::mutex> guard(cacheMutex_);
+         userProfileCache_.clear();
+      }
+
       using namespace boost::property_tree;
       LOCK_MUTEX(mutex_)
       {
@@ -297,6 +302,14 @@ public:
    {
       UserProfile userProfile;
 
+      // Check the cache...
+      {
+         std::lock_guard<std::mutex> guard(cacheMutex_);
+         auto cacheIt = userProfileCache_.find(username);
+         if (cacheIt != userProfileCache_.end())
+            return cacheIt->second;
+      }
+
       LOCK_MUTEX(mutex_)
       {
          // spin through tree and progressively merge profile info
@@ -348,6 +361,10 @@ public:
       }
       END_LOCK_MUTEX
 
+      {
+         std::lock_guard<std::mutex> guard(cacheMutex_);
+         userProfileCache_[username] = userProfile;
+      }
       return userProfile;
    }
 
@@ -533,6 +550,8 @@ private:
    ptree profileTree_;
    std::string profileFile_;
    std::unordered_map<core::FilePath, boost::shared_ptr<core::json::Object>> positronEnforcedSettings_;
+   std::mutex cacheMutex_;
+   std::map<std::string,UserProfile> userProfileCache_;
 };
 
 // static user profiles singleton

@@ -103,7 +103,7 @@ void removePendingLaunch(const std::string& username)
 
    using namespace user_profiles;
    UserProfile profile = profileForUser(username);
-   if (maxSessions > 0 || (profile.sessionLimit != boost::none && profile.sessionLimit > 0))
+   if (maxSessions > 0 || (profile.sessionLimit != boost::none && profile.sessionLimit.get() > 0))
    {
       LOCK_MUTEX(s_licenseMutex)
       {
@@ -337,6 +337,7 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
 
       if (profile.sessionLimit != boost::none && profile.sessionLimit.get() > 0)
       {
+         LOG_DEBUG_MESSAGE("Found session limit: " + std::to_string(profile.sessionLimit.get()));
          int userSessions = 0;
          for (const server_core::sessions::SessionInfo& info : activeSessions)
          {
@@ -433,13 +434,12 @@ void getLauncherSessionLimit(const std::string& username,
                              boost::function<void(bool, bool)> onComplete,
                              const http::ErrorHandler& onError)
 {
-   int maxUsers = core::activation::users();
    int maxSessions = core::activation::sessions();
    using namespace user_profiles;
    UserProfile profile = profileForUser(username);
    if (maxSessions <= 0 && profile.sessionLimit == boost::none)
    {
-      LOG_DEBUG_MESSAGE("Skipping session limit check for user: " + username + " no session limit in place (max users: " + std::to_string(maxUsers));
+      LOG_DEBUG_MESSAGE("Skipping session limit check for user: " + username + " no session limit in place");
 
       // we're done - there is no license limit in place
       onComplete(false, false);
@@ -474,12 +474,11 @@ Error getSessionLimit(const std::string& username,
 {
    *pLicenseLimitedSession = false;
 
-   int maxUsers = core::activation::users();
    int maxSessions = core::activation::sessions();
    using namespace user_profiles;
    UserProfile profile = profileForUser(username);
 
-   if (maxUsers > 0 || maxSessions > 0 || profile.sessionLimit != boost::none)
+   if (maxSessions > 0 || profile.sessionLimit != boost::none)
    {
       *pLicenseLimitedSession = true;
 

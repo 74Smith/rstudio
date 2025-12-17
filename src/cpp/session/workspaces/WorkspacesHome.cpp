@@ -397,7 +397,8 @@ private:
       // when compared against lastUpdate so assuming 30s from now unless delay
       // is provided.
       if (timestamp == 0           || // client's first request
-          lastUpdate_ == 0)           // server's first request
+          lastUpdate_ == 0         || // server's first request
+          needsImmediateRefresh_)     // an event came in in between requests
          delay = 0;
 
       return delay;

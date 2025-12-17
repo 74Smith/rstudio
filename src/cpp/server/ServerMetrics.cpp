@@ -88,15 +88,6 @@ public:
    virtual void httpEndHandler(const core::http::AsyncConnection& connection)
    {
       pHttpHandlersInFlight_->Decrement();
-
-      const core::http::Request& request = connection.request();
-      boost::posix_time::ptime startTime = request.startTime();
-      if (!startTime.is_not_a_date_time())
-      {
-         boost::posix_time::time_duration handlerDuration = boost::posix_time::microsec_clock::universal_time() - startTime;
-         if (handlerDuration.total_milliseconds() > 100)
-            LOG_DEBUG_MESSAGE("Slow request handler for: " + request.debugInfo() + " spent: " + std::to_string(handlerDuration.total_milliseconds()) + "ms on thread");
-      }
    }
 
    // Some job_status connections are just passively closed in the constructor and there's no access to 
