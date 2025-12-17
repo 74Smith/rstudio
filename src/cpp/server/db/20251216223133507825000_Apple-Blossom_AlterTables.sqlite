@@ -1,0 +1,7 @@
+CREATE INDEX IF NOT EXISTS active_session_metadata_user_id_index ON active_session_metadata(user_id);
+CREATE INDEX IF NOT EXISTS licensed_users_user_name_index ON licensed_users(user_name);
+CREATE INDEX IF NOT EXISTS licensed_users_posix_name_index ON licensed_users(posix_name);
+
+UPDATE schema_version
+SET current_version = '20251216223133507825000',
+    release_name = 'Apple Blossom';

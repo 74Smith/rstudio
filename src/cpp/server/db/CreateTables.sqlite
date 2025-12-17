@@ -223,6 +223,16 @@ CREATE TABLE active_session_metadata(
 /* Index for quick sorting by sign in time */
 CREATE INDEX licensed_users_sign_in_index ON licensed_users(last_sign_in);
 
+/* Index for active_session_metadata user_id lookups */
+CREATE INDEX active_session_metadata_user_id_index ON active_session_metadata(user_id);
+
+/* Index for licensed_users lookup by user_name */
+CREATE INDEX licensed_users_user_name_index ON licensed_users(user_name);
+
+
+/* Index for licensed_users lookup by posix_name */
+CREATE INDEX licensed_users_posix_name_index ON licensed_users(posix_name);
+
 /* Stores metadata associated with the current licensed users */
 CREATE TABLE licensed_users_metadata(
    /* Randomly generated unique ID associated with the current locked users */
@@ -690,4 +700,4 @@ CREATE TABLE IF NOT EXISTS rpc_cookies (
    FOREIGN KEY (refresh_token_key) REFERENCES session_refresh_tokens(refresh_token_key) ON DELETE CASCADE
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20251118050558637825513', 'Apple Blossom');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20251216223133507825000', 'Apple Blossom');
