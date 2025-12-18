@@ -199,12 +199,23 @@ export interface RpcError {
   error: ApiError
 }
 
-export interface AwsRolesResult {
+// discriminated union type for AwsRolesResult
+// API is guaranteed to return role_arns only if result is true
+export type AwsRolesResult = {
   error?: ApiError
   result: boolean
   role_arns?: string[]
   role_session_name?: string
-}
+} & (
+  | {
+      result: true
+      role_arns: string[]
+    }
+  | {
+      result: false
+      role_arns: never
+    }
+)
 
 export interface DatabricksInstance {
   name: string

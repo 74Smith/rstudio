@@ -391,6 +391,37 @@ export const useOAuthProviders = () => {
   })
 }
 
+export const useSnowflakeRoles = () => {
+  const apiClient = useApiClient()
+  return useQuery({
+    queryKey: ["snowflakeRoles"],
+    queryFn: async () => {
+      const result = await apiClient.getSnowflakeRoles()
+      if (result.error) {
+        throw new HttpError(result.error)
+      }
+      return result
+    }
+  })
+}
+
+export const useAwsRoles = () => {
+  const apiClient = useApiClient()
+  return useQuery({
+    queryKey: ["awsRoles"],
+    queryFn: async () => {
+      const result = await apiClient.getAwsRoles()
+      if (result.error) {
+        throw new HttpError(result.error)
+      }
+      if (!result.result) {
+        return []
+      }
+      return result.role_arns.sort((a: string, b: string) => a.localeCompare(b))
+    }
+  })
+}
+
 export const useLauncherGetInfo = () => {
   const apiClient = useApiClient()
   return useQuery({

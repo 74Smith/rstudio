@@ -15,7 +15,7 @@ export interface Credentials {
 }
 
 export const CredentialsContext = createContext<Credentials>({
-  aws: new AWS(apiClient),
+  aws: new AWS([]),
   databricks: new Databricks(apiClient),
   snowflake: new Snowflake(apiClient),
   customOAuth: new CustomOAuth(apiClient)

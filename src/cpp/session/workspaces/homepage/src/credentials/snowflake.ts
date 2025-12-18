@@ -46,11 +46,13 @@ export class Snowflake extends Credential<SnowflakeRole> {
   apiClient: ApiClient
 
   existingCredentials: ZodSnowflakeIntegration[] = []
+  existingRolesResult?: SnowflakeRolesResult
 
   constructor(
     apiClient: ApiClient,
     accounts = new Map<string, ZodSnowflakeIntegration>(),
-    existingProvider?: ZodOAuthProvider
+    existingProvider?: ZodOAuthProvider,
+    existingRolesResult?: SnowflakeRolesResult
   ) {
     super(DEFAULT_SNOWFLAKE_ROLE, "uid")
     this.apiClient = apiClient
@@ -66,6 +68,10 @@ export class Snowflake extends Credential<SnowflakeRole> {
           return int.type === "snowflake"
         }
       )
+    }
+
+    if (existingRolesResult) {
+      this.existingRolesResult = existingRolesResult
     }
   }
   private idIdx = 0
@@ -151,41 +157,13 @@ export class Snowflake extends Credential<SnowflakeRole> {
    * Populates available Snowflake roles.
    */
   public async fetchCredentials() {
-    // Query the Workbench server for available Snowflake accounts.
-    /*
-    let accountsResult: SnowflakeAccountsResult
-    try {
-      accountsResult = await this.apiClient.getSnowflakeAccounts()
-    } catch (_err) {
-      throw Error("There was an error parsing the response from the server")
-    }
-
-    if (accountsResult.error) {
-      throw Error(`Could not fetch Snowflake accounts: ${accountsResult.error.message}`)
-    }
-    if (!accountsResult.result || !accountsResult.accounts) {
-      // No Snowflake accounts configured.
-      return []
-    }
-    */
-
     for (const entry of this.existingCredentials) {
       this.accounts.set(entry.account_id, entry)
     }
 
-    // Query the Workbench server for available Snowflake roles.
-    let rolesResult: SnowflakeRolesResult
-    try {
-      rolesResult = await this.apiClient.getSnowflakeRoles()
-    } catch (_err) {
-      throw Error("There was an error parsing the response from the server")
-    }
+    const rolesResult = this.existingRolesResult
 
-    if (rolesResult.error) {
-      throw Error(`Could not fetch Snowflake roles: ${rolesResult.error.message}`)
-    }
-
-    if (!rolesResult.result || !rolesResult.roles) {
+    if (!rolesResult?.result || !rolesResult.roles) {
       // No Snowflake accounts configured.
       return []
     }

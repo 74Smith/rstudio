@@ -59,7 +59,6 @@ export function SnowflakeControl({ snowflake, select, className, ...props }: Sno
     }
 
     const onCredentials = (roles: SnowflakeRole[]) => {
-      console.log("SnowflakeControl onCredentials", roles)
       setRoles(roles.filter((role) => (props.canUse ? snowflake.canUse(role.uid) : true)))
     }
 
