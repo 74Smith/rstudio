@@ -1,4 +1,6 @@
 import { Credential } from "./credential"
+import type { AwsRolesResult } from "@/lib/api/types"
+import type { ApiClient } from "@/lib/api/api_client"
 
 const DEFAULT_AWS_ROLE = "default-aws-role"
 
@@ -7,12 +9,12 @@ export interface AWSEvents {
 }
 
 export class AWS extends Credential<string> {
-  existingRoles: string[]
+  apiClient: ApiClient
 
-  constructor(existingRoles: string[]) {
+  constructor(apiClient: ApiClient) {
     super(DEFAULT_AWS_ROLE)
+    this.apiClient = apiClient
     this.providerName = "AWS"
-    this.existingRoles = existingRoles
   }
 
   getCredentialName(role?: string) {
@@ -21,7 +23,34 @@ export class AWS extends Credential<string> {
     return truncated ?? foundRole ?? "AWS"
   }
 
+  /**
+   * Populates available AWS roles.
+   */
   public async fetchCredentials() {
-    return this.existingRoles
+    let result: AwsRolesResult
+    try {
+      // TODO: zod here
+      result = await this.apiClient.getAwsRoles()
+    } catch (_err) {
+      throw Error("There was an error parsing the response from the server")
+    }
+
+    if (result.error?.error) {
+      if (result.error.error.code == 21) {
+        // not allowed by license. Return empty array
+        return []
+      }
+
+      throw Error(`Could not fetch AWS roles: ${result.error.message}`)
+    }
+
+    if (!result.result) {
+      // No AWS roles available.
+      return []
+    }
+
+    const roles: string[] = result.role_arns ?? []
+    roles.sort((a: string, b: string) => a.localeCompare(b))
+    return roles
   }
 }
