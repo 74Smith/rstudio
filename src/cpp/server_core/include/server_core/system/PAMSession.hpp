@@ -16,6 +16,7 @@
 #include <server_core/system/Pam.hpp>
 
 #include <core/system/Environment.hpp>
+#include <shared_core/system/SyslogDestination.hpp>
 
 namespace rstudio {
 namespace core {
@@ -46,7 +47,7 @@ public:
       status_ = ::pam_setcred(pamh_, PAM_ESTABLISH_CRED | defaultFlags_);
       if (status_ != PAM_SUCCESS)
       {
-         LOG_ERROR_MESSAGE("pam_setcred failed: " + lastError());
+         safeLogToSyslog("pam_setcred", log::LogLevel::ERR, "pam_setcred failed: " + lastError());
          return status_;
       }
 
@@ -54,7 +55,7 @@ public:
       status_ = ::pam_open_session(pamh_, defaultFlags_);
       if (status_ != PAM_SUCCESS)
       {
-         LOG_ERROR_MESSAGE("pam_open_session failed: " + lastError());
+         safeLogToSyslog("pam_setcred", log::LogLevel::ERR, "pam_open_session failed: " + lastError());
          return status_;
       }
 
@@ -63,7 +64,7 @@ public:
       status_ = ::pam_get_item(pamh_, PAM_USER, (const void **)&pUser);
       if (status_ != PAM_SUCCESS)
       {
-         LOG_ERROR_MESSAGE("pam_get_item failed: " + lastError());
+         safeLogToSyslog("pam_get_item", log::LogLevel::ERR, "pam_get_item failed: " + lastError());
          return status_;
       }
       if (pUser != NULL)
@@ -102,12 +103,12 @@ public:
       // close the session
       status_ = ::pam_close_session(pamh_, defaultFlags_);
       if (status_ != PAM_SUCCESS)
-         LOG_ERROR_MESSAGE("pam_close_session failed: " + lastError());
+         safeLogToSyslog("pam_close", log::LogLevel::ERR, "pam_close_session failed: " + lastError());
 
       // delete the credentials
       status_ = ::pam_setcred(pamh_, PAM_DELETE_CRED | defaultFlags_);
       if (status_ != PAM_SUCCESS)
-         LOG_ERROR_MESSAGE("pam_setcred failed: " + lastError());
+         safeLogToSyslog("pam_setcred", log::LogLevel::ERR, "pam_setcred failed: " + lastError());
 
       // call base
       PAM::close();
