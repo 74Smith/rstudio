@@ -101,13 +101,14 @@ Common components
 * getpass (MIT license)
 * good-listener (MIT license)
 * Google Web Toolkit (Apache license)
+* GoogleTest (BSD license)
 * gsl-lite (MIT license)
 * gwt-websockets (Apache license)
 * gzlog (zlib license)
 * har-validator (ISC license)
-* has (MIT license)
 * has-ansi (MIT license)
 * has-flag (MIT license)
+* hasown (MIT license)
 * hawk (BSD license)
 * hoek (BSD license)
 * hoist-non-react-statics (BSD license)
@@ -131,10 +132,10 @@ Common components
 * isstream (MIT license)
 * jayson (MIT license)
 * jQuery (MIT license)
-* jsdiff (BSD 3-Clause license)
 * js-tokens (MIT license)
 * js-yaml (MIT license)
 * jsbn (MIT license)
+* jsdiff (BSD license)
 * jsdom (MIT license)
 * json-parse-even-better-errors (MIT license)
 * json-schema (AFLv2.1, BSD licenses)
@@ -152,7 +153,6 @@ Common components
 * linkify-it (MIT license)
 * lodash (MIT license)
 * loose-envify (MIT license)
-* lru-cache (ISC license)
 * markdown-it (MIT license)
 * markdown-it-attrs (MIT license)
 * MathJax (Apache license)
@@ -271,7 +271,6 @@ Common components
 * @xterm/addon-web-links (MIT license)
 * @xterm/xterm (MIT license)
 * y18n (ISC license)
-* yallist (ISC license)
 * yaml (ISC license)
 * yaml-cpp (MIT license)
 * yargs (MIT license)
@@ -291,22 +290,20 @@ Desktop components
 ------------------
 * ajv (MIT license)
 * ajv-formats (MIT license)
+* ansi-regex (MIT license)
 * ansi-styles (MIT license)
 * async (MIT license)
-* at-least-node (ISC license)
 * atomically (MIT license)
 * Babel.js (MIT license)
 * balanced-match (MIT license)
 * base64-js (MIT license)
 * bindings (MIT license)
 * brace-expansion (MIT license)
-* chalk (MIT license)
 * color (MIT license)
 * color-convert (MIT license)
 * color-name (MIT license)
 * color-string (MIT license)
 * @colors/colors (MIT license)
-* colorspace (MIT license)
 * commander (MIT license)
 * concat-map (MIT license)
 * conf (MIT license)
@@ -318,44 +315,48 @@ Desktop components
 * debug (MIT license)
 * dir-compare (MIT license)
 * dot-prop (MIT license)
+* eastasianwidth (MIT license)
 * Electron (MIT license)
 * electron-store (MIT license)
+* emoji-regex (MIT license)
 * enabled (MIT license)
 * entities (BSD license)
 * env-paths (MIT license)
 * estree-walker (MIT license)
 * fast-deep-equal (MIT license)
-* fast-uri (BSD license)
+* fast-uri version 3.1.0 (BSD license)
+* fast-uri version 3.0.6 (BSD license)
 * fecha (MIT license)
 * file-uri-to-path (MIT license)
 * fn.name (MIT license)
-* fs-extra (MIT license)
-* fs.realpath (ISC license)
+* foreground-child (ISC license)
 * glob (ISC license)
 * glossy (MIT license)
-* graceful-fs (ISC license)
-* has-flag (MIT license)
 * i18next (MIT license)
-* inflight (ISC license)
 * inherits (ISC license)
-* is-arrayish (MIT license)
+* is-fullwidth-code-point (MIT license)
 * is-stream (MIT license)
+* @isaacs/balanced-match (MIT license)
+* @isaacs/brace-expansion (MIT license)
+* @isaacs/cliui (ISC license)
 * isexe (ISC license)
-* @jridgewell/sourcemap-codec version 1.5.4 (MIT license)
+* jackspeak (BlueOak license)
+* @jridgewell/sourcemap-codec version 1.5.5 (MIT license)
 * @jridgewell/sourcemap-codec version 1.5.0 (MIT license)
 * JSCustomBadge (MIT license)
 * json-schema-traverse (MIT license)
 * json-schema-typed (BSD license)
-* jsonfile (MIT license)
 * kuler (MIT license)
 * line-reader (MIT license)
 * lodash (MIT license)
 * logform (MIT license)
+* lru-cache (ISC license)
 * magic-string (MIT license)
 * @malept/cross-spawn-promise (Apache license)
 * mimic-function (MIT license)
 * minimatch (ISC license)
-* minimist (MIT license)
+* minipass versions 7.1.2, 5.0.0, 3.3.6 (ISC license)
+* minipass version 3.1.3 (ISC license)
 * mkdirp (MIT license)
 * ms version 2.1.3 (MIT license)
 * ms versions 2.1.2, 2.0.0 (MIT license)
@@ -365,12 +366,12 @@ Desktop components
 * node-abi (MIT license)
 * node-addon-api (MIT license)
 * node-system-fonts (MIT license)
-* once (ISC license)
 * one-time (MIT license)
 * OpenBSM (BSD license)
 * p-limit (MIT license)
-* path-is-absolute (MIT license)
+* package-json-from-dist (BlueOak license)
 * path-key (MIT license)
+* path-scurry (BlueOak license)
 * picocolors (ISC license)
 * plist (MIT license)
 * postcss (MIT license)
@@ -383,17 +384,20 @@ Desktop components
 * semver (ISC license)
 * shebang-command (MIT license)
 * shebang-regex (MIT license)
-* simple-swizzle (MIT license)
+* signal-exit version 4.1.0 (ISC license)
+* signal-exit version 3.0.7 (ISC license)
+* @so-ric/colorspace (MIT license)
 * source-map-js (BSD license)
 * stack-trace (MIT license)
+* string-width (MIT license)
 * string_decoder (MIT license)
+* strip-ansi (MIT license)
 * stubborn-fs (MIT license)
-* supports-color (MIT license)
+* stubborn-utils (MIT license)
 * text-hex (MIT license)
 * triple-beam (MIT license)
 * type-fest (CC0, MIT licenses)
 * uint8array-extras (MIT license)
-* universalify (MIT license)
 * util-deprecate (MIT license)
 * uuid (MIT license)
 * Vue.js (MIT license)
@@ -405,7 +409,7 @@ Desktop components
 * winston (MIT license)
 * winston-syslog (MIT license)
 * winston-transport (MIT license)
-* wrappy (ISC license)
+* wrap-ansi (MIT license)
 * xmlbuilder (MIT license)
 * @xmldom/xmldom (MIT license)
 * yocto-queue (MIT license)
@@ -3035,14 +3039,16 @@ Component-specific licenses
 
 acorn
 -----
-Website: https://github.com/ternjs/acorn
+Source: https://github.com/acornjs/acorn
 
-Copyright (C) 2012-2014 by various contributors (see AUTHORS)
+Copyright (C) 2012-2022 by various contributors (see AUTHORS)
 Distributed under the MIT License
 
 MIT License text:
 
-Copyright (C) 2012-2014 by various contributors (see AUTHORS)
+MIT License
+
+Copyright (C) 2012-2022 by various contributors (see AUTHORS)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -3065,7 +3071,7 @@ THE SOFTWARE.
 
 acorn-globals
 -------------
-Website: https://github.com/ForbesLindesay/acorn-globals
+Source: https://github.com/ForbesLindesay/acorn-globals
 
 Copyright 2014 Forbes Lindesay
 Distributed under the MIT License
@@ -3095,7 +3101,7 @@ THE SOFTWARE.
 
 Ajax.org Code Editor
 --------------------
-Website: https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/gwt/acesupport
+Source: https://github.com/rstudio/rstudio/tree/rel-apple-blossom/src/gwt/acesupport
 
 Copyright (C) 2010 Ajax.org B.V.
 Distributed under the GNU Affero General Public License version 3.0
@@ -3103,7 +3109,7 @@ Distributed under the GNU Affero General Public License version 3.0
 
 ajv
 ---
-Website: https://github.com/ajv-validator/ajv
+Source: https://github.com/ajv-validator/ajv
 
 Copyright 2015-2021 Evgeny Poberezkin
 Distributed under the MIT License
@@ -3135,7 +3141,7 @@ SOFTWARE.
 
 ajv-formats
 -----------
-Website: https://github.com/ajv-validator/ajv-formats
+Source: https://github.com/ajv-validator/ajv-formats
 
 Copyright 2020 Evgeny Poberezkin
 Distributed under the MIT License
@@ -3167,7 +3173,7 @@ SOFTWARE.
 
 ansi-regex
 ----------
-Website: https://github.com/chalk/ansi-regex
+Source: https://github.com/chalk/ansi-regex
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -3187,7 +3193,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ansi-styles
 -----------
-Website: https://github.com/chalk/ansi-styles
+Source: https://github.com/chalk/ansi-styles
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -3207,7 +3213,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 argparse version 2.0.1
 ----------------------
-Website: https://github.com/nodeca/argparse
+Source: https://github.com/nodeca/argparse
 
 Copyright 1991 - 1995, Stichting Mathematisch Centrum Amsterdam, The Netherlands.
 Distributed under the Python License version 2.0
@@ -3471,7 +3477,7 @@ OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 argparse version 1.0.10
 -----------------------
-Website: https://github.com/nodeca/argparse
+Source: https://github.com/nodeca/argparse
 
 Copyright (C) 2012 by Vitaly Puzrin
 Distributed under the MIT License
@@ -3503,7 +3509,7 @@ THE SOFTWARE.
 
 asn1
 ----
-Website: https://github.com/joyent/node-asn1
+Source: https://github.com/joyent/node-asn1
 
 Copyright 2011 Mark Cavage,
 Distributed under the MIT License
@@ -3533,7 +3539,7 @@ THE SOFTWARE
 
 assert-plus
 -----------
-Website: https://github.com/mcavage/node-assert-plus
+Source: https://github.com/mcavage/node-assert-plus
 
 Copyright 2012 Mark Cavage
 Distributed under the MIT License
@@ -3541,7 +3547,7 @@ Distributed under the MIT License
 
 async
 -----
-Website: https://github.com/caolan/async
+Source: https://github.com/caolan/async
 
 Copyright 2010-2018 Caolan McMahon
 Distributed under the MIT License
@@ -3571,7 +3577,7 @@ THE SOFTWARE.
 
 asynckit
 --------
-Website: https://github.com/alexindigo/asynckit
+Source: https://github.com/alexindigo/asynckit
 
 Copyright 2016 Alex Indigo
 Distributed under the MIT License
@@ -3601,27 +3607,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-at-least-node
--------------
-Website: https://github.com/RyanZim/at-least-node
-
-Copyright 2020 Ryan Zimmerman <opensrc@ryanzim.com>
-Distributed under the ISC License
-
-ISC License text:
-
-The ISC License
-
-Copyright (c) 2020 Ryan Zimmerman <opensrc@ryanzim.com>
-
-Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
-
 atomically
 ----------
-Website: https://github.com/fabiospampinato/atomically
+Source: https://github.com/fabiospampinato/atomically
 
 Copyright 2020-present Fabio Spampinato
 Distributed under the MIT License
@@ -3653,7 +3641,7 @@ DEALINGS IN THE SOFTWARE.
 
 aws-sign2
 ---------
-Website: https://npmjs.com/package/aws-sign2/v/0.7.0
+Source: https://npmjs.com/package/aws-sign2/v/0.7.0
 
 Published by Mikeal Rogers <mikeal.rogers@gmail.com> (http://www.futurealoof.com)
 Distributed under the Apache License version 2.0
@@ -3661,7 +3649,7 @@ Distributed under the Apache License version 2.0
 
 aws4
 ----
-Website: https://github.com/mhart/aws4
+Source: https://github.com/mhart/aws4
 
 Copyright 2013 Michael Hart (michael.hart.au@gmail.com)
 Distributed under the MIT License
@@ -3691,7 +3679,7 @@ SOFTWARE.
 
 babel-plugin-macros
 -------------------
-Website: https://github.com/kentcdodds/babel-plugin-macros
+Source: https://github.com/kentcdodds/babel-plugin-macros
 
 Copyright 2020 Kent C. Dodds
 Distributed under the MIT License
@@ -3723,7 +3711,7 @@ SOFTWARE.
 
 Babel.js
 --------
-Website: https://github.com/babel/babel
+Source: https://github.com/babel/babel
 
 Copyright (C) 2012-2014 by various contributors (see AUTHORS)
 Copyright 2014-present Sebastian McKenzie and other contributors
@@ -3757,7 +3745,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 balanced-match
 --------------
-Website: https://github.com/juliangruber/balanced-match
+Source: https://github.com/juliangruber/balanced-match
 
 Copyright 2013 Julian Gruber <julian@juliangruber.com>
 Distributed under the MIT License
@@ -3789,7 +3777,7 @@ SOFTWARE.
 
 base16
 ------
-Website: https://github.com/gaearon/base16-js
+Source: https://github.com/gaearon/base16-js
 
 Copyright 2015 Dan Abramov
 Distributed under the MIT License
@@ -3821,7 +3809,7 @@ SOFTWARE.
 
 base64-js
 ---------
-Website: https://github.com/beatgammit/base64-js
+Source: https://github.com/beatgammit/base64-js
 
 Copyright 2014 Jameson Little
 Distributed under the MIT License
@@ -3853,7 +3841,7 @@ THE SOFTWARE.
 
 bcrypt-pbkdf
 ------------
-Website: https://github.com/joyent/node-bcrypt-pbkdf
+Source: https://github.com/joyent/node-bcrypt-pbkdf
 
 Copyright 1997 Niels Provos <provos@physnet.uni-hamburg.de>
 Copyright 2013 Ted Unangst <tedu@openbsd.org>
@@ -3931,7 +3919,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 biblatex-csl-converter
 ----------------------
-Website: https://github.com/fiduswriter/biblatex-csl-converter
+Source: https://github.com/fiduswriter/biblatex-csl-converter
 
 Published by Johannes Wilm
 Distributed under the GNU Lesser General Public License version 3.0
@@ -3939,7 +3927,7 @@ Distributed under the GNU Lesser General Public License version 3.0
 
 bindings
 --------
-Website: https://github.com/TooTallNate/node-bindings
+Source: https://github.com/TooTallNate/node-bindings
 
 Copyright 2012 Nathan Rajlich <nathan@tootallnate.net>
 Distributed under the MIT License
@@ -3972,7 +3960,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 boom
 ----
-Website: https://github.com/hapijs/boom
+Source: https://github.com/hapijs/boom
 
 Copyright 2012-2014, Walmart and other contributors.
 Distributed under the BSD 3-Clause license
@@ -4012,7 +4000,7 @@ The complete list of contributors can be found at: https://github.com/hapijs/boo
 
 Boost
 -----
-Website: https://github.com/boostorg/boost
+Source: https://github.com/boostorg/boost
 
 Published by Boost.org
 Distributed under the Boost Software License
@@ -4020,7 +4008,7 @@ Distributed under the Boost Software License
 
 Bootstrap
 ---------
-Website: https://github.com/twbs/bootstrap
+Source: https://github.com/twbs/bootstrap
 
 Copyright 2011-2025 The Bootstrap Authors
 Distributed under the MIT License
@@ -4052,7 +4040,7 @@ THE SOFTWARE.
 
 boundary
 --------
-Website: https://github.com/Constellation/boundary
+Source: https://github.com/Constellation/boundary
 
 Copyright (C) 2012-2014 Yusuke Suzuki
 Distributed under the BSD 2-Clause license
@@ -4060,7 +4048,7 @@ Distributed under the BSD 2-Clause license
 
 brace-expansion
 ---------------
-Website: https://github.com/juliangruber/brace-expansion
+Source: https://github.com/juliangruber/brace-expansion
 
 Copyright 2013 Julian Gruber <julian@juliangruber.com>
 Distributed under the MIT License
@@ -4092,7 +4080,7 @@ SOFTWARE.
 
 browser-request
 ---------------
-Website: https://github.com/iriscouch/browser-request
+Source: https://github.com/iriscouch/browser-request
 
 Published by Jason Smith
 Distributed under the Apache License version 2.0
@@ -4100,7 +4088,7 @@ Distributed under the Apache License version 2.0
 
 buffer-from
 -----------
-Website: https://github.com/LinusU/buffer-from
+Source: https://github.com/LinusU/buffer-from
 
 Copyright 2016, 2018 Linus Unnebäck
 Distributed under the MIT License
@@ -4132,7 +4120,7 @@ SOFTWARE.
 
 callsites
 ---------
-Website: https://github.com/sindresorhus/callsites
+Source: https://github.com/sindresorhus/callsites
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 Distributed under the MIT License
@@ -4152,7 +4140,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 caseless
 --------
-Website: https://github.com/mikeal/caseless
+Source: https://github.com/mikeal/caseless
 
 Published by Mikeal Rogers <mikeal.rogers@gmail.com>
 Distributed under the Apache License version 2.0
@@ -4160,7 +4148,7 @@ Distributed under the Apache License version 2.0
 
 Catch2
 ------
-Website: https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/cpp/tests/cpp/tests/vendor/catch.hpp
+Source: https://github.com/rstudio/rstudio/tree/rel-apple-blossom/src/cpp/tests/cpp/tests/vendor/catch.hpp
 
 Copyright (c) 2022 Two Blue Cubes Ltd.
 Distributed under the Boost Software License
@@ -4168,7 +4156,7 @@ Distributed under the Boost Software License
 
 chalk
 -----
-Website: https://github.com/chalk/chalk
+Source: https://github.com/chalk/chalk
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -4188,7 +4176,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 clipboard
 ---------
-Website: https://github.com/zenorocha/clipboard.js
+Source: https://github.com/zenorocha/clipboard.js
 
 Copyright Zeno Rocha
 Distributed under the MIT License
@@ -4220,7 +4208,7 @@ SOFTWARE.
 
 cliui
 -----
-Website: https://github.com/yargs/cliui
+Source: https://github.com/yargs/cliui
 
 Copyright 2015, Contributors
 Distributed under the ISC License
@@ -4245,7 +4233,7 @@ ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 color
 -----
-Website: https://github.com/Qix-/color
+Source: https://github.com/Qix-/color
 
 Copyright 2012 Heather Arthur
 Distributed under the MIT License
@@ -4276,14 +4264,17 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 color-convert
 -------------
-Website: https://github.com/Qix-/color-convert
+Source: https://github.com/Qix-/color-convert
 
-Copyright 2011-2016 Heather Arthur <fayearthur@gmail.com>
+Copyright 2011-2016 Heather Arthur <fayearthur@gmail.com>.
+Copyright 2016-2021 Josh Junon <josh@junon.me>.
 Distributed under the MIT License
 
 MIT License text:
 
-Copyright (c) 2011-2016 Heather Arthur <fayearthur@gmail.com>
+Copyright (c) 2011-2016 Heather Arthur <fayearthur@gmail.com>.
+
+Copyright (c) 2016-2021 Josh Junon <josh@junon.me>.
 
 Permission is hereby granted, free of charge, to any person obtaining
 a copy of this software and associated documentation files (the
@@ -4307,7 +4298,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 color-name
 ----------
-Website: https://github.com/colorjs/color-name
+Source: https://github.com/colorjs/color-name
 
 Copyright 2015 Dmitry Ivanov
 Distributed under the MIT License
@@ -4327,7 +4318,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 color-string
 ------------
-Website: https://github.com/Qix-/color-string
+Source: https://github.com/Qix-/color-string
 
 Copyright 2011 Heather Arthur <fayearthur@gmail.com>
 Distributed under the MIT License
@@ -4358,46 +4349,15 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 @colors/colors
 --------------
-Website: https://github.com/DABH/colors.js
+Source: https://github.com/DABH/colors.js
 
 Published by DABH
 Distributed under the MIT License
 
 
-colorspace
-----------
-Website: https://github.com/3rd-Eden/colorspace
-
-Copyright 2015 Arnout Kazemier, Martijn Swaagman, the Contributors.
-Distributed under the MIT License
-
-MIT License text:
-
-The MIT License (MIT)
-
-Copyright (c) 2015 Arnout Kazemier, Martijn Swaagman, the Contributors.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-
 combined-stream
 ---------------
-Website: https://github.com/felixge/node-combined-stream
+Source: https://github.com/felixge/node-combined-stream
 
 Copyright 2011 Debuggable Limited <felix@debuggable.com>
 Distributed under the MIT License
@@ -4427,7 +4387,7 @@ THE SOFTWARE.
 
 commander
 ---------
-Website: https://github.com/tj/commander.js
+Source: https://github.com/tj/commander.js
 
 Copyright 2011 TJ Holowaychuk <tj@vision-media.ca>
 Distributed under the MIT License
@@ -4460,7 +4420,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 concat-map
 ----------
-Website: https://github.com/substack/node-concat-map
+Source: https://github.com/substack/node-concat-map
 
 Published by James Halliday
 Distributed under the MIT License
@@ -4468,7 +4428,7 @@ Distributed under the MIT License
 
 concat-stream
 -------------
-Website: https://github.com/maxogden/concat-stream
+Source: https://github.com/maxogden/concat-stream
 
 Copyright 2013 Max Ogden
 Distributed under the MIT License
@@ -4504,7 +4464,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 conf
 ----
-Website: https://github.com/sindresorhus/conf
+Source: https://github.com/sindresorhus/conf
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -4524,7 +4484,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 contextify
 ----------
-Website: https://github.com/brianmcd/contextify
+Source: https://github.com/brianmcd/contextify
 
 Copyright 2011 Brian McDaniel
 Distributed under the MIT License
@@ -4557,7 +4517,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 convert-source-map
 ------------------
-Website: https://github.com/thlorenz/convert-source-map
+Source: https://github.com/thlorenz/convert-source-map
 
 Copyright 2013 Thorsten Lorenz.
 Distributed under the MIT License
@@ -4592,7 +4552,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 core-js
 -------
-Website: https://github.com/zloirock/core-js
+Source: https://github.com/zloirock/core-js
 
 Copyright 2014-2024 Denis Pushkarev
 Distributed under the MIT License
@@ -4622,7 +4582,7 @@ THE SOFTWARE.
 
 core-js-pure
 ------------
-Website: https://github.com/zloirock/core-js
+Source: https://github.com/zloirock/core-js
 
 Copyright 2014-2025 Denis Pushkarev
 Distributed under the MIT License
@@ -4652,7 +4612,7 @@ THE SOFTWARE.
 
 core-util-is
 ------------
-Website: https://github.com/isaacs/core-util-is
+Source: https://github.com/isaacs/core-util-is
 
 Copyright Node.js contributors.
 Distributed under the MIT License
@@ -4682,7 +4642,7 @@ IN THE SOFTWARE.
 
 cosmiconfig
 -----------
-Website: https://github.com/davidtheclark/cosmiconfig
+Source: https://github.com/davidtheclark/cosmiconfig
 
 Copyright 2015 David Clark
 Distributed under the MIT License
@@ -4714,7 +4674,7 @@ SOFTWARE.
 
 crc
 ---
-Website: https://github.com/alexgorbatchev/crc
+Source: https://github.com/alexgorbatchev/crc
 
 Copyright 2014 Alex Gorbatchev
 Distributed under the MIT License
@@ -4747,7 +4707,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 create-react-context
 --------------------
-Website: https://github.com/thejameskyle/create-react-context
+Source: https://github.com/thejameskyle/create-react-context
 
 Copyright 2017-present James Kyle <me@thejameskyle.com>
 Distributed under the MIT License
@@ -4777,7 +4737,7 @@ SOFTWARE.
 
 cross-spawn
 -----------
-Website: https://github.com/moxystudio/node-cross-spawn
+Source: https://github.com/moxystudio/node-cross-spawn
 
 Copyright 2018 Made With MOXY Lda <hello@moxy.studio>
 Distributed under the MIT License
@@ -4809,7 +4769,7 @@ THE SOFTWARE.
 
 cryptiles
 ---------
-Website: https://github.com/hapijs/cryptiles
+Source: https://github.com/hapijs/cryptiles
 
 Copyright 2014, Eran Hammer and other contributors.
 Distributed under the BSD 3-Clause license
@@ -4849,7 +4809,7 @@ The complete list of contributors can be found at: https://github.com/hueniverse
 
 cssom
 -----
-Website: https://github.com/NV/CSSOM
+Source: https://github.com/NV/CSSOM
 
 Copyright Nikita Vasilyev
 Distributed under the MIT License
@@ -4880,7 +4840,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 cssstyle
 --------
-Website: https://github.com/chad3814/CSSStyleDeclaration
+Source: https://github.com/jsdom/cssstyle
 
 Copyright Chad Walker
 Distributed under the MIT License
@@ -4911,7 +4871,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 csstype
 -------
-Website: https://github.com/frenic/csstype
+Source: https://github.com/frenic/csstype
 
 Copyright 2017-2018 Fredrik Nicol
 Distributed under the MIT License
@@ -4941,7 +4901,7 @@ SOFTWARE.
 
 curl
 ----
-Website: https://github.com/curl/curl
+Source: https://github.com/curl/curl
 
 Copyright 1996 - 2025, Daniel Stenberg, <daniel@haxx.se>, and many contributors, see the THANKS file.
 Distributed under the curl License
@@ -4974,7 +4934,7 @@ in this Software without prior written authorization of the copyright holder.
 
 @dabh/diagnostics
 -----------------
-Website: https://github.com/3rd-Eden/diagnostics
+Source: https://github.com/DABH/diagnostics
 
 Copyright 2015 Arnout Kazemier, Martijn Swaagman, the Contributors.
 Distributed under the MIT License
@@ -5005,7 +4965,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 dashdash
 --------
-Website: https://github.com/trentm/node-dashdash
+Source: https://github.com/trentm/node-dashdash
 
 Copyright 2013 Joyent Inc.
 Copyright 2013 Trent Mick.
@@ -5041,7 +5001,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 debounce-fn
 -----------
-Website: https://github.com/sindresorhus/debounce-fn
+Source: https://github.com/sindresorhus/debounce-fn
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -5061,7 +5021,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 debug
 -----
-Website: https://github.com/debug-js/debug
+Source: https://github.com/debug-js/debug
 
 Copyright 2014-2017 TJ Holowaychuk <tj@vision-media.ca>
 Copyright 2018-2021 Josh Junon
@@ -5093,7 +5053,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 deep-is
 -------
-Website: https://github.com/thlorenz/deep-is
+Source: https://github.com/thlorenz/deep-is
 
 Copyright 2009 Thomas Robinson <280north.com>
 Copyright 2012 James Halliday <mail@substack.net>
@@ -5130,7 +5090,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 delay
 -----
-Website: https://github.com/sindresorhus/delay
+Source: https://github.com/sindresorhus/delay
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -5150,7 +5110,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 delayed-stream
 --------------
-Website: https://github.com/felixge/node-delayed-stream
+Source: https://github.com/felixge/node-delayed-stream
 
 Copyright 2011 Debuggable Limited <felix@debuggable.com>
 Distributed under the MIT License
@@ -5180,7 +5140,7 @@ THE SOFTWARE.
 
 delegate
 --------
-Website: https://github.com/zenorocha/delegate
+Source: https://github.com/zenorocha/delegate
 
 Copyright © Zeno Rocha
 Distributed under the MIT License
@@ -5188,7 +5148,7 @@ Distributed under the MIT License
 
 diff-match-patch
 ----------------
-Website: https://github.com/JackuB/diff-match-patch
+Source: https://github.com/JackuB/diff-match-patch
 
 Copyright 2018 The diff-match-patch Authors
 Distributed under the Apache License version 2.0
@@ -5196,7 +5156,7 @@ Distributed under the Apache License version 2.0
 
 diffutils
 ---------
-Website: https://cgit.git.savannah.gnu.org/cgit/diffutils.git/plain
+Source: https://cgit.git.savannah.gnu.org/cgit/diffutils.git/plain
 
 Copyright (C) 1992, 1998, 2001-2002, 2004, 2009-2013, 2015-2025 Free Software
 Distributed under the GNU General Public License version 3.0
@@ -5204,7 +5164,7 @@ Distributed under the GNU General Public License version 3.0
 
 dir-compare
 -----------
-Website: https://github.com/gliviu/dir-compare
+Source: https://github.com/gliviu/dir-compare
 
 Copyright 2014 Liviu Grigorescu (grigoresculiviu@gmail.com)
 Distributed under the MIT License
@@ -5237,7 +5197,7 @@ THE SOFTWARE.
 
 dom-serializer
 --------------
-Website: https://github.com/cheeriojs/dom-serializer
+Source: https://github.com/cheeriojs/dom-serializer
 
 Copyright 2014 The cheeriojs contributors
 Distributed under the MIT License
@@ -5259,7 +5219,7 @@ THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 domelementtype
 --------------
-Website: https://github.com/fb55/domelementtype
+Source: https://github.com/fb55/domelementtype
 
 Copyright Felix Böhm
 Distributed under the BSD 2-Clause license
@@ -5282,7 +5242,7 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 domhandler
 ----------
-Website: https://github.com/fb55/domhandler
+Source: https://github.com/fb55/domhandler
 
 Copyright Felix Böhm
 Distributed under the BSD 2-Clause license
@@ -5305,7 +5265,7 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 domutils
 --------
-Website: https://github.com/fb55/domutils
+Source: https://github.com/fb55/domutils
 
 Copyright Felix Böhm
 Distributed under the BSD 2-Clause license
@@ -5328,7 +5288,7 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 dot-prop
 --------
-Website: https://github.com/sindresorhus/dot-prop
+Source: https://github.com/sindresorhus/dot-prop
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -5346,9 +5306,17 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
+eastasianwidth
+--------------
+Source: https://github.com/komagata/eastasianwidth
+
+Published by Masaki Komagata
+Distributed under the MIT License
+
+
 ecc-jsbn
 --------
-Website: https://github.com/quartzjer/ecc-jsbn
+Source: https://github.com/quartzjer/ecc-jsbn
 
 Copyright 2014 Jeremie Miller
 Distributed under the MIT License
@@ -5380,7 +5348,7 @@ SOFTWARE.
 
 Electron
 --------
-Website: https://github.com/electron/fuses
+Source: https://github.com/electron/fuses
 
 Copyright 2014 GitHub Inc.
 Copyright 2020 Electron Maintainers.
@@ -5413,7 +5381,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 electron-store
 --------------
-Website: https://github.com/sindresorhus/electron-store
+Source: https://github.com/sindresorhus/electron-store
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -5433,7 +5401,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 emoji-regex
 -----------
-Website: https://github.com/mathiasbynens/emoji-regex
+Source: https://github.com/mathiasbynens/emoji-regex
 
 Copyright Mathias Bynens <https:mathiasbynens.be/>
 Distributed under the MIT License
@@ -5464,7 +5432,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 emotion
 -------
-Website: https://github.com/emotion-js/emotion
+Source: https://github.com/emotion-js/emotion
 
 Copyright Emotion team and other contributors
 Distributed under the MIT License
@@ -5496,7 +5464,7 @@ SOFTWARE.
 
 enabled
 -------
-Website: https://github.com/3rd-Eden/enabled
+Source: https://github.com/3rd-Eden/enabled
 
 Copyright 2015 Arnout Kazemier, Martijn Swaagman, the Contributors.
 Distributed under the MIT License
@@ -5527,7 +5495,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 entities
 --------
-Website: https://github.com/fb55/entities
+Source: https://github.com/fb55/entities
 
 Copyright Felix Böhm
 Distributed under the BSD 2-Clause license
@@ -5550,7 +5518,7 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 env-paths
 ---------
-Website: https://github.com/sindresorhus/env-paths
+Source: https://github.com/sindresorhus/env-paths
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -5570,7 +5538,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 error-ex
 --------
-Website: https://github.com/qix-/node-error-ex
+Source: https://github.com/qix-/node-error-ex
 
 Copyright 2015 JD Ballard
 Distributed under the MIT License
@@ -5602,7 +5570,7 @@ THE SOFTWARE.
 
 es6-promise
 -----------
-Website: https://github.com/stefanpenner/es6-promise
+Source: https://github.com/stefanpenner/es6-promise
 
 Copyright 2014 Yehuda Katz, Tom Dale, Stefan Penner and contributors
 Distributed under the MIT License
@@ -5632,7 +5600,7 @@ SOFTWARE.
 
 es6-promisify
 -------------
-Website: https://github.com/digitaldesignlabs/es6-promisify
+Source: https://github.com/digitaldesignlabs/es6-promisify
 
 Published by Mike Hall <mikehall314@gmail.com>
 Distributed under the MIT License
@@ -5640,7 +5608,7 @@ Distributed under the MIT License
 
 escalade
 --------
-Website: https://github.com/lukeed/escalade
+Source: https://github.com/lukeed/escalade
 
 Copyright Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)
 Distributed under the MIT License
@@ -5660,7 +5628,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 escape-string-regexp
 --------------------
-Website: https://github.com/sindresorhus/escape-string-regexp
+Source: https://github.com/sindresorhus/escape-string-regexp
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -5680,7 +5648,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 escodegen
 ---------
-Website: https://github.com/estools/escodegen
+Source: https://github.com/estools/escodegen
 
 Copyright (C) 2012 Yusuke Suzuki (twitter: @Constellation) and other contributors.
 Distributed under the BSD 2-Clause license
@@ -5713,7 +5681,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 esprima
 -------
-Website: https://github.com/jquery/esprima
+Source: https://github.com/jquery/esprima
 
 Copyright JS Foundation and other contributors, https:js.foundation/
 Distributed under the BSD 2-Clause license
@@ -5746,7 +5714,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 estraverse
 ----------
-Website: https://github.com/estools/estraverse
+Source: https://github.com/estools/estraverse
 
 Copyright (C) 2012-2016 Yusuke Suzuki
 Distributed under the BSD 2-Clause license
@@ -5754,7 +5722,7 @@ Distributed under the BSD 2-Clause license
 
 estree-walker
 -------------
-Website: https://github.com/Rich-Harris/estree-walker
+Source: https://github.com/Rich-Harris/estree-walker
 
 Copyright 2015-20 these people
 Distributed under the MIT License
@@ -5772,7 +5740,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 esutils
 -------
-Website: https://github.com/estools/esutils
+Source: https://github.com/estools/esutils
 
 Copyright (C) 2013 Yusuke Suzuki
 Distributed under the BSD 2-Clause license
@@ -5780,7 +5748,7 @@ Distributed under the BSD 2-Clause license
 
 extend
 ------
-Website: https://github.com/justmoon/node-extend
+Source: https://github.com/justmoon/node-extend
 
 Copyright 2014 Stefan Thomas
 Distributed under the MIT License
@@ -5813,7 +5781,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 extsprintf
 ----------
-Website: https://github.com/davepacheco/node-extsprintf
+Source: https://github.com/davepacheco/node-extsprintf
 
 Copyright 2012, Joyent, Inc.
 Distributed under the MIT License
@@ -5843,7 +5811,7 @@ THE SOFTWARE
 
 eyes
 ----
-Website: https://npmjs.com/package/eyes/v/0.1.8
+Source: https://npmjs.com/package/eyes/v/0.1.8
 
 Copyright 2009 cloudhead
 Distributed under the MIT License
@@ -5874,7 +5842,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 fast-deep-equal
 ---------------
-Website: https://github.com/epoberezkin/fast-deep-equal
+Source: https://github.com/epoberezkin/fast-deep-equal
 
 Copyright 2017 Evgeny Poberezkin
 Distributed under the MIT License
@@ -5906,7 +5874,7 @@ SOFTWARE.
 
 fast-levenshtein
 ----------------
-Website: https://github.com/hiddentao/fast-levenshtein
+Source: https://github.com/hiddentao/fast-levenshtein
 
 Copyright 2013 Ramesh Nair
 Distributed under the MIT License
@@ -5939,9 +5907,55 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 
-fast-uri
---------
-Website: https://github.com/fastify/fast-uri
+fast-uri version 3.1.0
+----------------------
+Source: https://github.com/fastify/fast-uri
+
+Copyright 2011-2021, Gary Court until https:github.com/garycourt/uri-js/commit/a1acf730b4bba3f1097c9f52e7d9d3aba8cdcaae
+Copyright 2021-present The Fastify team
+Distributed under the BSD 3-Clause license
+
+BSD 3-Clause license text:
+
+Copyright (c) 2011-2021, Gary Court until https://github.com/garycourt/uri-js/commit/a1acf730b4bba3f1097c9f52e7d9d3aba8cdcaae
+
+Copyright (c) 2021-present The Fastify team
+All rights reserved.
+
+The Fastify team members are listed at https://github.com/fastify/fastify#team.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright
+  notice, this list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright
+  notice, this list of conditions and the following disclaimer in the
+  documentation and/or other materials provided with the distribution.
+
+* The names of any contributors may not be used to endorse or promote
+  products derived from this software without specific prior written
+  permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS AND CONTRIBUTORS BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+The complete list of contributors can be found at:
+- https://github.com/garycourt/uri-js/graphs/contributors
+
+
+fast-uri version 3.0.6
+----------------------
+Source: https://github.com/fastify/fast-uri
 
 Copyright 2011-2021, Gary Court until https:github.com/garycourt/uri-js/commit/a1acf730b4bba3f1097c9f52e7d9d3aba8cdcaae
 Copyright 2021 The Fastify Team
@@ -5985,7 +5999,7 @@ The complete list of contributors can be found at:
 
 faye-websocket
 --------------
-Website: https://github.com/faye/faye-websocket-node
+Source: https://github.com/faye/faye-websocket-node
 
 Copyright 2010-2021 James Coglan
 Distributed under the Apache License version 2.0
@@ -6008,7 +6022,7 @@ specific language governing permissions and limitations under the License.
 
 fecha
 -----
-Website: https://taylorhakes@github.com/taylorhakes/fecha.git
+Source: https://taylorhakes@github.com/taylorhakes/fecha.git
 
 Copyright 2015 Taylor Hakes
 Distributed under the MIT License
@@ -6040,7 +6054,7 @@ SOFTWARE.
 
 file-uri-to-path
 ----------------
-Website: https://github.com/TooTallNate/file-uri-to-path
+Source: https://github.com/TooTallNate/file-uri-to-path
 
 Copyright 2014 Nathan Rajlich <nathan@tootallnate.net>
 Distributed under the MIT License
@@ -6071,7 +6085,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 find-root
 ---------
-Website: https://github.com/js-n/find-root
+Source: https://github.com/js-n/find-root
 
 Copyright © 2017 jsdnxx
 Distributed under the MIT License
@@ -6089,7 +6103,7 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
 firebase
 --------
-Website: https://github.com/firebase/firebase-js-sdk
+Source: https://github.com/firebase/firebase-js-sdk
 
 Published by Firebase
 Distributed under the Apache License version 2.0
@@ -6097,7 +6111,7 @@ Distributed under the Apache License version 2.0
 
 firepad
 -------
-Website: https://github.com/firebase/firepad
+Source: https://github.com/firebase/firepad
 
 Copyright 2015 Firebase, https:www.firebase.com/
 Copyright © 2012-2015 Tim Baumann, http:timbaumann.info
@@ -6152,7 +6166,7 @@ THE SOFTWARE.
 
 fn.name
 -------
-Website: https://github.com/3rd-Eden/fn.name
+Source: https://github.com/3rd-Eden/fn.name
 
 Copyright 2015 Arnout Kazemier, Martijn Swaagman, the Contributors.
 Distributed under the MIT License
@@ -6182,9 +6196,35 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
+foreground-child
+----------------
+Source: https://github.com/tapjs/foreground-child
+
+Copyright 2015-2023 Isaac Z. Schlueter and Contributors
+Distributed under the ISC License
+
+ISC License text:
+
+The ISC License
+
+Copyright (c) 2015-2023 Isaac Z. Schlueter and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
+IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+
 forever-agent
 -------------
-Website: https://npmjs.com/package/forever-agent/v/0.6.1
+Source: https://npmjs.com/package/forever-agent/v/0.6.1
 
 Published by Mikeal Rogers <mikeal.rogers@gmail.com> (http://www.futurealoof.com)
 Distributed under the Apache License version 2.0
@@ -6192,7 +6232,7 @@ Distributed under the Apache License version 2.0
 
 form-data
 ---------
-Website: https://github.com/form-data/form-data
+Source: https://github.com/form-data/form-data
 
 Copyright 2012 Felix Geisendörfer (felix@debuggable.com) and contributors
 Distributed under the MIT License
@@ -6220,90 +6260,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-fs-extra
---------
-Website: https://github.com/jprichardson/node-fs-extra
-
-Copyright 2011-2017 JP Richardson
-Distributed under the MIT License
-
-MIT License text:
-
-(The MIT License)
-
-Copyright (c) 2011-2017 JP Richardson
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files
-(the 'Software'), to deal in the Software without restriction, including without limitation the rights to use, copy, modify,
-merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
-WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
-OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
-ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-
-fs.realpath
------------
-Website: https://github.com/isaacs/fs.realpath
-
-Copyright Isaac Z. Schlueter and Contributors
-Copyright Joyent, Inc. and other Node contributors.
-Distributed under the ISC License
-
-ISC License text:
-
-The ISC License
-
-Copyright (c) Isaac Z. Schlueter and Contributors
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
-IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
-----
-
-This library bundles a version of the `fs.realpath` and `fs.realpathSync`
-methods from Node.js v0.10 under the terms of the Node.js MIT license.
-
-Node's license follows, also included at the header of `old.js` which contains
-the licensed code:
-
-Copyright Joyent, Inc. and other Node contributors.
-
-Permission is hereby granted, free of charge, to any person obtaining a
-copy of this software and associated documentation files (the "Software"),
-to deal in the Software without restriction, including without limitation
-the rights to use, copy, modify, merge, publish, distribute, sublicense,
-and/or sell copies of the Software, and to permit persons to whom the
-Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-
 function-bind
 -------------
-Website: https://github.com/Raynos/function-bind
+Source: https://github.com/Raynos/function-bind
 
 Copyright 2013 Raynos.
 Distributed under the MIT License
@@ -6333,7 +6292,7 @@ THE SOFTWARE.
 
 fuse.js
 -------
-Website: https://github.com/krisk/Fuse
+Source: https://github.com/krisk/Fuse
 
 Copyright 2017 Kirollos Risk
 Distributed under the Apache License version 2.0
@@ -6547,7 +6506,7 @@ limitations under the License.
 
 generate-function
 -----------------
-Website: https://github.com/mafintosh/generate-function
+Source: https://github.com/mafintosh/generate-function
 
 Copyright 2014 Mathias Buus
 Distributed under the MIT License
@@ -6579,7 +6538,7 @@ THE SOFTWARE.
 
 generate-object-property
 ------------------------
-Website: https://github.com/mafintosh/generate-object-property
+Source: https://github.com/mafintosh/generate-object-property
 
 Copyright 2014 Mathias Buus
 Distributed under the MIT License
@@ -6611,7 +6570,7 @@ THE SOFTWARE.
 
 get-caller-file
 ---------------
-Website: https://github.com/stefanpenner/get-caller-file
+Source: https://github.com/stefanpenner/get-caller-file
 
 Copyright 2018 Stefan Penner
 Distributed under the ISC License
@@ -6629,7 +6588,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
 
 getpass
 -------
-Website: https://github.com/arekinath/node-getpass
+Source: https://github.com/arekinath/node-getpass
 
 Copyright Joyent, Inc.
 Distributed under the MIT License
@@ -6658,7 +6617,7 @@ IN THE SOFTWARE.
 
 glob
 ----
-Website: https://github.com/isaacs/node-glob
+Source: https://github.com/isaacs/node-glob
 
 Copyright 2009-2023 Isaac Z. Schlueter and Contributors
 Distributed under the ISC License
@@ -6684,7 +6643,7 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 glossy
 ------
-Website: https://github.com/squeeks/glossy
+Source: https://github.com/squeeks/glossy
 
 Copyright 2010, Squeeks.
 Distributed under the MIT License
@@ -6714,7 +6673,7 @@ THE SOFTWARE.
 
 good-listener
 -------------
-Website: https://github.com/zenorocha/good-listener
+Source: https://github.com/zenorocha/good-listener
 
 Copyright © Zeno Rocha
 Distributed under the MIT License
@@ -6722,41 +6681,57 @@ Distributed under the MIT License
 
 Google Web Toolkit
 ------------------
-Website: https://github.com/gwtproject/gwt
+Source: https://github.com/gwtproject/gwt
 
 Copyright Google, Inc.
 Distributed under the Apache License version 2.0
 
 
-graceful-fs
------------
-Website: https://github.com/isaacs/node-graceful-fs
+GoogleTest
+----------
+Source: https://github.com/google/googletest
 
-Copyright 2011-2022 Isaac Z. Schlueter, Ben Noordhuis, and Contributors
-Distributed under the ISC License
+Copyright 2008, Google Inc.
+Distributed under the BSD 3-Clause license
 
-ISC License text:
+BSD 3-Clause license text:
 
-The ISC License
+Copyright 2008, Google Inc.
 
-Copyright (c) 2011-2022 Isaac Z. Schlueter, Ben Noordhuis, and Contributors
+All rights reserved.
 
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
 
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
-IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+* Redistributions of source code must retain the above copyright
+  notice, this list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above
+  copyright notice, this list of conditions and the following disclaimer
+  in the documentation and/or other materials provided with the
+  distribution.
+
+* Neither the name of Google Inc. nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 grep
 ----
-Website: https://cgit.git.savannah.gnu.org/cgit/grep.git/plain
+Source: https://cgit.git.savannah.gnu.org/cgit/grep.git/plain
 
 Copyright (C) 1992, 1997-2002, 2004-2025 Free Software Foundation, Inc.
 Distributed under the GNU General Public License version 3.0
@@ -6764,7 +6739,7 @@ Distributed under the GNU General Public License version 3.0
 
 gsl-lite
 --------
-Website: https://github.com/gsl-lite/gsl-lite
+Source: https://github.com/gsl-lite/gsl-lite
 
 Copyright 2015-2018, 2025 Microsoft Corporation.
 Copyright 2015-2019 Martin Moene
@@ -6802,7 +6777,7 @@ SOFTWARE.
 
 gwt-websockets
 --------------
-Website: https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/gwt/src/com/sksamuel/gwt/
+Source: https://github.com/rstudio/rstudio/tree/rel-apple-blossom/src/gwt/src/com/sksamuel/gwt
 
 Copyright 2013 Stephen Samuel
 Distributed under the Apache License version 2.0
@@ -6810,7 +6785,7 @@ Distributed under the Apache License version 2.0
 
 gzlog
 -----
-Website: https://github.com/madler/zlib/blob/develop/examples/gzlog.c
+Source: https://github.com/madler/zlib/blob/develop/examples/gzlog.c
 
 Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler
 Distributed under the zlib License
@@ -6845,7 +6820,7 @@ freely, subject to the following restrictions:
 
 Hadoop Winutils
 ---------------
-Website: https://github.com/apache/hadoop/tree/master/hadoop-common-project/hadoop-common/src/main/winutils
+Source: https://github.com/apache/hadoop/tree/master/hadoop-common-project/hadoop-common/src/main/winutils
 
 Published by Apache Software Foundation
 Distributed under the Apache License version 2.0
@@ -6853,7 +6828,7 @@ Distributed under the Apache License version 2.0
 
 har-validator
 -------------
-Website: https://github.com/ahmadnassri/node-har-validator
+Source: https://github.com/ahmadnassri/node-har-validator
 
 Copyright 2015, Ahmad Nassri <ahmad@ahmadnassri.com>
 Distributed under the ISC License
@@ -6875,42 +6850,9 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
-has
----
-Website: https://github.com/tarruda/has
-
-Copyright 2013 Thiago de Arruda
-Distributed under the MIT License
-
-MIT License text:
-
-Copyright (c) 2013 Thiago de Arruda
-
-Permission is hereby granted, free of charge, to any person
-obtaining a copy of this software and associated documentation
-files (the "Software"), to deal in the Software without
-restriction, including without limitation the rights to use,
-copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the
-Software is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
-OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
-HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
-OTHER DEALINGS IN THE SOFTWARE.
-
-
 has-ansi
 --------
-Website: https://github.com/chalk/has-ansi
+Source: https://github.com/chalk/has-ansi
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 Distributed under the MIT License
@@ -6942,7 +6884,7 @@ THE SOFTWARE.
 
 has-flag
 --------
-Website: https://github.com/sindresorhus/has-flag
+Source: https://github.com/sindresorhus/has-flag
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 Distributed under the MIT License
@@ -6960,9 +6902,41 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
+hasown
+------
+Source: https://github.com/inspect-js/hasOwn
+
+Copyright Jordan Harband and contributors
+Distributed under the MIT License
+
+MIT License text:
+
+MIT License
+
+Copyright (c) Jordan Harband and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
 hawk
 ----
-Website: https://github.com/hueniverse/hawk
+Source: https://github.com/hueniverse/hawk
 
 Copyright 2012-2014, Eran Hammer and other contributors.
 Distributed under the BSD 3-Clause license
@@ -7002,7 +6976,7 @@ The complete list of contributors can be found at: https://github.com/hueniverse
 
 hoek
 ----
-Website: https://github.com/hapijs/hoek
+Source: https://github.com/hapijs/hoek
 
 Copyright 2011, Yahoo Inc.
 Copyright 2011-2014, Walmart and other contributors.
@@ -7048,7 +7022,7 @@ published at https://github.com/yahoo/postmile.
 
 hoist-non-react-statics
 -----------------------
-Website: https://github.com/mridgway/hoist-non-react-statics
+Source: https://github.com/mridgway/hoist-non-react-statics
 
 Copyright 2015, Yahoo! Inc.
 Distributed under the BSD 3-Clause license
@@ -7089,7 +7063,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 html
 ----
-Website: https://github.com/maxogden/commonjs-html-prettyprinter
+Source: https://github.com/maxogden/commonjs-html-prettyprinter
 
 Copyright 2007-2013 Einar Lielmanis and contributors.
 Copyright 2014-2015 Max Ogden and contributors
@@ -7112,7 +7086,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 htmlparser2
 -----------
-Website: https://github.com/fb55/htmlparser2
+Source: https://github.com/fb55/htmlparser2
 
 Copyright 2010, 2011, Chris Winberry <chris@winberry.net>.
 Distributed under the MIT License
@@ -7141,7 +7115,7 @@ IN THE SOFTWARE.
 
 http-parser-js
 --------------
-Website: https://github.com/creationix/http-parser-js
+Source: https://github.com/creationix/http-parser-js
 
 Copyright 2015 Tim Caswell (https:github.com/creationix) and other contributors.
 Distributed under the MIT License
@@ -7262,7 +7236,7 @@ https://github.com/joyent/node repository:
 
 http-signature
 --------------
-Website: https://github.com/TritonDataCenter/node-http-signature
+Source: https://github.com/TritonDataCenter/node-http-signature
 
 Copyright Joyent, Inc.
 Distributed under the MIT License
@@ -7291,7 +7265,7 @@ IN THE SOFTWARE.
 
 Hunspell
 --------
-Website: https://github.com/hunspell/hunspell
+Source: https://github.com/hunspell/hunspell
 
 Copyright Hunspell contributors
 Distributed under the GNU General Public License version 2.0
@@ -7299,7 +7273,7 @@ Distributed under the GNU General Public License version 2.0
 
 i18next
 -------
-Website: https://github.com/i18next/i18next
+Source: https://github.com/i18next/i18next
 
 Copyright 2025 i18next
 Distributed under the MIT License
@@ -7331,7 +7305,7 @@ SOFTWARE.
 
 IcoMoon Free
 ------------
-Website: https://icomoon.io/
+Source: https://icomoon.io/
 
 Designed by Keyamoon
 Distributed under the Creative Commons Attribution 4.0
@@ -7729,7 +7703,7 @@ Creative Commons may be contacted at creativecommons.org.
 
 import-fresh
 ------------
-Website: https://github.com/sindresorhus/import-fresh
+Source: https://github.com/sindresorhus/import-fresh
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -7747,35 +7721,9 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-inflight
---------
-Website: https://github.com/npm/inflight
-
-Copyright Isaac Z. Schlueter
-Distributed under the ISC License
-
-ISC License text:
-
-The ISC License
-
-Copyright (c) Isaac Z. Schlueter
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
-IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
-
 inherits
 --------
-Website: https://github.com/isaacs/inherits
+Source: https://github.com/isaacs/inherits
 
 Copyright Isaac Z. Schlueter
 Distributed under the ISC License
@@ -7801,7 +7749,7 @@ PERFORMANCE OF THIS SOFTWARE.
 
 is-arrayish
 -----------
-Website: https://github.com/qix-/node-is-arrayish
+Source: https://github.com/qix-/node-is-arrayish
 
 Copyright 2015 JD Ballard
 Distributed under the MIT License
@@ -7833,7 +7781,7 @@ THE SOFTWARE.
 
 is-core-module
 --------------
-Website: https://github.com/inspect-js/is-core-module
+Source: https://github.com/inspect-js/is-core-module
 
 Copyright 2014 Dave Justice
 Distributed under the MIT License
@@ -7864,7 +7812,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 is-fullwidth-code-point
 -----------------------
-Website: https://github.com/sindresorhus/is-fullwidth-code-point
+Source: https://github.com/sindresorhus/is-fullwidth-code-point
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 Distributed under the MIT License
@@ -7884,7 +7832,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 is-my-ip-valid
 --------------
-Website: https://github.com/LinusU/is-my-ip-valid
+Source: https://github.com/LinusU/is-my-ip-valid
 
 Copyright 2018 Linus Unnebäck
 Distributed under the MIT License
@@ -7916,7 +7864,7 @@ SOFTWARE.
 
 is-my-json-valid
 ----------------
-Website: https://github.com/mafintosh/is-my-json-valid
+Source: https://github.com/mafintosh/is-my-json-valid
 
 Copyright 2014 Mathias Buus
 Distributed under the MIT License
@@ -7948,7 +7896,7 @@ THE SOFTWARE.
 
 is-property
 -----------
-Website: https://github.com/mikolalysenko/is-property
+Source: https://github.com/mikolalysenko/is-property
 
 Copyright 2013 Mikola Lysenko
 Distributed under the MIT License
@@ -7980,7 +7928,7 @@ THE SOFTWARE.
 
 is-stream
 ---------
-Website: https://github.com/sindresorhus/is-stream
+Source: https://github.com/sindresorhus/is-stream
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -8000,15 +7948,83 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 is-typedarray
 -------------
-Website: https://github.com/hughsk/is-typedarray
+Source: https://github.com/hughsk/is-typedarray
 
 Published by Hugh Kennedy <hughskennedy@gmail.com> (http://hughsk.io/)
 Distributed under the MIT License
 
 
+@isaacs/balanced-match
+----------------------
+Source: https://github.com/isaacs/balanced-match
+
+Original code Copyright Julian Gruber <julian@juliangruber.com>
+Port to TypeScript Copyright Isaac Z. Schlueter <i@izs.me>
+Distributed under the MIT License
+
+
+@isaacs/brace-expansion
+-----------------------
+Source: https://npmjs.com/package/@isaacs/brace-expansion/v/5.0.0
+
+Copyright Julian Gruber <julian@juliangruber.com>
+Distributed under the MIT License
+
+MIT License text:
+
+MIT License
+
+Copyright Julian Gruber <julian@juliangruber.com>
+
+TypeScript port Copyright Isaac Z. Schlueter <i@izs.me>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+@isaacs/cliui
+-------------
+Source: https://github.com/yargs/cliui
+
+Copyright 2015, Contributors
+Distributed under the ISC License
+
+ISC License text:
+
+Copyright (c) 2015, Contributors
+
+Permission to use, copy, modify, and/or distribute this software
+for any purpose with or without fee is hereby granted, provided
+that the above copyright notice and this permission notice
+appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES
+OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE
+LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+
 isarray
 -------
-Website: https://github.com/juliangruber/isarray
+Source: https://github.com/juliangruber/isarray
 
 Copyright 2013 Julian Gruber <julian@juliangruber.com>
 Distributed under the MIT License
@@ -8016,7 +8032,7 @@ Distributed under the MIT License
 
 isexe
 -----
-Website: https://github.com/isaacs/isexe
+Source: https://github.com/isaacs/isexe
 
 Copyright 2016-2022 Isaac Z. Schlueter and Contributors
 Distributed under the ISC License
@@ -8042,7 +8058,7 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 isomorphic-ws
 -------------
-Website: https://github.com/heineiuo/isomorphic-ws
+Source: https://github.com/heineiuo/isomorphic-ws
 
 Copyright 2018 Zejin Zhuang <heineiuo@gmail.com>
 Distributed under the MIT License
@@ -8074,7 +8090,7 @@ SOFTWARE.
 
 isstream
 --------
-Website: https://github.com/rvagg/isstream
+Source: https://github.com/rvagg/isstream
 
 Copyright 2015 Rod Vagg
 Distributed under the MIT License
@@ -8096,9 +8112,17 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
+jackspeak
+---------
+Source: https://github.com/isaacs/jackspeak
+
+Published by Isaac Z. Schlueter <i@izs.me>
+Distributed under the Blue Oak Model License version 1.0.0
+
+
 jayson
 ------
-Website: https://github.com/tedeh/jayson
+Source: https://github.com/tedeh/jayson
 
 Copyright 2011-2012 Tedde Lundgren <mail@tedeh.net>
 Distributed under the MIT License
@@ -8131,7 +8155,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 jQuery
 ------
-Website: https://github.com/jquery/jquery
+Source: https://github.com/jquery/jquery
 
 Copyright OpenJS Foundation and other contributors, https:openjsf.org/
 Distributed under the MIT License
@@ -8160,44 +8184,9 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-jsdiff
-------
-Website: https://github.com/kpdecker/jsdiff
-
-BSD 3-Clause License
-
-Copyright (c) 2009-2015, Kevin Decker <kpdecker@gmail.com>
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice, this
-   list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-
-3. Neither the name of the copyright holder nor the names of its
-   contributors may be used to endorse or promote products derived from
-   this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-
-@jridgewell/sourcemap-codec version 1.5.4
+@jridgewell/sourcemap-codec version 1.5.5
 -----------------------------------------
-Website: https://github.com/jridgewell/sourcemaps
+Source: https://github.com/jridgewell/sourcemaps
 
 Copyright 2024 Justin Ridgewell <justin@ridgewell.name>
 Distributed under the MIT License
@@ -8227,7 +8216,7 @@ SOFTWARE.
 
 @jridgewell/sourcemap-codec version 1.5.0
 -----------------------------------------
-Website: https://github.com/jridgewell/sourcemap-codec
+Source: https://github.com/jridgewell/sourcemap-codec
 
 Copyright 2015 Rich Harris
 Distributed under the MIT License
@@ -8259,7 +8248,7 @@ THE SOFTWARE.
 
 js-tokens
 ---------
-Website: https://github.com/lydell/js-tokens
+Source: https://github.com/lydell/js-tokens
 
 Copyright 2014, 2015, 2016, 2017, 2018 Simon Lydell
 Distributed under the MIT License
@@ -8291,7 +8280,7 @@ THE SOFTWARE.
 
 js-yaml
 -------
-Website: https://github.com/nodeca/js-yaml
+Source: https://github.com/nodeca/js-yaml
 
 Copyright (C) 2011-2015 by Vitaly Puzrin
 Distributed under the MIT License
@@ -8323,7 +8312,7 @@ THE SOFTWARE.
 
 jsbn
 ----
-Website: https://github.com/andyperlitch/jsbn
+Source: https://github.com/andyperlitch/jsbn
 
 Copyright 2003-2005 Tom Wu
 Distributed under the MIT License
@@ -8378,7 +8367,7 @@ tjw@cs.Stanford.EDU
 
 JSCustomBadge
 -------------
-Website: https://github.com/jessesquires/JSCustomBadge
+Source: https://github.com/jessesquires/JSCustomBadge
 
 Copyright 2011 https:github.com/ckteebe/CustomBadge http:www.spaulus.com
 Copyright 2013 Jesse Squires
@@ -8407,9 +8396,82 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-jsdom
------
-Website: https://github.com/jsdom/jsdom
+jsdiff
+------
+Source: https://github.com/kpdecker/jsdiff
+
+Copyright 2009-2015, Kevin Decker <kpdecker@gmail.com>
+Distributed under the BSD 3-Clause license
+
+BSD 3-Clause license text:
+
+BSD 3-Clause License
+
+Copyright (c) 2009-2015, Kevin Decker <kpdecker@gmail.com>
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+jsdom version 20.0.3
+--------------------
+Source: https://github.com/jsdom/jsdom
+
+Copyright 2010 Elijah Insua
+Distributed under the MIT License
+
+MIT License text:
+
+Copyright (c) 2010 Elijah Insua
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+
+jsdom version 3.1.2
+-------------------
+Source: https://github.com/jsdom/jsdom
 
 Published by Elijah Insua <tmpvar@gmail.com> (http://tmpvar.com), Domenic Denicola <d@domenic.me> (https://domenic.me/), Sebastian Mayr <sebmaster16@gmail.com> (http://blog.smayr.name/)
 Distributed under the MIT License
@@ -8417,7 +8479,7 @@ Distributed under the MIT License
 
 json-parse-even-better-errors
 -----------------------------
-Website: https://github.com/npm/json-parse-even-better-errors
+Source: https://github.com/npm/json-parse-even-better-errors
 
 Copyright 2017 Kat Marchán
 Copyright npm, Inc.
@@ -8455,7 +8517,7 @@ distributed under the terms of the MIT license above.
 
 json-schema
 -----------
-Website: https://github.com/kriszyp/json-schema
+Source: https://github.com/kriszyp/json-schema
 
 Copyright 2005-2015, The Dojo Foundation
 
@@ -8664,7 +8726,7 @@ Licensed under the Academic Free License version 2.1
 
 json-schema-traverse
 --------------------
-Website: https://github.com/epoberezkin/json-schema-traverse
+Source: https://github.com/epoberezkin/json-schema-traverse
 
 Copyright 2017 Evgeny Poberezkin
 Distributed under the MIT License
@@ -8696,17 +8758,17 @@ SOFTWARE.
 
 json-schema-typed
 -----------------
-Website: https://github.com/jrylan/json-schema-typed
+Source: https://github.com/RemyRylan/json-schema-typed
 
-Original source code is copyright 2019-2022 Jeremy Rylan <https:github.com/jrylan>
+Original source code is copyright 2019-2025 Remy Rylan <https:github.com/RemyRylan>
 Distributed under the BSD 2-Clause license
 
 BSD 2-Clause license text:
 
 BSD 2-Clause License
 
-Original source code is copyright (c) 2019-2022 Jeremy Rylan
-<https://github.com/jrylan>
+Original source code is copyright (c) 2019-2025 Remy Rylan
+<https://github.com/RemyRylan>
 
 All JSON Schema documentation and descriptions are copyright (c):
 
@@ -8764,7 +8826,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 json-stringify-safe
 -------------------
-Website: https://github.com/isaacs/json-stringify-safe
+Source: https://github.com/isaacs/json-stringify-safe
 
 Copyright Isaac Z. Schlueter and Contributors
 Distributed under the ISC License
@@ -8790,41 +8852,15 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 jsondiffpatch
 -------------
-Website: https://github.com/benjamine/jsondiffpatch
+Source: https://github.com/benjamine/jsondiffpatch
 
 Published by Benjamin Eidelman <beneidel@gmail.com>
 Distributed under the MIT License
 
 
-jsonfile
---------
-Website: https://github.com/jprichardson/node-jsonfile
-
-Copyright 2012-2015, JP Richardson <jprichardson@gmail.com>
-Distributed under the MIT License
-
-MIT License text:
-
-(The MIT License)
-
-Copyright (c) 2012-2015, JP Richardson <jprichardson@gmail.com>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files
-(the 'Software'), to deal in the Software without restriction, including without limitation the rights to use, copy, modify,
-merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
-WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
-OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
-ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-
 jsonparse
 ---------
-Website: https://github.com/creationix/jsonparse
+Source: https://github.com/creationix/jsonparse
 
 Copyright 2012 Tim Caswell
 Distributed under the MIT License
@@ -8860,7 +8896,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 jsonpointer
 -----------
-Website: https://github.com/janl/node-jsonpointer
+Source: https://github.com/janl/node-jsonpointer
 
 Copyright 2011-2015 Jan Lehnardt <jan@apache.org> & Marc Bachmann <https:github.com/marcbachmann>
 Distributed under the MIT License
@@ -8892,7 +8928,7 @@ THE SOFTWARE.
 
 JSONStream
 ----------
-Website: https://github.com/dominictarr/JSONStream
+Source: https://github.com/dominictarr/JSONStream
 
 Copyright 2011 Dominic Tarr
 
@@ -8951,7 +8987,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 jsprim
 ------
-Website: https://github.com/joyent/node-jsprim
+Source: https://github.com/joyent/node-jsprim
 
 Copyright 2012, Joyent, Inc.
 Distributed under the MIT License
@@ -8981,7 +9017,7 @@ THE SOFTWARE
 
 keypress
 --------
-Website: https://github.com/TooTallNate/keypress
+Source: https://github.com/TooTallNate/keypress
 
 Copyright 2012 Nathan Rajlich <nathan@tootallnate.net>
 Distributed under the MIT License
@@ -8989,7 +9025,7 @@ Distributed under the MIT License
 
 kuler
 -----
-Website: https://github.com/3rd-Eden/kuler
+Source: https://github.com/3rd-Eden/kuler
 
 Copyright 2014 Arnout Kazemier
 Distributed under the MIT License
@@ -9007,7 +9043,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 levn
 ----
-Website: https://github.com/gkz/levn
+Source: https://github.com/gkz/levn
 
 Copyright George Zahariev
 Distributed under the MIT License
@@ -9040,7 +9076,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 libclang
 --------
-Website: https://github.com/llvm/llvm-project
+Source: https://github.com/llvm/llvm-project
 
 Copyright 2003-2019 University of Illinois at Urbana-Champaign.
 Distributed under the Apache License version 2.0 with LLVM Exceptions
@@ -9333,7 +9369,7 @@ so, subject to the following conditions:
 
 libR
 ----
-Website: https://www.r-project.org/
+Source: https://www.r-project.org/
 
 Copyright © 1998–2020 Kurt Hornik
 Copyright © 2021–2025 R Core Team
@@ -9342,7 +9378,7 @@ Distributed under the GNU General Public License version 2.0
 
 libuuid
 -------
-Website: https://github.com/util-linux/util-linux/tree/master/libuuid
+Source: https://github.com/util-linux/util-linux/tree/master/libuuid
 
 Copyright (C) 1996, 1997, 1998 Theodore Ts'o
 Distributed under the GNU General Public License version 2.0
@@ -9350,7 +9386,7 @@ Distributed under the GNU General Public License version 2.0
 
 line-reader
 -----------
-Website: https://nickewing@github.com/nickewing/line-reader.git
+Source: https://nickewing@github.com/nickewing/line-reader.git
 
 Copyright (C) 2012 by Nick Ewing
 Distributed under the MIT License
@@ -9380,7 +9416,7 @@ THE SOFTWARE.
 
 lines-and-columns
 -----------------
-Website: https://github.com/eventualbuddha/lines-and-columns
+Source: https://github.com/eventualbuddha/lines-and-columns
 
 Copyright 2015 Brian Donovan
 Distributed under the MIT License
@@ -9412,7 +9448,7 @@ THE SOFTWARE.
 
 linkify-it
 ----------
-Website: https://github.com/markdown-it/linkify-it
+Source: https://github.com/markdown-it/linkify-it
 
 Copyright 2015 Vitaly Puzrin.
 Distributed under the MIT License
@@ -9445,11 +9481,11 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 lodash
 ------
-Website: https://github.com/lodash/lodash
+Source: https://github.com/lodash/lodash
 
-Copyright 2012-2016 The Dojo Foundation http://dojofoundation.org/
-Copyright OpenJS Foundation and other contributors https://openjsf.org/
-Copyright jQuery Foundation and other contributors https://jquery.org/
+Copyright 2012-2016 The Dojo Foundation <http:dojofoundation.org/>
+Copyright OpenJS Foundation and other contributors <https:openjsf.org/>
+Copyright jQuery Foundation and other contributors <https:jquery.org/>
 Distributed under the MIT License
 
 MIT License text:
@@ -9505,7 +9541,7 @@ terms above.
 
 logform
 -------
-Website: https://github.com/winstonjs/logform
+Source: https://github.com/winstonjs/logform
 
 Copyright 2017 Charlie Robbins & the Contributors.
 Distributed under the MIT License
@@ -9537,7 +9573,7 @@ SOFTWARE.
 
 loose-envify
 ------------
-Website: https://github.com/zertosh/loose-envify
+Source: https://github.com/zertosh/loose-envify
 
 Copyright 2015 Andres Suarez <zertosh@gmail.com>
 Distributed under the MIT License
@@ -9569,7 +9605,7 @@ THE SOFTWARE.
 
 lru-cache
 ---------
-Website: https://github.com/isaacs/node-lru-cache
+Source: https://github.com/isaacs/node-lru-cache
 
 Copyright 2010-2023 Isaac Z. Schlueter and Contributors
 Distributed under the ISC License
@@ -9595,7 +9631,7 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 magic-string
 ------------
-Website: https://github.com/rich-harris/magic-string
+Source: https://github.com/Rich-Harris/magic-string
 
 Copyright 2018 Rich Harris
 Distributed under the MIT License
@@ -9613,7 +9649,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 @malept/cross-spawn-promise
 ---------------------------
-Website: https://github.com/malept/cross-spawn-promise
+Source: https://github.com/malept/cross-spawn-promise
 
 Published by Mark Lee
 Distributed under the Apache License version 2.0
@@ -9621,7 +9657,7 @@ Distributed under the Apache License version 2.0
 
 markdown-it
 -----------
-Website: https://github.com/markdown-it/markdown-it
+Source: https://github.com/markdown-it/markdown-it
 
 Copyright 2014 Vitaly Puzrin, Alex Kocharin.
 Distributed under the MIT License
@@ -9654,7 +9690,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 markdown-it-attrs
 -----------------
-Website: https://github.com/arve0/markdown-it-attrs
+Source: https://github.com/arve0/markdown-it-attrs
 
 Copyright Arve Seljebu <arve.seljebu@gmail.com> (arve0.github.io)
 Distributed under the MIT License
@@ -9686,7 +9722,7 @@ THE SOFTWARE.
 
 MathJax
 -------
-Website: https://github.com/mathjax/MathJax
+Source: https://github.com/mathjax/MathJax
 
 Copyright (c) 2009-2020 The MathJax Consortium
 Distributed under the Apache License version 2.0
@@ -9694,7 +9730,7 @@ Distributed under the Apache License version 2.0
 
 mdurl
 -----
-Website: https://github.com/markdown-it/mdurl
+Source: https://github.com/markdown-it/mdurl
 
 Copyright 2015 Vitaly Puzrin, Alex Kocharin.
 Copyright Joyent, Inc. and other Node contributors.
@@ -9751,7 +9787,7 @@ IN THE SOFTWARE.
 
 memoize-one
 -----------
-Website: https://github.com/alexreardon/memoize-one
+Source: https://github.com/alexreardon/memoize-one
 
 Copyright 2019 Alexander Reardon
 Distributed under the MIT License
@@ -9783,7 +9819,7 @@ SOFTWARE.
 
 mime-db
 -------
-Website: https://github.com/jshttp/mime-db
+Source: https://github.com/jshttp/mime-db
 
 Copyright 2014 Jonathan Ong <me@jongleberry.com>
 Copyright 2015-2022 Douglas Christopher Wilson <doug@somethingdoug.com>
@@ -9819,7 +9855,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 mime-types
 ----------
-Website: https://github.com/jshttp/mime-types
+Source: https://github.com/jshttp/mime-types
 
 Copyright 2014 Jonathan Ong <me@jongleberry.com>
 Copyright 2015 Douglas Christopher Wilson <doug@somethingdoug.com>
@@ -9855,7 +9891,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 mimic-function
 --------------
-Website: https://github.com/sindresorhus/mimic-function
+Source: https://github.com/sindresorhus/mimic-function
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -9875,7 +9911,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 minimatch
 ---------
-Website: https://github.com/isaacs/minimatch
+Source: https://github.com/isaacs/minimatch
 
 Copyright 2011-2023 Isaac Z. Schlueter and Contributors
 Distributed under the ISC License
@@ -9899,17 +9935,61 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
-minimist
---------
-Website: https://github.com/minimistjs/minimist
+minipass versions 7.1.2, 5.0.0, 3.3.6
+-------------------------------------
+Source: https://github.com/isaacs/minipass
 
-Published by James Halliday
-Distributed under the MIT License
+Copyright 2017-2023 npm, Inc., Isaac Z. Schlueter, and Contributors
+Distributed under the ISC License
+
+ISC License text:
+
+The ISC License
+
+Copyright (c) 2017-2023 npm, Inc., Isaac Z. Schlueter, and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
+IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+
+minipass version 3.1.3
+----------------------
+Source: https://github.com/isaacs/minipass
+
+Copyright npm, Inc. and Contributors
+Distributed under the ISC License
+
+ISC License text:
+
+The ISC License
+
+Copyright (c) npm, Inc. and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
+IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
 mkdirp versions 3.0.1, 1.0.4
 ----------------------------
-Website: https://github.com/isaacs/node-mkdirp
+Source: https://github.com/isaacs/node-mkdirp
 
 Copyright 2011-2023 James Halliday (mail@substack.net) and Isaac Z. Schlueter (i@izs.me)
 Distributed under the MIT License
@@ -9941,7 +10021,7 @@ THE SOFTWARE.
 
 mkdirp version 0.5.6
 --------------------
-Website: https://github.com/substack/node-mkdirp
+Source: https://github.com/substack/node-mkdirp
 
 Copyright 2010 James Halliday (mail@substack.net)
 Distributed under the MIT License
@@ -9973,7 +10053,7 @@ THE SOFTWARE.
 
 ms version 2.1.3
 ----------------
-Website: https://github.com/vercel/ms
+Source: https://github.com/vercel/ms
 
 Copyright 2020 Vercel, Inc.
 Distributed under the MIT License
@@ -10005,7 +10085,7 @@ SOFTWARE.
 
 ms versions 2.1.2, 2.0.0
 ------------------------
-Website: https://github.com/vercel/ms
+Source: https://github.com/vercel/ms
 
 Copyright 2016 Zeit, Inc.
 Distributed under the MIT License
@@ -10037,7 +10117,7 @@ SOFTWARE.
 
 msinttypes
 ----------
-Website: https://github.com/Tencent/rapidjson
+Source: https://github.com/Tencent/rapidjson
 
 Copyright (C) 2015 THL A29 Limited, a Tencent company, and Milo Yip.
 Copyright 2002 JSON.org
@@ -10113,7 +10193,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 nan
 ---
-Website: https://github.com/nodejs/nan
+Source: https://github.com/nodejs/nan
 
 Copyright 2018 NAN contributors
 Distributed under the MIT License
@@ -10133,7 +10213,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 nanoid
 ------
-Website: https://github.com/ai/nanoid
+Source: https://github.com/ai/nanoid
 
 Copyright 2017 Andrey Sitnik <andrey@sitnik.ru>
 Distributed under the MIT License
@@ -10164,7 +10244,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 net-ipc
 -------
-Website: https://npmjs.com/package/net-ipc/v/2.2.0
+Source: https://npmjs.com/package/net-ipc/v/2.2.1
 
 Copyright 2020 timotejroiko
 Distributed under the MIT License
@@ -10196,7 +10276,7 @@ SOFTWARE.
 
 node-abi
 --------
-Website: https://github.com/electron/node-abi
+Source: https://github.com/electron/node-abi
 
 Copyright 2016 Lukas Geiger
 Distributed under the MIT License
@@ -10228,7 +10308,7 @@ SOFTWARE.
 
 node-addon-api
 --------------
-Website: https://github.com/nodejs/node-addon-api
+Source: https://github.com/nodejs/node-addon-api
 
 Copyright 2017 Node.js API collaborators
 Distributed under the MIT License
@@ -10248,7 +10328,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 node-system-fonts
 -----------------
-Website: https://github.com/jgilsaa/node-system-fonts
+Source: https://github.com/jgilsaa/node-system-fonts
 
 Copyright 2014-present Devon Govett
 Distributed under the MIT License
@@ -10280,7 +10360,7 @@ SOFTWARE.
 
 Node.js
 -------
-Website: https://github.com/nodejs/node
+Source: https://github.com/nodejs/node
 
 Copyright Node.js contributors
 Distributed under the MIT License and additional licenses
@@ -13019,7 +13099,7 @@ The externally maintained libraries used by Node.js are:
 
 Nullsoft Scriptable Install System
 ----------------------------------
-Website: https://sourceforge.net/projects/nsis/
+Source: https://sourceforge.net/projects/nsis/
 
 Copyright (C) 1999-2025 Contributors
 
@@ -13184,7 +13264,7 @@ b) a copy of this Agreement must be included with each copy of the Program.
 
 nwmatcher
 ---------
-Website: https://github.com/dperini/nwmatcher
+Source: https://github.com/dperini/nwmatcher
 
 Copyright 2007-2018 Diego Perini (http:www.iport.it)
 Distributed under the MIT License
@@ -13217,7 +13297,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 oauth-sign
 ----------
-Website: https://npmjs.com/package/oauth-sign/v/0.8.2
+Source: https://npmjs.com/package/oauth-sign/v/0.8.2
 
 Published by Mikeal Rogers <mikeal.rogers@gmail.com> (http://www.futurealoof.com)
 Distributed under the Apache License version 2.0
@@ -13225,7 +13305,7 @@ Distributed under the Apache License version 2.0
 
 object-assign
 -------------
-Website: https://github.com/sindresorhus/object-assign
+Source: https://github.com/sindresorhus/object-assign
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 Distributed under the MIT License
@@ -13257,7 +13337,7 @@ THE SOFTWARE.
 
 object_values
 -------------
-Website: https://github.com/KhaledElAnsari/Object.values
+Source: https://github.com/KhaledElAnsari/Object.values
 
 Copyright 2017 Khaled Al-Ansari
 Distributed under the MIT License
@@ -13287,35 +13367,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-once
-----
-Website: https://github.com/isaacs/once
-
-Copyright Isaac Z. Schlueter and Contributors
-Distributed under the ISC License
-
-ISC License text:
-
-The ISC License
-
-Copyright (c) Isaac Z. Schlueter and Contributors
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
-IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
-
 one-time
 --------
-Website: https://github.com/3rd-Eden/one-time
+Source: https://github.com/3rd-Eden/one-time
 
 Copyright 2015 Unshift.io, Arnout Kazemier, the Contributors.
 Distributed under the MIT License
@@ -13347,7 +13401,7 @@ SOFTWARE.
 
 OpenBSM
 -------
-Website: https://github.com/openbsm/openbsm
+Source: https://github.com/openbsm/openbsm
 
 Copyright (C) 2012-2014 Yusuke Suzuki
 Distributed under the BSD 2-Clause license
@@ -13355,7 +13409,7 @@ Distributed under the BSD 2-Clause license
 
 OpenSSL
 -------
-Website: https://github.com/openssl/openssl
+Source: https://github.com/openssl/openssl
 
 Copyright 1995-1998 Eric A. Young, Tim J. Hudson
 Copyright 1998-2025 The OpenSSL Project Authors
@@ -13364,7 +13418,7 @@ Distributed under the Apache License version 2.0
 
 optionator
 ----------
-Website: https://github.com/gkz/optionator
+Source: https://github.com/gkz/optionator
 
 Copyright George Zahariev
 Distributed under the MIT License
@@ -13397,7 +13451,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 orderedmap
 ----------
-Website: https://github.com/marijnh/orderedmap
+Source: https://github.com/marijnh/orderedmap
 
 Copyright (C) 2016 by Marijn Haverbeke <marijnh@gmail.com> and others
 Distributed under the MIT License
@@ -13427,7 +13481,7 @@ THE SOFTWARE.
 
 p-limit
 -------
-Website: https://github.com/sindresorhus/p-limit
+Source: https://github.com/sindresorhus/p-limit
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -13445,9 +13499,83 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
+package-json-from-dist
+----------------------
+Source: https://github.com/isaacs/package-json-from-dist
+
+Published by Isaac Z. Schlueter <i@izs.me> (https://izs.me)
+Distributed under the Blue Oak Model License version 1.0.0
+
+Blue Oak Model License version 1.0.0 text:
+
+All packages under `src/` are licensed according to the terms in
+their respective `LICENSE` or `LICENSE.md` files.
+
+The remainder of this project is licensed under the Blue Oak
+Model License, as follows:
+
+-----
+
+# Blue Oak Model License
+
+Version 1.0.0
+
+## Purpose
+
+This license gives everyone as much permission to work with
+this software as possible, while protecting contributors
+from liability.
+
+## Acceptance
+
+In order to receive this license, you must agree to its
+rules.  The rules of this license are both obligations
+under that agreement and conditions to your license.
+You must not do anything with this software that triggers
+a rule that you cannot or will not follow.
+
+## Copyright
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe that contributor's
+copyright in it.
+
+## Notices
+
+You must ensure that everyone who gets a copy of
+any part of this software from you, with or without
+changes, also gets the text of this license or a link to
+<https://blueoakcouncil.org/license/1.0.0>.
+
+## Excuse
+
+If anyone notifies you in writing that you have not
+complied with Notices, you can keep your
+license by taking all practical steps to comply within 30
+days after the notice.  If you do not do so, your license
+ends immediately.
+
+## Patent
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe any patent claims
+they can license or become able to license.
+
+## Reliability
+
+No contributor can revoke this license.
+
+## No Liability
+
+*****As far as the law allows, this software comes as is,
+without any warranty or condition, and no contributor
+will be liable to anyone for any damages related to this
+software or this license, under any kind of legal claim.*****
+
+
 pandoc
 ------
-Website: https://github.com/jgm/pandoc
+Source: https://github.com/jgm/pandoc
 
 Copyright (C) 2006-2024 John MacFarlane <jgm at berkeley dot edu>
 Copyright (C) 2008-2024 Andrea Rossato and John MacFarlane
@@ -13693,7 +13821,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 parent-module
 -------------
-Website: https://github.com/sindresorhus/parent-module
+Source: https://github.com/sindresorhus/parent-module
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 Distributed under the MIT License
@@ -13713,7 +13841,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 parse-json
 ----------
-Website: https://github.com/sindresorhus/parse-json
+Source: https://github.com/sindresorhus/parse-json
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -13733,46 +13861,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 parse5
 ------
-Website: https://github.com/inikulin/parse5
+Source: https://github.com/inikulin/parse5
 
-Copyright 2013-2015 Ivan Nikulin (ifaaan@gmail.com)
+Copyright 2013-2019 Ivan Nikulin (ifaaan@gmail.com, https:github.com/inikulin)
 Distributed under the MIT License
 
 MIT License text:
 
-Copyright (c) 2013-2015 Ivan Nikulin (ifaaan@gmail.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
-
-path-is-absolute
-----------------
-Website: https://github.com/sindresorhus/path-is-absolute
-
-Copyright Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
-Distributed under the MIT License
-
-MIT License text:
-
-The MIT License (MIT)
-
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
+Copyright (c) 2013-2019 Ivan Nikulin (ifaaan@gmail.com, https://github.com/inikulin)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -13795,7 +13891,7 @@ THE SOFTWARE.
 
 path-key
 --------
-Website: https://github.com/sindresorhus/path-key
+Source: https://github.com/sindresorhus/path-key
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 Distributed under the MIT License
@@ -13815,7 +13911,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 path-parse
 ----------
-Website: https://github.com/jbgutierrez/path-parse
+Source: https://github.com/jbgutierrez/path-parse
 
 Copyright 2015 Javier Blanco
 Distributed under the MIT License
@@ -13845,9 +13941,17 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
+path-scurry
+-----------
+Source: https://github.com/isaacs/path-scurry
+
+Published by Isaac Z. Schlueter <i@izs.me> (https://blog.izs.me)
+Distributed under the Blue Oak Model License version 1.0.0
+
+
 path-type
 ---------
-Website: https://github.com/sindresorhus/path-type
+Source: https://github.com/sindresorhus/path-type
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 Distributed under the MIT License
@@ -13867,7 +13971,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 PCRE2
 -----
-Website: https://github.com/PCRE2Project/pcre2
+Source: https://github.com/PCRE2Project/pcre2
 
 Copyright 1997-2007 University of Cambridge
 Copyright 2007-2024 Philip Hazel
@@ -13994,7 +14098,7 @@ PCRE2 independently.
 
 pdf.js
 ------
-Website: https://github.com/mozilla/pdf.js
+Source: https://github.com/mozilla/pdf.js
 
 Copyright Mozilla Foundation
 Distributed under the Apache License version 2.0
@@ -14002,7 +14106,7 @@ Distributed under the Apache License version 2.0
 
 picocolors
 ----------
-Website: https://github.com/alexeyraspopov/picocolors
+Source: https://github.com/alexeyraspopov/picocolors
 
 Copyright 2021-2024 Oleksii Raspopov, Kostiantyn Denysov, Anton Verinov
 Distributed under the ISC License
@@ -14028,7 +14132,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 pinkie
 ------
-Website: https://github.com/floatdrop/pinkie
+Source: https://github.com/floatdrop/pinkie
 
 Copyright Vsevolod Strukchinsky <floatdrop@gmail.com> (github.com/floatdrop)
 Distributed under the MIT License
@@ -14060,7 +14164,7 @@ THE SOFTWARE.
 
 pinkie-promise
 --------------
-Website: https://github.com/floatdrop/pinkie-promise
+Source: https://github.com/floatdrop/pinkie-promise
 
 Copyright Vsevolod Strukchinsky <floatdrop@gmail.com> (github.com/floatdrop)
 Distributed under the MIT License
@@ -14092,7 +14196,7 @@ THE SOFTWARE.
 
 pinyin
 ------
-Website: https://github.com/hotoo/pinyin
+Source: https://github.com/hotoo/pinyin
 
 Published by 闲耘 <hotoo.cn@gmail.com>
 Distributed under the MIT License
@@ -14100,7 +14204,7 @@ Distributed under the MIT License
 
 plist
 -----
-Website: https://github.com/TooTallNate/node-plist
+Source: https://github.com/TooTallNate/node-plist
 
 Copyright 2010-2017 Nathan Rajlich <nathan@tootallnate.net>
 Distributed under the MIT License
@@ -14135,7 +14239,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 postcss
 -------
-Website: https://github.com/postcss/postcss
+Source: https://github.com/postcss/postcss
 
 Copyright 2013 Andrey Sitnik <andrey@sitnik.ru>
 Distributed under the MIT License
@@ -14166,7 +14270,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 PostgreSQL Client Library
 -------------------------
-Website: https://github.com/postgres/postgres
+Source: https://github.com/postgres/postgres
 
 Copyright and license information can be found in the file COPYRIGHT.
 Distributed under the PostgreSQL License
@@ -14201,7 +14305,7 @@ PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 
 prelude-ls
 ----------
-Website: https://github.com/gkz/prelude-ls
+Source: https://github.com/gkz/prelude-ls
 
 Copyright George Zahariev
 Distributed under the MIT License
@@ -14234,7 +14338,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 process-nextick-args
 --------------------
-Website: https://github.com/calvinmetcalf/process-nextick-args
+Source: https://github.com/calvinmetcalf/process-nextick-args
 
 Copyright 2015 Calvin Metcalf
 Distributed under the MIT License
@@ -14264,7 +14368,7 @@ SOFTWARE.**
 
 Prometheus Client Library for Modern C++
 ----------------------------------------
-Website: https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/cpp/ext/prometheus-cpp
+Source: https://github.com/rstudio/rstudio/tree/rel-apple-blossom/src/cpp/ext/prometheus-cpp
 
 Copyright 2016-2021 Jupp Mueller
 Copyright 2017-2022 Gregor Jasny
@@ -14303,7 +14407,7 @@ SOFTWARE.
 
 prop-types
 ----------
-Website: https://github.com/facebook/prop-types
+Source: https://github.com/facebook/prop-types
 
 Copyright 2013-present, Facebook, Inc.
 Distributed under the MIT License
@@ -14335,7 +14439,7 @@ SOFTWARE.
 
 properties-reader
 -----------------
-Website: https://github.com/steveukx/properties
+Source: https://github.com/steveukx/properties
 
 Copyright 2013 Steve King
 Distributed under the MIT License
@@ -14366,7 +14470,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ProseMirror
 -----------
-Website: https://github.com/prosemirror/prosemirror-changeset
+Source: https://github.com/prosemirror/prosemirror-changeset
 
 Copyright (C) 2015-2016 by Marijn Haverbeke <marijnh@gmail.com> and others
 Published by Stanislav Sysoev <@d4rkr00t>
@@ -14397,7 +14501,7 @@ THE SOFTWARE.
 
 ProseMirror Utils
 -----------------
-Website: https://github.com/atlassian/prosemirror-utils
+Source: https://github.com/atlassian/prosemirror-utils
 
 Copyright 2018 Atlassian Pty Ltd
 Distributed under the Apache License version 2.0
@@ -14421,7 +14525,7 @@ limitations under the License.
 
 punycode
 --------
-Website: https://github.com/mathiasbynens/punycode.js
+Source: https://github.com/mathiasbynens/punycode.js
 
 Copyright Mathias Bynens <https:mathiasbynens.be/>
 Distributed under the MIT License
@@ -14452,7 +14556,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 pure-color
 ----------
-Website: https://github.com/WickyNilliams/pure-color
+Source: https://github.com/WickyNilliams/pure-color
 
 Copyright 2011 Heather Arthur <fayearthur@gmail.com>
 Copyright 2015 Nick Williams
@@ -14488,7 +14592,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 qs
 --
-Website: https://github.com/ljharb/qs
+Source: https://github.com/ljharb/qs
 
 Copyright 2014, Nathan LaFreniere and other contributors
 Distributed under the BSD 3-Clause license
@@ -14528,7 +14632,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Quarto
 ------
-Website: https://github.com/quarto-dev/quarto-cli
+Source: https://github.com/quarto-dev/quarto-cli
 
 Copyright 2020-2024 Posit Software, PBC
 Distributed under the MIT License
@@ -14560,7 +14664,7 @@ SOFTWARE.
 
 Quarto VS Code Extension
 ------------------------
-Website: https://npmjs.com/package/$quarto/editor/v/0.1.0
+Source: https://github.com/quarto-dev/quarto
 
 Copyright Posit Software, PBC
 Distributed under the GNU Affero General Public License version 3.0
@@ -14568,7 +14672,7 @@ Distributed under the GNU Affero General Public License version 3.0
 
 RapidJSON
 ---------
-Website: https://github.com/Tencent/rapidjson
+Source: https://github.com/Tencent/rapidjson
 
 Copyright (C) 2015 THL A29 Limited, a Tencent company, and Milo Yip.
 Copyright 2002 JSON.org
@@ -14644,7 +14748,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 RapidXML
 --------
-Website: https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/cpp/core/include/core/rapidxml
+Source: https://github.com/rstudio/rstudio/tree/rel-apple-blossom/src/cpp/core/include/core/rapidxml
 
 Copyright (C) 2006, 2009 Marcin Kalicinski
 
@@ -14712,7 +14816,7 @@ IN THE SOFTWARE.
 
 React
 -----
-Website: https://github.com/facebook/react
+Source: https://github.com/facebook/react
 
 Copyright Facebook, Inc. and its affiliates.
 Copyright Meta Platforms, Inc. and affiliates.
@@ -14745,7 +14849,7 @@ SOFTWARE.
 
 React DOM
 ---------
-Website: https://github.com/facebook/react
+Source: https://github.com/facebook/react
 
 Copyright Facebook, Inc. and its affiliates.
 Copyright Meta Platforms, Inc. and affiliates.
@@ -14778,7 +14882,7 @@ SOFTWARE.
 
 react-base16-styling
 --------------------
-Website: https://github.com/alexkuz/react-base16-styling
+Source: https://github.com/alexkuz/react-base16-styling
 
 Copyright 2016 Alexander Kuznetsov
 Distributed under the MIT License
@@ -14810,7 +14914,7 @@ SOFTWARE.
 
 react-dock
 ----------
-Website: https://github.com/alexkuz/react-dock
+Source: https://github.com/alexkuz/react-dock
 
 Copyright 2015 Alexander Kuznetsov
 Distributed under the MIT License
@@ -14842,7 +14946,7 @@ SOFTWARE.
 
 react-is
 --------
-Website: https://github.com/facebook/react
+Source: https://github.com/facebook/react
 
 Copyright Facebook, Inc. and its affiliates.
 Distributed under the MIT License
@@ -14874,7 +14978,7 @@ SOFTWARE.
 
 react-json-tree
 ---------------
-Website: https://github.com/reduxjs/redux-devtools
+Source: https://github.com/reduxjs/redux-devtools
 
 Copyright 2015 Shusaku Uesugi, 2016-present Alexander Kuznetsov
 Distributed under the MIT License
@@ -14906,7 +15010,7 @@ SOFTWARE.
 
 react-textarea-autosize
 -----------------------
-Website: https://github.com/Andarist/react-textarea-autosize
+Source: https://github.com/Andarist/react-textarea-autosize
 
 Copyright 2013 Andrey Popp
 Distributed under the MIT License
@@ -14937,7 +15041,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 react-window
 ------------
-Website: https://github.com/bvaughn/react-window
+Source: https://github.com/bvaughn/react-window
 
 Copyright 2018 Brian Vaughn
 Distributed under the MIT License
@@ -14969,8 +15073,9 @@ SOFTWARE.
 
 readable-stream
 ---------------
-Website: https://github.com/nodejs/readable-stream
+Source: https://github.com/nodejs/readable-stream
 
+Copyright Joyent, Inc. and other Node contributors.
 Copyright Node.js contributors.
 Distributed under the MIT License
 
@@ -15025,7 +15130,7 @@ https://github.com/joyent/node repository:
 
 regenerator-runtime versions 0.13.11, 0.13.9
 --------------------------------------------
-Website: https://github.com/facebook/regenerator
+Source: https://github.com/facebook/regenerator
 
 Copyright 2014-present, Facebook, Inc.
 Distributed under the MIT License
@@ -15057,7 +15162,7 @@ SOFTWARE.
 
 regenerator-runtime version 0.11.1
 ----------------------------------
-Website: https://github.com/facebook/regenerator
+Source: https://github.com/facebook/regenerator
 
 Published by Ben Newman <bn@cs.stanford.edu>
 Distributed under the MIT License
@@ -15065,7 +15170,7 @@ Distributed under the MIT License
 
 request
 -------
-Website: https://github.com/request/request
+Source: https://github.com/request/request
 
 Published by Mikeal Rogers <mikeal.rogers@gmail.com>
 Distributed under the Apache License version 2.0
@@ -15073,7 +15178,7 @@ Distributed under the Apache License version 2.0
 
 require-directory
 -----------------
-Website: https://github.com/troygoode/node-require-directory
+Source: https://github.com/troygoode/node-require-directory
 
 Copyright 2011 Troy Goode <troygoode@gmail.com>
 Distributed under the MIT License
@@ -15106,7 +15211,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 require-from-string
 -------------------
-Website: https://github.com/floatdrop/require-from-string
+Source: https://github.com/floatdrop/require-from-string
 
 Copyright Vsevolod Strukchinsky <floatdrop@gmail.com> (github.com/floatdrop)
 Distributed under the MIT License
@@ -15138,7 +15243,7 @@ THE SOFTWARE.
 
 resolve
 -------
-Website: https://github.com/browserify/resolve
+Source: https://github.com/browserify/resolve
 
 Copyright 2012 James Halliday
 Distributed under the MIT License
@@ -15170,7 +15275,7 @@ SOFTWARE.
 
 resolve-from
 ------------
-Website: https://github.com/sindresorhus/resolve-from
+Source: https://github.com/sindresorhus/resolve-from
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 Distributed under the MIT License
@@ -15190,7 +15295,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 rope-sequence
 -------------
-Website: https://github.com/marijnh/rope-sequence
+Source: https://github.com/marijnh/rope-sequence
 
 Copyright (C) 2016 by Marijn Haverbeke <marijnh@gmail.com>
 Distributed under the MIT License
@@ -15220,7 +15325,7 @@ THE SOFTWARE.
 
 RSA.js
 ------
-Website: http://www-cs-students.stanford.edu/~tjw/jsbn/
+Source: http://www-cs-students.stanford.edu/~tjw/jsbn/
 
 Copyright (c) 2005 Tom Wu
 Distributed under the MIT License
@@ -15275,7 +15380,7 @@ tjw@cs.Stanford.EDU
 
 rstudio
 -------
-Website: https://github.com/rstudio/rstudio
+Source: https://github.com/rstudio/rstudio
 
 Published by RStudio PBC
 Distributed under the GNU Affero General Public License version 3.0
@@ -15283,7 +15388,7 @@ Distributed under the GNU Affero General Public License version 3.0
 
 safe-buffer
 -----------
-Website: https://github.com/feross/safe-buffer
+Source: https://github.com/feross/safe-buffer
 
 Copyright Feross Aboukhadijeh
 Distributed under the MIT License
@@ -15315,7 +15420,7 @@ THE SOFTWARE.
 
 safe-stable-stringify
 ---------------------
-Website: https://github.com/BridgeAR/safe-stable-stringify
+Source: https://github.com/BridgeAR/safe-stable-stringify
 
 Copyright Ruben Bridgewater
 Distributed under the MIT License
@@ -15347,7 +15452,7 @@ SOFTWARE.
 
 safer-buffer
 ------------
-Website: https://github.com/ChALkeR/safer-buffer
+Source: https://github.com/ChALkeR/safer-buffer
 
 Copyright 2018 Nikita Skovoroda <chalkerx@gmail.com>
 Distributed under the MIT License
@@ -15379,7 +15484,7 @@ SOFTWARE.
 
 scheduler
 ---------
-Website: https://github.com/facebook/react
+Source: https://github.com/facebook/react
 
 Copyright Meta Platforms, Inc. and affiliates.
 Distributed under the MIT License
@@ -15411,7 +15516,7 @@ SOFTWARE.
 
 select
 ------
-Website: https://github.com/zenorocha/select
+Source: https://github.com/zenorocha/select
 
 Copyright © Zeno Rocha
 Distributed under the MIT License
@@ -15419,7 +15524,7 @@ Distributed under the MIT License
 
 semver
 ------
-Website: https://github.com/npm/node-semver
+Source: https://github.com/npm/node-semver
 
 Copyright Isaac Z. Schlueter and Contributors
 Distributed under the ISC License
@@ -15445,7 +15550,7 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 sentence-splitter
 -----------------
-Website: https://github.com/azu/sentence-splitter
+Source: https://github.com/azu/sentence-splitter
 
 Copyright 2015 azu
 Distributed under the MIT License
@@ -15475,7 +15580,7 @@ SOFTWARE.
 
 shebang-command
 ---------------
-Website: https://github.com/kevva/shebang-command
+Source: https://github.com/kevva/shebang-command
 
 Copyright Kevin Mårtensson <kevinmartensson@gmail.com> (github.com/kevva)
 Distributed under the MIT License
@@ -15495,7 +15600,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 shebang-regex
 -------------
-Website: https://github.com/sindresorhus/shebang-regex
+Source: https://github.com/sindresorhus/shebang-regex
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 Distributed under the MIT License
@@ -15515,7 +15620,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 Showdown
 --------
-Website: https://github.com/showdownjs/showdown
+Source: https://github.com/showdownjs/showdown
 
 Copyright 2018,2021 ShowdownJS
 Distributed under the MIT License
@@ -15533,41 +15638,63 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-simple-swizzle
---------------
-Website: https://github.com/qix-/node-simple-swizzle
+signal-exit version 4.1.0
+-------------------------
+Source: https://github.com/tapjs/signal-exit
 
-Copyright 2015 Josh Junon
-Distributed under the MIT License
+Copyright 2015-2023 Benjamin Coe, Isaac Z. Schlueter, and Contributors
+Distributed under the ISC License
 
-MIT License text:
+ISC License text:
 
-The MIT License (MIT)
+The ISC License
 
-Copyright (c) 2015 Josh Junon
+Copyright (c) 2015-2023 Benjamin Coe, Isaac Z. Schlueter, and Contributors
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Permission to use, copy, modify, and/or distribute this software
+for any purpose with or without fee is hereby granted, provided
+that the above copyright notice and this permission notice
+appear in all copies.
 
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES
+OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE
+LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
+
+signal-exit version 3.0.7
+-------------------------
+Source: https://github.com/tapjs/signal-exit
+
+Copyright 2015, Contributors
+Distributed under the ISC License
+
+ISC License text:
+
+The ISC License
+
+Copyright (c) 2015, Contributors
+
+Permission to use, copy, modify, and/or distribute this software
+for any purpose with or without fee is hereby granted, provided
+that the above copyright notice and this permission notice
+appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES
+OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE
+LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
 sntp
 ----
-Website: https://github.com/hueniverse/sntp
+Source: https://github.com/hueniverse/sntp
 
 Copyright 2012-2014, Eran Hammer and other contributors.
 Distributed under the BSD 3-Clause license
@@ -15605,9 +15732,40 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 The complete list of contributors can be found at: https://github.com/hueniverse/sntp/graphs/contributors
 
 
+@so-ric/colorspace
+------------------
+Source: https://github.com/so-ric/colorspace
+
+Copyright 2015 Arnout Kazemier, Martijn Swaagman, the Contributors.
+Distributed under the MIT License
+
+MIT License text:
+
+The MIT License (MIT)
+
+Copyright (c) 2015 Arnout Kazemier, Martijn Swaagman, the Contributors.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
 SOCI
 ----
-Website: https://github.com/SOCI/soci
+Source: https://github.com/SOCI/soci
 
 Copyright &copy; Maciej Sobczak and contributors.
 Distributed under the Boost Software License
@@ -15615,7 +15773,7 @@ Distributed under the Boost Software License
 
 source-map
 ----------
-Website: https://github.com/mozilla/source-map
+Source: https://github.com/mozilla/source-map
 
 Copyright 2009-2011, Mozilla Foundation and contributors
 Distributed under the BSD 3-Clause license
@@ -15653,7 +15811,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 source-map-js
 -------------
-Website: https://github.com/7rulnik/source-map-js
+Source: https://github.com/7rulnik/source-map-js
 
 Copyright 2009-2011, Mozilla Foundation and contributors
 Distributed under the BSD 3-Clause license
@@ -15691,12 +15849,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 SQLite
 ------
-Website: https://sqlite.org/
+Source: https://sqlite.org/
 
 Dedicated to the public domain
 
 
-License text:
+SQLITE-BLESSING License text:
 
 The author disclaims copyright to this source code.  In place of
 a legal notice, here is a blessing:
@@ -15709,7 +15867,7 @@ a legal notice, here is a blessing:
 
 sshpk
 -----
-Website: https://github.com/joyent/node-sshpk
+Source: https://github.com/joyent/node-sshpk
 
 Copyright Joyent, Inc.
 Distributed under the MIT License
@@ -15738,7 +15896,7 @@ IN THE SOFTWARE.
 
 stack-trace
 -----------
-Website: https://github.com/felixge/node-stack-trace
+Source: https://github.com/felixge/node-stack-trace
 
 Copyright 2011 Felix Geisendörfer (felix@debuggable.com)
 Distributed under the MIT License
@@ -15768,7 +15926,7 @@ THE SOFTWARE.
 
 Stan Highlight Rules
 --------------------
-Website: https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/gwt/acesupport/acemode/stan_highlight_rules.js
+Source: https://github.com/rstudio/rstudio/tree/rel-apple-blossom/src/gwt/acesupport/acemode/stan_highlight_rules.js
 
 Copyright (C) 2014 Jeffrey Arnold
 Distributed under the GNU Lesser General Public License version 2.1 or later
@@ -16284,7 +16442,7 @@ That's all there is to it!
 
 string-width
 ------------
-Website: https://github.com/sindresorhus/string-width
+Source: https://github.com/sindresorhus/string-width
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -16304,7 +16462,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 stringstream
 ------------
-Website: https://github.com/mhart/StringStream
+Source: https://github.com/mhart/StringStream
 
 Copyright 2012 Michael Hart (michael.hart.au@gmail.com)
 Distributed under the MIT License
@@ -16337,8 +16495,9 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 string_decoder
 --------------
-Website: https://github.com/nodejs/string_decoder
+Source: https://github.com/nodejs/string_decoder
 
+Copyright Joyent, Inc. and other Node contributors.
 Copyright Node.js contributors.
 Distributed under the MIT License
 
@@ -16393,7 +16552,7 @@ https://github.com/joyent/node repository:
 
 strip-ansi
 ----------
-Website: https://github.com/chalk/strip-ansi
+Source: https://github.com/chalk/strip-ansi
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -16413,7 +16572,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 structured-source
 -----------------
-Website: https://github.com/Constellation/structured-source
+Source: https://github.com/Constellation/structured-source
 
 Copyright (C) 2012-2014 Yusuke Suzuki (twitter: @Constellation) and other contributors.
 Distributed under the BSD 2-Clause license
@@ -16447,7 +16606,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 stubborn-fs
 -----------
-Website: https://github.com/fabiospampinato/stubborn-fs
+Source: https://github.com/fabiospampinato/stubborn-fs
 
 Copyright 2022-present Fabio Spampinato
 Distributed under the MIT License
@@ -16477,9 +16636,41 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
+stubborn-utils
+--------------
+Source: https://github.com/fabiospampinato/stubborn-utils
+
+Copyright 2025-present Fabio Spampinato
+Distributed under the MIT License
+
+MIT License text:
+
+The MIT License (MIT)
+
+Copyright (c) 2025-present Fabio Spampinato
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
 stylis
 ------
-Website: https://github.com/thysultan/stylis.js
+Source: https://github.com/thysultan/stylis.js
 
 Copyright 2016-present Sultan Tarimo
 Distributed under the MIT License
@@ -16511,7 +16702,7 @@ SOFTWARE.
 
 SumatraPDF
 ----------
-Website: https://github.com/sumatrapdfreader/sumatrapdf
+Source: https://github.com/sumatrapdfreader/sumatrapdf
 
 Copyright SumatraPDF project authors
 Distributed under the GNU General Public License version 3.0
@@ -16519,7 +16710,7 @@ Distributed under the GNU General Public License version 3.0
 
 Sundown
 -------
-Website: https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/cpp/core/markdown/sundown
+Source: https://github.com/rstudio/rstudio/tree/rel-apple-blossom/src/cpp/core/markdown/sundown
 
 Copyright 2011, Vicent Marti
 Distributed under the ISC License
@@ -16543,7 +16734,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 supports-color
 --------------
-Website: https://github.com/chalk/supports-color
+Source: https://github.com/chalk/supports-color
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -16563,7 +16754,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 supports-preserve-symlinks-flag
 -------------------------------
-Website: https://github.com/inspect-js/node-supports-preserve-symlinks-flag
+Source: https://github.com/inspect-js/node-supports-preserve-symlinks-flag
 
 Copyright 2022 Inspect JS
 Distributed under the MIT License
@@ -16595,7 +16786,7 @@ SOFTWARE.
 
 SyncTeX
 -------
-Website: https://github.com/jlaurens/synctex/
+Source: https://github.com/jlaurens/synctex/
 
 Copyright 2008-2024 jerome DOT laurens AT u-bourgogne DOT fr
 Distributed under the MIT License
@@ -16627,7 +16818,7 @@ SOFTWARE.
 
 text-hex
 --------
-Website: https://github.com/3rd-Eden/text-hex
+Source: https://github.com/3rd-Eden/text-hex
 
 Copyright 2014-2015 Arnout Kazemier <opensource@3rd-Eden.com>
 Distributed under the MIT License
@@ -16659,7 +16850,7 @@ SOFTWARE.
 
 @textlint/ast-node-types
 ------------------------
-Website: https://github.com/textlint/textlint
+Source: https://github.com/textlint/textlint
 
 Copyright 2014-present azu
 Distributed under the MIT License
@@ -16689,7 +16880,7 @@ SOFTWARE.
 
 thenby
 ------
-Website: https://github.com/Teun/thenBy.js
+Source: https://github.com/Teun/thenBy.js
 
 Published by Teun Duynstee
 Distributed under the Apache License version 2.0
@@ -16697,7 +16888,7 @@ Distributed under the Apache License version 2.0
 
 through
 -------
-Website: https://github.com/dominictarr/through
+Source: https://github.com/dominictarr/through
 
 Copyright 2011 Dominic Tarr
 
@@ -16756,7 +16947,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 tiny-emitter
 ------------
-Website: https://github.com/scottcorgan/tiny-emitter
+Source: https://github.com/scottcorgan/tiny-emitter
 
 Copyright 2017 Scott Corgan
 Distributed under the MIT License
@@ -16788,7 +16979,7 @@ SOFTWARE.
 
 tl::expected
 ------------
-Website: https://github.com/TartanLlama/expected
+Source: https://github.com/TartanLlama/expected
 
 Dedicated to the public domain by Sy Brand
 Released using CC0
@@ -16796,7 +16987,7 @@ Released using CC0
 
 tlite
 -----
-Website: https://github.com/chrisdavies/tlite
+Source: https://github.com/chrisdavies/tlite
 
 Copyright 2015 Chris Davies
 Distributed under the MIT License
@@ -16804,7 +16995,7 @@ Distributed under the MIT License
 
 to-fast-properties
 ------------------
-Website: https://github.com/sindresorhus/to-fast-properties
+Source: https://github.com/sindresorhus/to-fast-properties
 
 Copyright 2014 Petka Antonov 2015 Sindre Sorhus
 Distributed under the MIT License
@@ -16824,9 +17015,9 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-tough-cookie version 5.1.2
---------------------------
-Website: https://github.com/salesforce/tough-cookie
+tough-cookie versions 5.1.2, 4.1.4
+----------------------------------
+Source: https://github.com/salesforce/tough-cookie
 
 Copyright 2015, Salesforce.com, Inc.
 Distributed under the BSD 3-Clause license
@@ -16849,7 +17040,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 tough-cookie version 2.3.4
 --------------------------
-Website: https://github.com/salesforce/tough-cookie
+Source: https://github.com/salesforce/tough-cookie
 
 Copyright 2015, Salesforce.com, Inc.
 Distributed under the BSD 3-Clause license
@@ -16887,7 +17078,7 @@ that file reads as follows:
 
 transliteration
 ---------------
-Website: https://github.com/dzcpy/transliteration
+Source: https://github.com/dzcpy/transliteration
 
 Copyright http:github.com/dzcpy/transliteration
 Distributed under the MIT License
@@ -16918,7 +17109,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 tree.hh
 -------
-Website: https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/cpp/core/include/core/collection/Tree.hpp
+Source: https://github.com/rstudio/rstudio/tree/rel-apple-blossom/src/cpp/core/include/core/collection/Tree.hpp
 
 Derived from tree.hh, copyright (C) 2001-2024 Kasper Peeters
 Distributed under the GNU General Public License version 3.0
@@ -16926,7 +17117,7 @@ Distributed under the GNU General Public License version 3.0
 
 triple-beam
 -----------
-Website: https://github.com/winstonjs/triple-beam
+Source: https://github.com/winstonjs/triple-beam
 
 Copyright 2017 winstonjs
 Distributed under the MIT License
@@ -16958,7 +17149,7 @@ SOFTWARE.
 
 tunnel-agent
 ------------
-Website: https://npmjs.com/package/tunnel-agent/v/0.6.0
+Source: https://npmjs.com/package/tunnel-agent/v/0.6.0
 
 Published by Mikeal Rogers <mikeal.rogers@gmail.com> (http://www.futurealoof.com)
 Distributed under the Apache License version 2.0
@@ -16966,7 +17157,7 @@ Distributed under the Apache License version 2.0
 
 tweetnacl
 ---------
-Website: https://github.com/dchest/tweetnacl-js
+Source: https://github.com/dchest/tweetnacl-js
 
 Published by TweetNaCl-js contributors
 Distributed under the Unlicense
@@ -16974,7 +17165,7 @@ Distributed under the Unlicense
 
 type-check
 ----------
-Website: https://github.com/gkz/type-check
+Source: https://github.com/gkz/type-check
 
 Copyright George Zahariev
 Distributed under the MIT License
@@ -17007,7 +17198,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 type-fest
 ---------
-Website: https://github.com/sindresorhus/type-fest
+Source: https://github.com/sindresorhus/type-fest
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 
@@ -17031,7 +17222,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 typedarray
 ----------
-Website: https://github.com/substack/typedarray
+Source: https://github.com/substack/typedarray
 
 Copyright 2010, Linden Research, Inc.
 Copyright 2012, Joshua Bell
@@ -17080,7 +17271,7 @@ MIT License text:
 
 typescript
 ----------
-Website: https://github.com/Microsoft/TypeScript
+Source: https://github.com/Microsoft/TypeScript
 
 Published by Microsoft Corp.
 Distributed under the Apache License version 2.0
@@ -17088,7 +17279,7 @@ Distributed under the Apache License version 2.0
 
 uc.micro
 --------
-Website: https://github.com/markdown-it/uc.micro
+Source: https://github.com/markdown-it/uc.micro
 
 Copyright Mathias Bynens <https:mathiasbynens.be/>
 Distributed under the MIT License
@@ -17119,7 +17310,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 uint8array-extras
 -----------------
-Website: https://github.com/sindresorhus/uint8array-extras
+Source: https://github.com/sindresorhus/uint8array-extras
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -17137,40 +17328,9 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-universalify
-------------
-Website: https://github.com/RyanZim/universalify
-
-Copyright 2017, Ryan Zimmerman <opensrc@ryanzim.com>
-Distributed under the MIT License
-
-MIT License text:
-
-(The MIT License)
-
-Copyright (c) 2017, Ryan Zimmerman <opensrc@ryanzim.com>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the 'Software'), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-
 unstated
 --------
-Website: https://github.com/thejameskyle/unstated
+Source: https://github.com/thejameskyle/unstated
 
 Copyright 2018-present James Kyle <me@thejameskyle.com>
 Distributed under the MIT License
@@ -17200,7 +17360,7 @@ SOFTWARE.
 
 use-composed-ref
 ----------------
-Website: https://github.com/Andarist/use-composed-ref
+Source: https://github.com/Andarist/use-composed-ref
 
 Published by Andarist
 Distributed under the MIT License
@@ -17208,7 +17368,7 @@ Distributed under the MIT License
 
 use-debounce
 ------------
-Website: https://github.com/xnimorz/use-debounce
+Source: https://github.com/xnimorz/use-debounce
 
 Copyright 2018 Nikita Mostovoy
 Distributed under the MIT License
@@ -17240,7 +17400,7 @@ SOFTWARE.
 
 use-isomorphic-layout-effect
 ----------------------------
-Website: https://github.com/Andarist/use-isomorphic-layout-effect
+Source: https://github.com/Andarist/use-isomorphic-layout-effect
 
 Copyright Mateusz Burzyński
 Distributed under the MIT License
@@ -17272,7 +17432,7 @@ SOFTWARE.
 
 use-latest
 ----------
-Website: https://github.com/Andarist/use-latest
+Source: https://github.com/Andarist/use-latest
 
 Published by Andarist
 Distributed under the MIT License
@@ -17280,7 +17440,7 @@ Distributed under the MIT License
 
 util-deprecate
 --------------
-Website: https://github.com/TooTallNate/util-deprecate
+Source: https://github.com/TooTallNate/util-deprecate
 
 Copyright 2014 Nathan Rajlich <nathan@tootallnate.net>
 Distributed under the MIT License
@@ -17315,7 +17475,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 uuid
 ----
-Website: https://github.com/uuidjs/uuid
+Source: https://github.com/uuidjs/uuid
 
 Copyright 2010-2020 Robert Kieffer and other contributors
 Distributed under the MIT License
@@ -17335,7 +17495,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 verror
 ------
-Website: https://github.com/davepacheco/node-verror
+Source: https://github.com/davepacheco/node-verror
 
 Copyright 2016, Joyent, Inc.
 Distributed under the MIT License
@@ -17365,7 +17525,7 @@ THE SOFTWARE
 
 vscode-languageserver-types
 ---------------------------
-Website: https://github.com/Microsoft/vscode-languageserver-node
+Source: https://github.com/Microsoft/vscode-languageserver-node
 
 Copyright Microsoft Corporation
 Distributed under the MIT License
@@ -17387,7 +17547,7 @@ THE SOFTWARE IS PROVIDED **AS IS**, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMP
 
 Vue.js
 ------
-Website: https://github.com/vuejs/core
+Source: https://github.com/vuejs/core
 
 Copyright 2018-present, Yuxi (Evan) You
 Distributed under the MIT License
@@ -17419,7 +17579,7 @@ THE SOFTWARE.
 
 @vueuse/core
 ------------
-Website: https://github.com/vueuse/vueuse
+Source: https://github.com/vueuse/vueuse
 
 Copyright 2019-PRESENT Anthony Fu<https:github.com/antfu>
 Distributed under the MIT License
@@ -17451,7 +17611,7 @@ SOFTWARE.
 
 @vueuse/metadata
 ----------------
-Website: https://github.com/vueuse/vueuse
+Source: https://github.com/vueuse/vueuse
 
 Copyright 2019-PRESENT Anthony Fu<https:github.com/antfu>
 Distributed under the MIT License
@@ -17483,7 +17643,7 @@ SOFTWARE.
 
 @vueuse/shared
 --------------
-Website: https://github.com/vueuse/vueuse
+Source: https://github.com/vueuse/vueuse
 
 Copyright 2019-PRESENT Anthony Fu<https:github.com/antfu>
 Distributed under the MIT License
@@ -17515,7 +17675,7 @@ SOFTWARE.
 
 w3c-keyname
 -----------
-Website: https://github.com/marijnh/w3c-keyname
+Source: https://github.com/marijnh/w3c-keyname
 
 Copyright (C) 2016 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 Distributed under the MIT License
@@ -17545,7 +17705,7 @@ THE SOFTWARE.
 
 WebSocket++
 -----------
-Website: https://github.com/amini-allight/websocketpp
+Source: https://github.com/amini-allight/websocketpp
 
 Copyright (C) 1999, 2002 Aladdin Enterprises.
 Copyright (C) 2004-2008 René Nyffenegger
@@ -17717,7 +17877,7 @@ SOFTWARE.
 
 websocket-driver
 ----------------
-Website: https://github.com/faye/websocket-driver-node
+Source: https://github.com/faye/websocket-driver-node
 
 Copyright 2010-2020 James Coglan
 Distributed under the Apache License version 2.0
@@ -17740,7 +17900,7 @@ specific language governing permissions and limitations under the License.
 
 websocket-extensions
 --------------------
-Website: https://github.com/faye/websocket-extensions-node
+Source: https://github.com/faye/websocket-extensions-node
 
 Copyright 2014-2020 James Coglan
 Distributed under the Apache License version 2.0
@@ -17763,7 +17923,7 @@ specific language governing permissions and limitations under the License.
 
 when-exit
 ---------
-Website: https://github.com/fabiospampinato/when-exit
+Source: https://github.com/fabiospampinato/when-exit
 
 Copyright 2022-present Fabio Spampinato
 Distributed under the MIT License
@@ -17795,7 +17955,7 @@ DEALINGS IN THE SOFTWARE.
 
 which
 -----
-Website: https://github.com/npm/node-which
+Source: https://github.com/npm/node-which
 
 Copyright Isaac Z. Schlueter and Contributors
 Distributed under the ISC License
@@ -17821,7 +17981,7 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 winpty
 ------
-Website: https://github.com/rprichard/winpty
+Source: https://github.com/rprichard/winpty
 
 Copyright (C) 1984-1998 Stephen L. Moshier
 Copyright (C) 1993 by Sun Microsystems, Inc.
@@ -18109,7 +18269,7 @@ Lesser General Public License for more details.
 
 winston
 -------
-Website: https://github.com/winstonjs/winston
+Source: https://github.com/winstonjs/winston
 
 Copyright 2010 Charlie Robbins
 Distributed under the MIT License
@@ -18139,7 +18299,7 @@ THE SOFTWARE.
 
 winston-syslog
 --------------
-Website: https://github.com/indexzero/winston-syslog
+Source: https://github.com/indexzero/winston-syslog
 
 Copyright 2011 Charlie Robbins
 Copyright 2012 Santiago Gimeno
@@ -18172,7 +18332,7 @@ THE SOFTWARE.
 
 winston-transport
 -----------------
-Website: https://github.com/winstonjs/winston-transport
+Source: https://github.com/winstonjs/winston-transport
 
 Copyright 2015 Charlie Robbins & the contributors.
 Distributed under the MIT License
@@ -18204,7 +18364,7 @@ SOFTWARE.
 
 word-wrap
 ---------
-Website: https://github.com/jonschlinkert/word-wrap
+Source: https://github.com/jonschlinkert/word-wrap
 
 Copyright 2014-2016, Jon Schlinkert
 Distributed under the MIT License
@@ -18236,7 +18396,7 @@ THE SOFTWARE.
 
 wrap-ansi
 ---------
-Website: https://github.com/chalk/wrap-ansi
+Source: https://github.com/chalk/wrap-ansi
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -18254,35 +18414,9 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-wrappy
-------
-Website: https://github.com/npm/wrappy
-
-Copyright Isaac Z. Schlueter and Contributors
-Distributed under the ISC License
-
-ISC License text:
-
-The ISC License
-
-Copyright (c) Isaac Z. Schlueter and Contributors
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
-IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
-
 ws
 --
-Website: https://github.com/websockets/ws
+Source: https://github.com/websockets/ws
 
 Copyright 2011 Einar Otto Stangvik <einaros@gmail.com>
 Distributed under the MIT License
@@ -18312,9 +18446,17 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-xml-name-validator
-------------------
-Website: https://github.com/jsdom/xml-name-validator
+xml-name-validator version 4.0.0
+--------------------------------
+Source: https://github.com/jsdom/xml-name-validator
+
+Published by Domenic Denicola <d@domenic.me> (https://domenic.me/)
+Distributed under the Apache License version 2.0
+
+
+xml-name-validator version 1.0.0
+--------------------------------
+Source: https://github.com/jsdom/xml-name-validator
 
 Copyright (C) 2004 Sam Hocevar <sam@hocevar.net>
 Distributed under the WTFPL
@@ -18338,7 +18480,7 @@ TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION
 
 xmlbuilder
 ----------
-Website: https://github.com/oozcitak/xmlbuilder-js
+Source: https://github.com/oozcitak/xmlbuilder-js
 
 Copyright 2013 Ozgur Ozcitak
 Distributed under the MIT License
@@ -18370,7 +18512,7 @@ THE SOFTWARE.
 
 @xmldom/xmldom
 --------------
-Website: https://github.com/xmldom/xmldom
+Source: https://github.com/xmldom/xmldom
 
 Copyright 2012 - 2017 @jindw <jindw@xidea.org> and other contributors, as listed in: https:github.com/jindw/xmldom/graphs/contributors
 Copyright 2019 - present Christopher J. Brody and other contributors, as listed in: https:github.com/xmldom/xmldom/graphs/contributors
@@ -18391,7 +18533,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 xmlhttprequest
 --------------
-Website: https://github.com/driverdan/node-XMLHttpRequest
+Source: https://github.com/driverdan/node-XMLHttpRequest
 
 Copyright 2010 passive.ly LLC
 Distributed under the MIT License
@@ -18424,7 +18566,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 xregexp
 -------
-Website: https://github.com/slevithan/xregexp
+Source: https://github.com/slevithan/xregexp
 
 Copyright 2007-present Steven Levithan <http:xregexp.com/>
 Distributed under the MIT License
@@ -18456,7 +18598,7 @@ THE SOFTWARE.
 
 xtend
 -----
-Website: https://github.com/Raynos/xtend
+Source: https://github.com/Raynos/xtend
 
 Copyright 2012-2014 Raynos.
 Distributed under the MIT License
@@ -18488,7 +18630,7 @@ THE SOFTWARE.
 
 @xterm/addon-fit
 ----------------
-Website: https://github.com/xtermjs/xterm.js
+Source: https://github.com/xtermjs/xterm.js
 
 Copyright 2019, The xterm.js authors (https:github.com/xtermjs/xterm.js)
 Distributed under the MIT License
@@ -18518,7 +18660,7 @@ THE SOFTWARE.
 
 @xterm/addon-web-links
 ----------------------
-Website: https://github.com/xtermjs/xterm.js
+Source: https://github.com/xtermjs/xterm.js
 
 Copyright 2017, The xterm.js authors (https:github.com/xtermjs/xterm.js)
 Distributed under the MIT License
@@ -18548,7 +18690,7 @@ THE SOFTWARE.
 
 @xterm/xterm
 ------------
-Website: https://github.com/xtermjs/xterm.js
+Source: https://github.com/xtermjs/xterm.js
 
 Copyright 2012-2013, Christopher Jeffrey (https:github.com/chjj/)
 Copyright 2014-2016, SourceLair Private Company (https:www.sourcelair.com)
@@ -18584,7 +18726,7 @@ THE SOFTWARE.
 
 y18n
 ----
-Website: https://github.com/yargs/y18n
+Source: https://github.com/yargs/y18n
 
 Copyright 2015, Contributors
 Distributed under the ISC License
@@ -18606,109 +18748,9 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 
-yallist version 5.0.0
----------------------
-Website: https://github.com/isaacs/yallist
-
-Published by Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me/)
-Distributed under the Blue Oak Model License version 1.0.0
-
-Blue Oak Model License version 1.0.0 text:
-
-All packages under `src/` are licensed according to the terms in
-their respective `LICENSE` or `LICENSE.md` files.
-
-The remainder of this project is licensed under the Blue Oak
-Model License, as follows:
-
------
-
-# Blue Oak Model License
-
-Version 1.0.0
-
-## Purpose
-
-This license gives everyone as much permission to work with
-this software as possible, while protecting contributors
-from liability.
-
-## Acceptance
-
-In order to receive this license, you must agree to its
-rules.  The rules of this license are both obligations
-under that agreement and conditions to your license.
-You must not do anything with this software that triggers
-a rule that you cannot or will not follow.
-
-## Copyright
-
-Each contributor licenses you to do everything with this
-software that would otherwise infringe that contributor's
-copyright in it.
-
-## Notices
-
-You must ensure that everyone who gets a copy of
-any part of this software from you, with or without
-changes, also gets the text of this license or a link to
-<https://blueoakcouncil.org/license/1.0.0>.
-
-## Excuse
-
-If anyone notifies you in writing that you have not
-complied with Notices, you can keep your
-license by taking all practical steps to comply within 30
-days after the notice.  If you do not do so, your license
-ends immediately.
-
-## Patent
-
-Each contributor licenses you to do everything with this
-software that would otherwise infringe any patent claims
-they can license or become able to license.
-
-## Reliability
-
-No contributor can revoke this license.
-
-## No Liability
-
-*****As far as the law allows, this software comes as is,
-without any warranty or condition, and no contributor
-will be liable to anyone for any damages related to this
-software or this license, under any kind of legal claim.*****
-
-
-yallist version 4.0.0
----------------------
-Website: https://github.com/isaacs/yallist
-
-Copyright Isaac Z. Schlueter and Contributors
-Distributed under the ISC License
-
-ISC License text:
-
-The ISC License
-
-Copyright (c) Isaac Z. Schlueter and Contributors
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
-IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
-
 yaml
 ----
-Website: https://github.com/eemeli/yaml
+Source: https://github.com/eemeli/yaml
 
 Copyright 2018 Eemeli Aro <eemeli@gmail.com>
 Distributed under the ISC License
@@ -18732,7 +18774,7 @@ THIS SOFTWARE.
 
 yaml-cpp
 --------
-Website: https://github.com/jbeder/yaml-cpp
+Source: https://github.com/jbeder/yaml-cpp
 
 Copyright 2008-2015 Jesse Beder.
 Distributed under the MIT License
@@ -18762,9 +18804,9 @@ THE SOFTWARE.
 
 yargs
 -----
-Website: https://github.com/yargs/yargs
+Source: https://github.com/yargs/yargs
 
-Copyright 2010 James Halliday (mail@substack.net)
+Copyright 2010 James Halliday (mail@substack.net); Modified work
 Copyright 2014 Contributors (ben@npmjs.com)
 Distributed under the MIT License
 
@@ -18795,7 +18837,7 @@ THE SOFTWARE.
 
 yargs-parser
 ------------
-Website: https://github.com/yargs/yargs-parser
+Source: https://github.com/yargs/yargs-parser
 
 Copyright 2016, Contributors
 Distributed under the ISC License
@@ -18820,7 +18862,7 @@ ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 yocto-queue
 -----------
-Website: https://github.com/sindresorhus/yocto-queue
+Source: https://github.com/sindresorhus/yocto-queue
 
 Copyright Sindre Sorhus <sindresorhus@gmail.com> (https:sindresorhus.com)
 Distributed under the MIT License
@@ -18840,7 +18882,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 zenscroll
 ---------
-Website: https://github.com/zengabor/zenscroll
+Source: https://github.com/zengabor/zenscroll
 
 Published by Gabor Lenard (http://www.gaborlenard.com)
 Distributed under the Unlicense
@@ -18848,7 +18890,7 @@ Distributed under the Unlicense
 
 zlib
 ----
-Website: https://github.com/madler/zlib
+Source: https://github.com/madler/zlib
 
 Copyright (C) 1995-2022 Jean-loup Gailly and Mark Adler
 Distributed under the zlib License
@@ -18883,7 +18925,7 @@ freely, subject to the following restrictions:
 
 Zocial Buttons
 --------------
-Website: https://github.com/adamstac/zocial
+Source: https://github.com/adamstac/zocial
 
 Copyright (c) 2011 Sam Collins (@smcllns) and Adam Stacoviak (@adamstac)
 Distributed under the MIT License
@@ -18891,7 +18933,7 @@ Distributed under the MIT License
 
 {fmt}
 -----
-Website: https://github.com/fmtlib/fmt
+Source: https://github.com/fmtlib/fmt
 
 Copyright 2012 - present, Victor Zverovich and {fmt} contributors
 Distributed under the MIT License
