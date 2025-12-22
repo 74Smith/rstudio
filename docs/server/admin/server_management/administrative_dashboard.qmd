@@ -119,6 +119,9 @@ The Workbench server logs indicate the reasons the Configuration Manager is disa
 The Configuration Manager can modify the following settings:
 
 - [Distributed workloads](#distributed-workloads)
+- [Databricks integrations](../integration/databricks.qmd)
+- [Snowflake integrations](../integration/snowflake.qmd)
+- [Custom OAuth integrations](../integration/custom_oauth.qmd)
 
 #### Distributed workloads
 

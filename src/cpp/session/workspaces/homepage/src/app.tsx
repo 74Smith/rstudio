@@ -1,6 +1,7 @@
 import "./app.css"
 
 // Import the generated route tree
+import { ErrorBoundary } from "react-error-boundary"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createRouteMask, createRouter, Navigate, RouterProvider } from "@tanstack/react-router"
 import { CodeOssDbManager } from "./components/code_oss_db"
@@ -23,6 +24,8 @@ import { CLEAR_POSITRON_DB_ON_LOGOUT, CLEAR_VSCODE_DB_ON_LOGOUT } from "./lib/co
 import { env } from "./env"
 import { clearDatabasesWithPrefix } from "./lib/api/code_oss_db"
 import { log, Log } from "./lib/logging"
+import { PositIcon } from "./components/icons/posit_icon"
+import { PositTitle } from "./components/icons/posit_title"
 
 // Create a new router instance
 const queryClient = new QueryClient()
@@ -115,31 +118,54 @@ const apiClient = new ApiClient({
   }
 })
 
-function App() {
+function AppError({ error }: { error: Error }) {
   return (
-    <SettingsProvider>
-      <QueryClientProvider client={queryClient}>
-        <ApiClientProvider value={apiClient}>
-          <ExpirationMonitorContext.Provider value={expirationStore}>
-            <CredentialsProvider>
-              <LauncherProvider>
-                <LauncherStoreContext.Provider value={launcherStore}>
-                  <Monitor />
-                  <PollingMonitor />
-                  <ExpirationMonitor />
-                  <CodeOssDbManager />
-                  <StreamingJobStatusMonitor />
-                  <ProjectsTableStoreContext.Provider value={projectsTableStore}>
-                    <RouterProvider router={router} />
-                  </ProjectsTableStoreContext.Provider>
-                </LauncherStoreContext.Provider>
-              </LauncherProvider>
-            </CredentialsProvider>
-          </ExpirationMonitorContext.Provider>
-        </ApiClientProvider>
-      </QueryClientProvider>
-    </SettingsProvider>
+    <>
+      <div className="flex items-start justify-items-center overflow-hidden px-8 py-4">
+        <PositIcon className="size-8" />
+        <PositTitle className="h-8 max-w-[30vw] fill-current opacity-0 transition-opacity sm:opacity-100" />
+      </div>
+      <div className="px-8 py-4" data-app-error={error.message}>
+        <h1 className="mb-4 font-bold">Something went wrong</h1>
+        <pre className="text-sm break-all whitespace-pre-wrap">{error.message}</pre>
+        <br />
+        {!!error.stack && <pre className="text-sm break-all whitespace-pre-wrap">{error.stack}</pre>}
+      </div>
+    </>
   )
+}
+
+function App() {
+  try {
+    return (
+      <ErrorBoundary fallbackRender={AppError}>
+        <SettingsProvider>
+          <QueryClientProvider client={queryClient}>
+            <ApiClientProvider value={apiClient}>
+              <ExpirationMonitorContext.Provider value={expirationStore}>
+                <CredentialsProvider>
+                  <LauncherProvider>
+                    <LauncherStoreContext.Provider value={launcherStore}>
+                      <Monitor />
+                      <PollingMonitor />
+                      <ExpirationMonitor />
+                      <CodeOssDbManager />
+                      <StreamingJobStatusMonitor />
+                      <ProjectsTableStoreContext.Provider value={projectsTableStore}>
+                        <RouterProvider router={router} />
+                      </ProjectsTableStoreContext.Provider>
+                    </LauncherStoreContext.Provider>
+                  </LauncherProvider>
+                </CredentialsProvider>
+              </ExpirationMonitorContext.Provider>
+            </ApiClientProvider>
+          </QueryClientProvider>
+        </SettingsProvider>
+      </ErrorBoundary>
+    )
+  } catch (error) {
+    return <AppError error={error as Error} />
+  }
 }
 
 export default App
