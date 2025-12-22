@@ -301,6 +301,8 @@ website:
         contents:
           - text: "Overview"
             href: admin/integration/index.qmd
+          - text: "Custom OAuth"
+            href: admin/integration/custom_oauth.qmd
           - text: "Databricks"
             href: admin/integration/databricks.qmd
           - text: "Snowflake"

@@ -1,0 +1,5 @@
+::: {.callout-tip}
+## Configuration Manager
+
+Workbench also provides a web-based Configuration Manager for managing {{< meta integration-type >}} integrations. See the [Administrative Dashboard](../server_management/administrative_dashboard.qmd) documentation for details. Deploying changes made through the Configuration Manager will not reload {{< meta integration-type >}} configurations. You must manually restart the Workbench service for changes to take effect.
+:::
