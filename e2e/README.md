@@ -7,6 +7,7 @@ End-to-end tests for Posit Workbench using Playwright.
 Tests are organized using tags to allow selective execution:
 
 - `@smoke` - Quick smoke tests (default, always runs)
+- `@homepage` - Homepage tests
 - `@rstudio` - RStudio Pro tests
 - `@vscode` - VS Code tests
 - `@positron` - Positron tests
@@ -35,6 +36,9 @@ npm run test
 ```bash
 # Run smoke tests only
 npm run test -- --grep @smoke
+
+# Run homepage tests
+npm run test -- --grep @homepage
 
 # Run RStudio tests
 npm run test -- --grep @rstudio

@@ -48,6 +48,7 @@ This PR will run tests tagged with: ${FORMATTED_TAGS}
 <summary>Available tags</summary>
 
 - \`@:smoke\` - Quick smoke tests (always runs)
+- \`@:homepage\` - Homepage tests
 - \`@:rstudio\` - RStudio Pro tests
 - \`@:vscode\` - VS Code tests
 - \`@:positron\` - Positron tests

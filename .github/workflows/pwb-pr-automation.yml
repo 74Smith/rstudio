@@ -172,9 +172,48 @@ jobs:
             npm run test -- --grep "${{ steps.transform-tags.outputs.grep_pattern }}"
           fi
 
+      - name: Parse test results
+        id: summary
+        if: always()
+        run: |
+          result=$(cat e2e/playwright-report/test-results.json)
+          PASSED=$(jq '[.. | .status? | select(. == "passed")] | length' <<< "$result")
+          FAILED=$(jq '[.. | .status? | select(. == "failed")] | length' <<< "$result")
+          SKIPPED=$(jq '[.. | .status? | select(. == "skipped")] | length' <<< "$result")
+          FLAKY=$(jq '[.. | .status? | select(. == "flaky")] | length' <<< "$result")
+          echo "passed=$PASSED" >> $GITHUB_OUTPUT
+          echo "failed=$FAILED" >> $GITHUB_OUTPUT
+          echo "skipped=$SKIPPED" >> $GITHUB_OUTPUT
+          echo "flaky=$FLAKY" >> $GITHUB_OUTPUT
+
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
           path: e2e/playwright-report
+          retention-days: 15
+
+      - name: Build test summary message
+        id: test_status
+        if: always()
+        run: |
+          if [[ "${{ steps.summary.outputs.failed }}" == "0" ]]; then
+            echo "message=:white_check_mark: All E2E tests passed! :tada:" >> $GITHUB_OUTPUT
+          else
+            echo "message=:x: Some E2E tests failed. Check the report for details." >> $GITHUB_OUTPUT
+          fi
+
+      - name: Post test summary to PR
+        if: always()
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          message: |
+            ${{ steps.test_status.outputs.message }}
+
+            **E2E Test Results**
+            | :white_check_mark: Passed | :x: Failed | :warning: Skipped |
+            | :---: | :---: | :---: |
+            | ${{ steps.summary.outputs.passed }} | ${{ steps.summary.outputs.failed }} | ${{ steps.summary.outputs.skipped }} |
+
+            📊 **[View Full HTML Report](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})** - Download the `playwright-report` artifact and open `index.html`

@@ -9,7 +9,11 @@ export default defineConfig({
   timeout: 90_000, // Increased timeout for resource-intensive tests
   workers: process.env.CI ? 3 : 2, // CI has more resources (8-core runner)
   retries: process.env.CI ? 2 : 0,
-  reporter: [['html', { outputFolder: 'playwright-report' }], ['list']],
+  reporter: [
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
+    ['json', { outputFile: 'playwright-report/test-results.json' }],
+    ['list']
+  ],
   outputDir: 'test-results',
   fullyParallel: true, // Tests within file still run in parallel
   grep: process.env.TEST_TAG ? new RegExp(`@${process.env.TEST_TAG}`) : undefined,
