@@ -90,6 +90,8 @@
 #include "saml_auth/ServerSAMLAuth.hpp"
 #include "ppm/PPMClient.hpp"
 
+#include <core/system/System.hpp>
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -463,6 +465,10 @@ std::set<std::string> interruptProcs()
       "workbench-admin",
    };
    return interruptProcs;
+}
+
+void addProcsToShutdown(std::vector<core::system::ProcessInfo> *pChildren)
+{
 }
 
 void shutdown()
