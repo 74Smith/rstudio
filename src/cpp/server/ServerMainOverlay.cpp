@@ -467,8 +467,27 @@ std::set<std::string> interruptProcs()
    return interruptProcs;
 }
 
+bool filterOrphanedProcs(core::system::ProcessInfo pinfo)
+{
+   // Looking for orphaned procs, i.e. where rserver-launcher died before rserver and rworkspaces
+   // reparented to '1'. For caution, ignoring system procs since and procs added here
+   // will get terminated. Not including legacy rsessions because they have state and don't
+   // want to break a behavior people might be relying on.
+   if (pinfo.ppid != 1 || pinfo.uid_ < server::options().authMinimumUserId())
+      return false;
+
+   if (pinfo.exe.find("rworkspaces") != std::string::npos)
+      return true;
+
+   return false;
+}
+
+
 void addProcsToShutdown(std::vector<core::system::ProcessInfo> *pChildren)
 {
+   Error error = core::system::processInfo("", pChildren, true, filterOrphanedProcs, false);
+   if (error)
+      LOG_ERROR(error);
 }
 
 void shutdown()
