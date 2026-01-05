@@ -10,9 +10,9 @@ Workbench supports configuring R and Python versions available to Workbench jobs
 
 {{< include ../_snippets/positron-vscode/py-r-versions.qmd >}}
 
-## R and Python exclusion settings
+## R and Python interpreter exclusion settings
 
-[Positron Pro User Settings](./user_settings.qmd) can be set to influence displayed interpreters when launching a Workbench job,
+Interpreter paths excluded with the `positron.r.interpreters.exclude` and `python.interpreters.exclude` settings from [Positron Pro Interpreter Settings](./interpreter_settings.qmd) will not appear in the Workbench Jobs interface.
 
 ```{.json}
 {

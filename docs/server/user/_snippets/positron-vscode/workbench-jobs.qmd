@@ -37,14 +37,14 @@ The version list that appears in the dropdown menu comes from a couple of source
 ::: {.content-visible when-meta="include_virtual_environments"}
 - The System Default version calls `R` or `python` directly using whatever is found on the `PATH` when the job executes.
 - Versions defined in the `r-versions` and `py-versions` files, which are typically located at `/var/lib/rstudio-server/r-versions` and `/var/lib/rstudio-server/py-versions` respectively. The path to the `r-versions` file can be adjusted in [rserver.conf](/admin/reference/rserver_conf.qmd#r-versions-path).
-- R and Python versions added to Posit Workbench as an interpreter for use with the jobs environment.
+- R and Python versions added to Posit Workbench as an interpreter for use with the jobs environment. See [Workbench Job Interpreters](/admin/{{< meta ide-file >}}_sessions/workbench_job_interpreters.qmd).
 - Virtual environments detected from the current environment.
 :::
 
 ::: {.content-visible unless-meta="include_virtual_environments"}
 - The System Default version calls `R` or `python` directly using whatever is found on the `PATH` when the job executes.
 - Versions defined in the `r-versions` and `py-versions` files, which are typically located at `/var/lib/rstudio-server/r-versions` and `/var/lib/rstudio-server/py-versions` respectively. The path to the `r-versions` file can be adjusted in [rserver.conf](/admin/reference/rserver_conf.qmd#r-versions-path).
-- R and Python versions added to Posit Workbench as an interpreter for use with the jobs environment.
+- R and Python versions added to Posit Workbench as an interpreter for use with the jobs environment. See [Workbench Job Interpreters](/admin/{{< meta ide-file >}}_sessions/workbench_job_interpreters.qmd).
 :::
 
 
