@@ -62,6 +62,14 @@ case "$PRODUCT" in
       LICENSE_MANAGER_USER_VERIFY_CONFIG="rstudio-connect"
       LICENSE_MANAGER_INSTALL_BIN="rstudio-connect/bin"
       ;;
+   positron)
+      LIMELM_VERSION_GUID="5kidauxyhxixw3zxs5bkbh5quwuac4y"
+      LIMELM_STAGING_VERSION_GUID="wcggg2vom3vx5xyuppjenmo5fbfoqia"
+      LICENSE_MANAGER_DEFAULT_PORT="8787"
+      LICENSE_MANAGER_VERIFY_CONFIG="/var/lib/positron/verify"
+      LICENSE_MANAGER_USER_VERIFY_CONFIG="positron"
+      LICENSE_MANAGER_INSTALL_BIN="positron/bin"
+      ;;
    shiny-server)
       LIMELM_VERSION_GUID="296230ab521f71bda38644.77765835"
       LIMELM_STAGING_VERSION_GUID="orjzvcspmbhwr7ih2q3jenxxocfnm5q"

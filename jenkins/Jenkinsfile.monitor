@@ -12,6 +12,13 @@ def product_map =  [
                          userspace: 'rstudio-connect',
                          install:   'rstudio-connect/bin'],
 
+  'positron':           [guid:      '5kidauxyhxixw3zxs5bkbh5quwuac4y',
+                         staging:   'wcggg2vom3vx5xyuppjenmo5fbfoqia',
+                         port:      '8787',
+                         verify:    '/var/lib/positron/verify',
+                         userspace: 'positron',
+                         install:   'positron/bin'],
+
   'shiny-server':       [guid:      '296230ab521f71bda38644.77765835',
                          staging:   'orjzvcspmbhwr7ih2q3jenxxocfnm5q',
                          port:      '8979',
@@ -154,7 +161,7 @@ pipeline {
           }
           axis {
               name 'PRODUCT'
-              values 'connect', 'shiny-server', 'rstudio-pm', 'workbench-azureml', 'workbench-gcpw'
+              values 'connect', 'positron', 'shiny-server', 'rstudio-pm', 'workbench-azureml', 'workbench-gcpw'
           }
         }
 
