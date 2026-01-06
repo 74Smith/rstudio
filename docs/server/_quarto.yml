@@ -214,6 +214,7 @@ website:
           - admin/vscode_sessions/extension_configuration.qmd
           - admin/vscode_sessions/package_installation.qmd
           - admin/vscode_sessions/multiple_sessions.qmd
+          - admin/vscode_sessions/troubleshooting.qmd
       - text: "Session Hooks"
         href: admin/sessions/session_hooks.qmd
       - text: "---"

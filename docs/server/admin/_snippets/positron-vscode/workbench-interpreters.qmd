@@ -1,6 +1,6 @@
 ## Interpreters
 
-The most comprehensive solution for making interpreters available is the `rstudio-server runtimes` command-line tool. This allows you to add R and Python interpreters to Workbench scoped to a particular cluster.
+The most comprehensive solution for making interpreters available is the `rstudio-server interpreters` command-line tool. This allows you to add R and Python interpreters to Workbench scoped to a particular cluster.
 
 Interpreters include the following fields:
 
@@ -9,7 +9,7 @@ Interpreters include the following fields:
 - `displayName`: Human-readable name.
 - `source`: Source type (`global`, `user`, `conda`, `venv`, etc.).
 - `path`: Path to the interpreter.
-- `executable`: Path to the executable.
+- `executable`: Identical to `path` unless it is a symlink in which case it is the ultimate target. 
 - (Optional) `resourceId`: Resource identifier for the cluster. If `resourceId` is omitted, all jobs in the cluster use these interpreters. If `resourceId` is present, the jobs in the cluster use either an image or the name of a Slurm queue, depending on context.
 
 ### Add interpreters
@@ -17,12 +17,12 @@ Interpreters include the following fields:
 Interpreters can be registered globally, allowing any Workbench Job in the cluster to select them as an option. For example:
 
 ```{.bash}
-sudo rstudio-server runtimes add '[{
+sudo rstudio-server interpreters add '[{
   "clusterName": "Local",
   "language": "r",
   "displayName": "R 4.4.3",
   "source": "system",
-  "path": "/opt/R/4.4.3",
+  "path": "/opt/R/4.4.3/bin/R",
   "executable": "/opt/R/4.4.3/bin/R"
 }]'
 ```
@@ -30,13 +30,13 @@ sudo rstudio-server runtimes add '[{
 In a containerized environment like Kubernetes, they can be associated with an image:
 
 ```{.bash}
-sudo rstudio-server runtimes add '[{
+sudo rstudio-server interpreters add '[{
   "clusterName": "Kubernetes",
   "language": "r",
   "displayName": "R 4.4.3",
   "resource_id": "rstudio/workbench-session:ubuntu2204-r4.4.3_4.3.3-py3.12.11_3.11.13",
   "source": "system",
-  "path": "/opt/R/4.4.3",
+  "path": "/opt/R/4.4.3/bin/R",
   "executable": "/opt/R/4.4.3/bin/R"
 }]'
 ```
@@ -44,14 +44,14 @@ sudo rstudio-server runtimes add '[{
 In a Slurm environment, they can be associated with a queue:
 
 ```{.bash}
-sudo rstudio-server runtimes add '[{
+sudo rstudio-server interpreters add '[{
   "clusterName": "Slurm",
-  "language": "r",
-  "displayName": "R 4.4.3",
+  "language": "python",
+  "displayName": "Python 3.12.1",
   "resource_id": "high-memory",
   "source": "system",
-  "path": "/opt/R/4.4.3",
-  "executable": "/opt/R/4.4.3/bin/R"
+  "path": "/opt/python/3.12.1/bin/python",
+  "executable": "/opt/python/3.12.1/bin/python3.12"
 }]'
 ```
 
@@ -60,12 +60,12 @@ sudo rstudio-server runtimes add '[{
 View all available interpreter environments or filter by cluster and resource ID:
 
 ```{.bash}
-# List all runtimes
-sudo rstudio-server runtimes list
+# List all interpreters
+sudo rstudio-server interpreters list
 # Filter by cluster name
-sudo rstudio-server runtimes list --cluster=Local
+sudo rstudio-server interpreters list --cluster=Local
 # Filter by cluster and resource ID
-sudo rstudio-server runtimes list --cluster=Kubernetes \
+sudo rstudio-server interpreters list --cluster=Kubernetes \
    --resource-id=rstudio/workbench-session:ubuntu2204-r4.4.3_4.3.3-py3.11.13_3.10.18
 ```
 
@@ -75,11 +75,11 @@ Remove interpreter environments by ID, cluster, or resource:
 
 ```{.bash}
 # Delete by runtime ID
-sudo rstudio-server runtimes delete --id=8f7e6d5c-4b3a-2d1c-9f8e-7d6c5b4a3f2e
-# Delete all runtimes for a cluster
-sudo rstudio-server runtimes delete --cluster=Kubernetes
+sudo rstudio-server interpreters delete --id=8f7e6d5c-4b3a-2d1c-9f8e-7d6c5b4a3f2e
+# Delete all interpreters for a cluster
+sudo rstudio-server interpreters delete --cluster=Kubernetes
 # Delete by cluster and resource ID
-sudo rstudio-server runtimes delete --cluster=Kubernetes \
+sudo rstudio-server interpreters delete --cluster=Kubernetes \
   --resource-id=rstudio/workbench-session:ubuntu2204-r4.4.3_4.3.3-py3.11.13_3.10.18
 ```
 
@@ -98,21 +98,21 @@ Inspection of interpreters is currently released as a preview and is not availab
 Discover available R and Python versions in your clusters, images, or queues:
 
 ```{.bash}
-# Inspect all runtimes in a cluster
-sudo rstudio-server runtimes inspect --cluster=Local --user=a-workbench-user
+# Inspect all interpreters in a cluster
+sudo rstudio-server interpreters inspect --cluster=Local --user=a-workbench-user
   
 # Inspect specific image
-sudo rstudio-server runtimes inspect --cluster=Kubernetes \
+sudo rstudio-server interpreters inspect --cluster=Kubernetes \
   --user=a-workbench-user \
   --image=rstudio/workbench-session:ubuntu2204-r4.4.3_4.3.3-py3.11.13_3.10.18
 
 # Inspect specific queue
-sudo rstudio-server runtimes inspect --cluster=Slurm \
-  --user=a-workbench-user \ 
-  --queue=high-mem 
+sudo rstudio-server interpreters inspect --cluster=Slurm \
+  --user=a-workbench-user \
+  --queue=high-mem
 
 # Include additional paths
-sudo rstudio-server runtimes inspect --cluster=Local \
+sudo rstudio-server interpreters inspect --cluster=Local \
   --user=a-workbench-user \
   --python-path=/custom/python/3.12 \
   --r-path=/custom/R/4.4.0
@@ -125,17 +125,17 @@ To save the results, they may be written to file and add it later:
 
 ```{.bash}
 # Write the output of inspection to a file
-sudo rstudio-server runtimes inspect --cluster=Local --user=a-workbench-user > local.json
+sudo rstudio-server interpreters inspect --cluster=Local --user=a-workbench-user > local.json
 
 # When the file looks good, add it
-sudo rstudio-server runtimes add --file local.json
+sudo rstudio-server interpreters add --file local.json
 ```
 
 Or added directly through standard input:
 
 ```{.bash}
 # Pipe the output of inspection directly to add
-sudo rstudio-server runtimes inspect --cluster=Local --user=a-workbench-user | sudo rstudio-server runtimes add --stdin
+sudo rstudio-server interpreters inspect --cluster=Local --user=a-workbench-user | sudo rstudio-server interpreters add --stdin
 ```
 
 #### Inspection configuration

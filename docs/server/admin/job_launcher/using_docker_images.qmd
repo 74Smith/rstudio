@@ -38,7 +38,7 @@ You can use one or more Docker images in Posit Workbench and Launcher with diffe
 
 Workbench sessions also require Workbench session components to function. The provided `rstudio/workbench-session` images do not include the Workbench session components by default. In Kubernetes based Launcher clusters, we recommend using Workbench's session init container to ensure that the Workbench session components are available in the session container. This feature can be enabled by adding the following to your Workbench configuration file:
 
-```{.bash filename="File: /etc/rstudio/rserver.conf"}
+```{.ini filename="File: /etc/rstudio/rserver.conf"}
 launcher-sessions-auto-update=1
 ```
 
@@ -66,7 +66,7 @@ https://hub.docker.com/r/rstudio/workbench-session
 
 You can refer to these Docker images in the `container-images` and `default-container-image` settings in the Launcher profiles configuration file.
 
-```{.bash filename="File:/etc/rstudio/launcher.kubernetes.profiles.conf"}
+```{.ini filename="File:/etc/rstudio/launcher.kubernetes.profiles.conf"}
 container-images=rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
 default-container-image=rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
 ```
@@ -90,7 +90,7 @@ Create a Dockerfile that inherits one of the `rstudio/workbench-session` images 
 
 **Example 1**: Adding R packages:
 
-```{.bash filename="File: Dockerfile"}
+```{.dockerfile filename="File: Dockerfile"}
 FROM rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
 
 # Install additional R packages
@@ -102,7 +102,7 @@ RUN /opt/R/${R_VERSION}/bin/R -e 'install.packages("gt", repos="https://packagem
 
 **Example 2**: Adding Python packages:
 
-```{.bash filename="File: Dockerfile"}
+```{.dockerfile filename="File: Dockerfile"}
 FROM rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
 
 # Install additional Python packages
@@ -114,7 +114,7 @@ RUN /opt/python/${PYTHON_VERSION}/bin/pip install pytorch && \
 
 **Example 3:** Adding system packages:
 
-```{.bash filename="File: Dockerfile"}
+```{.dockerfile filename="File: Dockerfile"}
 FROM rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
 
 # Install additional system packages
@@ -142,7 +142,7 @@ docker push <DOCKER-REGISTRY>/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6
 
 Update the Launcher profiles configuration file to point to the custom Docker image:
 
-```{.bash filename="File:/etc/rstudio/launcher.kubernetes.profiles.conf"}
+```{.ini filename="File:/etc/rstudio/launcher.kubernetes.profiles.conf"}
 container-images=<DOCKER-REGISTRY>/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10-custom
 default-container-image=<DOCKER-REGISTRY>/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10-custom
 ```
@@ -224,7 +224,7 @@ The recommended approach is to use the Workbench init container, which automatic
 
 Enable this feature by adding the following to your Workbench configuration:
 
-```{.bash filename="File: /etc/rstudio/rserver.conf"}
+```{.ini filename="File: /etc/rstudio/rserver.conf"}
 launcher-sessions-auto-update=1
 ```
 
