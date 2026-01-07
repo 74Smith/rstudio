@@ -102,6 +102,44 @@ export class Modal extends PageObject {
     this.gitHubModal = page.locator("[class*='ModalDialog'][aria-label*='GitHub']");
     this.globalOptionsOkBtn = page.locator('#rstudio_preferences_confirm');
   }
+
+  async saveFile(fileName: string): Promise<void> {
+    await this.fileDialogNamePrompt.waitFor({ state: 'visible', timeout: 10000 });
+    await this.fileDialogNamePrompt.fill(fileName);
+
+    // Verify the value matches the desired file name
+    for (let i = 0; i < 5; i++) {
+      const currentFileName = await this.fileDialogNamePrompt.inputValue();
+      if (currentFileName === fileName) {
+        // The value matches the desired file name
+        await this.page.waitForTimeout(500); // saving too quick the file name does not get set fully
+        break;
+      }
+      await this.page.waitForTimeout(500);
+    }
+
+    await this.busySpinner.waitFor({ state: 'hidden', timeout: 10000 });
+    await this.saveBtn.click();
+  }
+
+  async clickYesBtnIfVisible(timeout: number = 10000): Promise<void> {
+    try {
+      await this.yesBtn.waitFor({ state: 'visible', timeout });
+      await this.yesBtn.click();
+    } catch {
+      // Button not visible, do nothing
+    }
+  }
+
+  async clickConfirmBtnIfVisible(timeout: number): Promise<void> {
+    try {
+      await this.confirmBtn.waitFor({ state: 'visible', timeout });
+      await this.page.waitForTimeout(1000); // Click on confirm fails sometimes when clicked too fast
+      await this.confirmBtn.click();
+    } catch {
+      // Button not visible, do nothing
+    }
+  }
 }
 
 export class NewProjectWizard extends Modal {

@@ -42,4 +42,10 @@ export class ConsolePaneActions {
     await this.consolePane.consoleInput.press('Enter');
     await expect(this.consolePane.consoleOutput).toContainText(`DONE (${packageName})`, { timeout: maxTimeout });
   }
+
+  async closeAllBuffersWithoutSaving(): Promise<void> {
+    await this.clearConsoleAndBuffer();
+    await this.consolePane.consoleInput.pressSequentially('.rs.api.closeAllSourceBuffersWithoutSaving()');
+    await this.consolePane.consoleInput.press('Enter');
+  }
 }
