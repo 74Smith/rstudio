@@ -65,14 +65,3 @@ To permanently disable Positron Assistant, you can use the following JSON:
   "positron.assistant.enable": false
 }
 ```
-
-#### Enforce specific Positron Assistant providers
-
-To enable Positron Assistant with only AWS Bedrock , for example, and prevent others providers from being enabled, set the following values:
-
-```{.json filename="/etc/rstudio/enforced-settings.json"}
-{
-  "positron.assistant.enable": true,
-  "positron.assistant.enabledProviders": ["amazon-bedrock"]
-}
-```
