@@ -485,8 +485,9 @@ private:
       if (expiry != boost::posix_time::min_date_time)
       {
          // Check if we've already got something scheduled in the near future.
-         if (timerIsScheduled_)
+         if (timerIsScheduled_ && (refreshTime_ < expiry || (refreshTime_ - expiry < boost::posix_time::seconds(1))))
          {
+            LOG_DEBUG_MESSAGE("Not resetting the timer - existing timer is set");
             return;
          }
       }
@@ -500,7 +501,11 @@ private:
       std::time_t tt = boost::posix_time::to_time_t(expiry);
       auto tp = std::chrono::system_clock::from_time_t(tt);
 
+      if (timerIsScheduled_ && expiry != boost::posix_time::min_date_time)
+         LOG_DEBUG_MESSAGE("Resetting model refresh timer - current wait scheduled for: " + std::to_string(boost::posix_time::time_duration(refreshTime_ - expiry).total_seconds()) + " secs");
+
       timerIsScheduled_ = true;
+      refreshTime_ = expiry;
       timer_.expires_at(tp); // Sends operation_aborted to existing handlers.
       timer_.async_wait([=](const boost::system::error_code& error)
       {
@@ -1071,6 +1076,7 @@ private:
    bool flushInProgress_;
    bool needsImmediateRefresh_;
    bool timerIsScheduled_;
+   boost::posix_time::ptime refreshTime_;
    boost::asio::system_timer timer_;
 
    // Used when debug logging to prevent two update model requests from running at the same time
