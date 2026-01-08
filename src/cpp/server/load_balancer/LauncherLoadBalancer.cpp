@@ -515,6 +515,9 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    else if ( rstudio::job_launcher::impls::Job::Status::isTerminal(job->status) )
    {
       recordTerminatedJob(job, sessionId);
+
+      // remove cached job info since this job is no longer running
+      job_launcher::removeSessionCaches(sessionId, username);
    }
 }
 

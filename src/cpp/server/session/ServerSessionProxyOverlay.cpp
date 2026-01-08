@@ -2529,6 +2529,13 @@ void removeCachedSessionJobInfo(const std::string& sessionId,
                                 const std::string& username)
 {
    std::string key = getSessionCacheKey(sessionId, username);
+   SessionJobInfo jobInfo;
+   if (s_sessionJobInfoCache.get(key, &jobInfo))
+   {
+      // If using session ssl with a custom cert, need to free up the SslContext it has cached for us when the job ends
+      if (!jobInfo.sessionSslCert.empty())
+          http::ssl::SslContextCache::removeCertFromCache(server::getServerBoolOption(kSessionSslVerifyCerts), jobInfo.sessionSslCert);
+   }
    s_sessionJobInfoCache.remove(key);
 }
 
