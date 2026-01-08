@@ -131,8 +131,7 @@ do
 
   # Upload to the repository if wget actually downloaded something
   if test -f "$FILENAME"; then
-    #cloudsmith push $TYPE --verbose --dry-run ${RSTUDIO_REPO[$i]} $FILENAME
-    echo "test command: cloudsmith push $TYPE $DRY_RUN_FLAG --verbose ${RSTUDIO_REPO[$i]} $FILENAME"
+    cloudsmith push $TYPE --verbose $DRY_RUN_FLAG ${RSTUDIO_REPO[$i]} $FILENAME
   else
     echo "$AWS_S3_PREFIX$ENTRY: Bad URL"
   fi
