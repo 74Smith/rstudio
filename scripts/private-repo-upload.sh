@@ -40,32 +40,34 @@ AWS_S3_PREFIX="https://s3.amazonaws.com/rstudio-ide-build/"
 RSTUDIO_SUFFIX=(
   # OS Desktop
   "electron/jammy/amd64/rstudio-$os_ver-amd64.deb" #debian12
+  "electron/jammy/amd64/rstudio-$os_ver-amd64.deb" #debian13
   "electron/jammy/amd64/rstudio-$os_ver-amd64.deb" #ubuntu22
   "electron/jammy/amd64/rstudio-$os_ver-amd64.deb" #ubuntu24
-  "electron/rhel9/x86_64/rstudio-$os_ver-x86_64.rpm"
+  "electron/rhel9/x86_64/rstudio-$os_ver-x86_64.rpm" #rhel9
   "electron/rhel9/x86_64/rstudio-$os_ver-x86_64.rpm" #rhel10
+  "electron/rhel9/x86_64/rstudio-$os_ver-x86_64.rpm" #fedora42
+  "electron/rhel9/x86_64/rstudio-$os_ver-x86_64.rpm" #fedora43
   # OSS
-  "server/focal/amd64/rstudio-server-$os_ver-amd64.deb" #ubuntu20
   "server/jammy/amd64/rstudio-server-$os_ver-amd64.deb" #debian12
   "server/jammy/amd64/rstudio-server-$os_ver-amd64.deb" #ubuntu22
   "server/jammy/amd64/rstudio-server-$os_ver-amd64.deb" #ubuntu24
-  "server/rhel8/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
-  "server/rhel9/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
+  "server/rhel8/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm" #rhel8
+  "server/rhel9/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm" #rhel9
   "server/rhel9/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm" #rhel10
   "server/opensuse15/x86_64/rstudio-server-$os_ver-x86_64.rpm" #opensuse15.6
   # Desktop Pro
   "electron/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb" #debian12
+  "electron/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb" #debian13
   "electron/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu22
   "electron/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu24
-  "electron/rhel9/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
+  "electron/rhel9/x86_64/rstudio-pro-$pro_ver-x86_64.rpm" #rhel9
   "electron/rhel9/x86_64/rstudio-pro-$pro_ver-x86_64.rpm" #rhel10
   # Workbench
-  "server/focal/amd64/rstudio-workbench-$pro_ver-amd64.deb" #ubuntu20
   "server/jammy/amd64/rstudio-workbench-$pro_ver-amd64.deb" #debian12
   "server/jammy/amd64/rstudio-workbench-$pro_ver-amd64.deb" #ubuntu22
   "server/jammy/amd64/rstudio-workbench-$pro_ver-amd64.deb" #ubuntu24
-  "server/rhel8/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm"
-  "server/rhel9/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm"
+  "server/rhel8/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm" #rhel8
+  "server/rhel9/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm" #rhel9
   "server/rhel9/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm" #rhel10
   "server/opensuse15/x86_64/rstudio-workbench-$pro_ver-x86_64.rpm" #opensuse15.6
 )
@@ -73,12 +75,14 @@ RSTUDIO_SUFFIX=(
 RSTUDIO_REPO=(
   # OS Desktop
   "posit/open/debian/bookworm"
+  "posit/open/debian/trixie"
   "posit/open/ubuntu/jammy"
   "posit/open/ubuntu/noble"
   "posit/open/el/9"
   "posit/open/el/10"
+  "posit/open/fedora/42"
+  "posit/open/fedora/43"
   # OSS
-  "posit/open/ubuntu/focal"
   "posit/open/debian/bookworm"
   "posit/open/ubuntu/jammy"
   "posit/open/ubuntu/noble"
@@ -88,12 +92,12 @@ RSTUDIO_REPO=(
   "posit/open/opensuse/15.6"
   # Desktop Pro
   "posit/pro/debian/bookworm"
+  "posit/pro/debian/trixie"
   "posit/pro/ubuntu/jammy"
   "posit/pro/ubuntu/noble"
   "posit/pro/el/9"
   "posit/pro/el/10"
   # Workbench
-  "posit/pro/ubuntu/focal"
   "posit/pro/debian/bookworm"
   "posit/pro/ubuntu/jammy"
   "posit/pro/ubuntu/noble"
@@ -127,7 +131,8 @@ do
 
   # Upload to the repository if wget actually downloaded something
   if test -f "$FILENAME"; then
-    cloudsmith push $TYPE --verbose $DRY_RUN_FLAG ${RSTUDIO_REPO[$i]} $FILENAME
+    #cloudsmith push $TYPE --verbose --dry-run ${RSTUDIO_REPO[$i]} $FILENAME
+    echo "test command: cloudsmith push $TYPE $DRY_RUN_FLAG --verbose ${RSTUDIO_REPO[$i]} $FILENAME"
   else
     echo "$AWS_S3_PREFIX$ENTRY: Bad URL"
   fi
