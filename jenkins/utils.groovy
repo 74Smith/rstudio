@@ -50,9 +50,9 @@ def getVersion(boolean isHourly, String customBuildType = "") {
 
   // extract major / minor /patch version
   def majorComponents = version[0].split('\\.')
-  rstudioVersionMajor = majorComponents[0]
-  rstudioVersionMinor = majorComponents[1]
-  rstudioVersionPatch = majorComponents[2]
+  def rstudioVersionMajor = majorComponents[0]
+  def rstudioVersionMinor = majorComponents[1]
+  def rstudioVersionPatch = majorComponents[2]
 
   // Extract suffix
   if (version.length > 2) {

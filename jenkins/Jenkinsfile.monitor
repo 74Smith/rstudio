@@ -52,6 +52,11 @@ def dockerTag() {
   return "pro-${env.OS}-${ARCH}-${RSTUDIO_VERSION_FLOWER}"
 }
 
+def productEnv(Map product_map, String product_name) {
+  def product = product_map[product_name]
+  return "LIMELM_VERSION_GUID=${product.guid} LIMELM_STAGING_VERSION_GUID=${product.staging} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product.userspace} LICENSE_MANAGER_INSTALL_BIN=${product.install} LICENSE_MANAGER_DEFAULT_PORT=${product.port}"
+}
+
 pipeline {
   agent none
 
@@ -86,6 +91,9 @@ pipeline {
     IS_PRO = true
     AWS_ACCOUNT_ID = '749683154838'
     ENV = ""
+    GITHUB_LOGIN = credentials('posit-jenkins-rstudio')
+    FLAVOR = "monitor"
+    S3_BUCKET = "rstudio-ide-build"
   }
 
   stages {
@@ -136,10 +144,6 @@ pipeline {
 
     stage('Build Matrix') {
 
-      environment {
-        FLAVOR = "monitor"
-      }
-
       matrix {
         when {
           expression {
@@ -150,6 +154,7 @@ pipeline {
           }
         }
 
+        // matrix is at its limit. Adding any more values to any axis will trigger a MethodTooLargeException
         axes {
           axis {
             name 'OS'
@@ -160,8 +165,8 @@ pipeline {
             values 'x86_64', 'arm64'
           }
           axis {
-              name 'PRODUCT'
-              values 'connect', 'positron', 'shiny-server', 'rstudio-pm', 'workbench-azureml', 'workbench-gcpw'
+            name 'PRODUCT'
+            values 'connect', 'positron', 'shiny-server', 'rstudio-pm', 'workbench-azureml', 'workbench-gcpw'  
           }
         }
 
@@ -182,10 +187,6 @@ pipeline {
           stage ('Build Monitor Package'){
             agent {
               label "linux && ${ARCH}"
-            }
-
-            environment {
-              GITHUB_LOGIN = credentials('posit-jenkins-rstudio')
             }
 
             stages {
@@ -210,7 +211,7 @@ pipeline {
                   }
                 }
                 environment {
-                  PRODUCT_ENV = "LIMELM_VERSION_GUID=${product_map[PRODUCT].guid} LIMELM_STAGING_VERSION_GUID=${product_map[PRODUCT].staging} LICENSE_MANAGER_VERIFY_CONFIG=${product_map[PRODUCT].verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product_map[PRODUCT].userspace} LICENSE_MANAGER_INSTALL_BIN=${product_map[PRODUCT].install} LICENSE_MANAGER_DEFAULT_PORT=${product_map[PRODUCT].port}"
+                  PRODUCT_ENV = productEnv(product_map, "${PRODUCT}")
                 }
                 steps {
                   dir('package/linux') {
@@ -231,7 +232,6 @@ pipeline {
                     returnStdout: true).trim()
                   }"""
                   AWS_PATH= "monitor/${OS}/"
-                  S3_BUCKET = "rstudio-ide-build"
                 }
                 steps {
                   dir("${PACKAGE_DIR}") {
