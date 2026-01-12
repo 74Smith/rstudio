@@ -175,6 +175,7 @@ website:
                href: admin/positron_sessions/interpreter_settings.qmd
           - admin/positron_sessions/extension_configuration.qmd
           - admin/positron_sessions/package_installation.qmd
+          - admin/positron_sessions/positron-assistant.qmd
           - admin/positron_sessions/multiple_sessions.qmd
           - admin/positron_sessions/troubleshooting.qmd
       - section: "RStudio Pro Sessions"
@@ -432,6 +433,8 @@ website:
             href: user/positron/guide/interpreter.qmd
           - text: "Using Managed Credentials"
             href: user/positron/guide/using-managed-credentials.qmd
+          - text: "Positron Assistant"
+            href: user/positron/guide/positron-assistant.qmd
           - section: "Reference"
             contents:
               - text: "FAQ"

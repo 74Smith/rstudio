@@ -1,0 +1,168 @@
+---
+title: Positron Assistant
+ide-name: Positron Pro
+ide-pathname: positron
+ide-workbench-name: positron
+ide-server-path: positron-server/bin/positron-server
+ide-config: positron.conf
+aliases:
+- /positron_sessions/positron-assistant.html
+---
+
+{{< tier Workbench >}} | {{< status Preview >}}
+
+{{< include /admin/_snippets/_preview_text.qmd >}}
+
+[Positron Assistant](https://positron.posit.co/assistant) is an AI coding assistant built specifically for data science workflows. Users can configure model providers like Anthropic or GitHub Copilot, or administrators can configure Workbench-managed credentials for Amazon Bedrock or Snowflake Cortex. 
+
+## Settings
+
+### Enable Positron Assistant
+
+Positron Assistant is an opt-in feature, and not enabled by default. To enable Positron Assistant for all users, specify the following in the `positron-user-settings.json` file:
+
+```{.json filename="/etc/rstudio/positron-user-settings.json"}
+{
+  "positron.assistant.enable": true
+}
+```
+
+### Disable Positron Assistant
+
+Positron Assistant is disabled by default, but can be enabled by individual users. To enforce that Positron Assistant remains disabled, specify the following in [Enforced Settings](/admin/positron_sessions/user_settings.qmd#enforced-settings):
+
+```{.json filename="/etc/rstudio/enforced-settings.json"} 
+{
+  "positron.assistant.enable": false
+}
+```
+
+### Manage models
+
+Positron Assistant supports multiple language model providers, each offering various models. Administrators can customize which models are available and set default preferences.
+
+#### Model preferences
+
+Set a preferred model to have it pre-selected when users open a new chat or start a new session.
+
+##### Global preference
+
+Use the `positron.assistant.models.preference.global` setting to specify a model that is pre-selected across all providers. This model is used if available, unless a provider-specific preference is configured.
+
+Matching supports partial matches on model ID or name.
+
+```{.json filename="/etc/rstudio/positron-user-settings.json"}
+{
+  "positron.assistant.models.preference.global": "sonnet"
+}
+```
+
+Example values:
+
+- `sonnet` — Use any model with "sonnet" in its name
+- `Claude Sonnet 4.5` — Use Claude Sonnet 4.5 if available from any provider
+- `gpt-4o` — Use GPT-4o from any provider that offers it
+
+##### Provider-specific preferences
+
+Use the `positron.assistant.models.preference.byProvider` setting to set default models for specific providers. Provider-specific preferences take precedence over the global preference.
+
+Matching supports partial matches on model ID or name.
+
+```{.json filename="/etc/rstudio/positron-user-settings.json"}
+{
+  "positron.assistant.models.preference.byProvider": {
+    "anthropic-api": "Claude Sonnet 4.5",
+    "openai-api": "gpt-4o"
+  }
+}
+```
+
+#### Filtering available models
+
+Use the `positron.assistant.models.include` setting to enforce strict restrictions on which models are available. When configured, only models matching at least one of the specified patterns are available to Positron Assistant.
+
+Matching supports wildcards (`*`) and regular expressions for advanced filtering.
+
+::: {.callout-note}
+This setting does not affect GitHub Copilot models.
+:::
+
+```{.json filename="/etc/rstudio/positron-user-settings.json"}
+{
+  "positron.assistant.models.include": [
+    "claude",
+    "GPT-4o",
+    "^claude.*opus"
+  ]
+}
+```
+
+Example values:
+
+- `claude` — Match all Claude models
+- `GPT-4o` — Match this specific model
+- `^claude.*opus` — Match Claude Opus models (regex)
+
+#### Custom models
+
+Use the `positron.assistant.models.custom` setting to manually configure models for providers. These models are used instead of retrieving the model listing from the provider.
+
+Use provider IDs as keys, with arrays of model configurations as values.
+
+::: {.callout-note}
+This setting does not affect GitHub Copilot models.
+:::
+
+```{.json filename="/etc/rstudio/positron-user-settings.json"}
+{
+  "positron.assistant.models.custom": {
+    "openai-compatible": [
+      {
+        "name": "My Custom Model",
+        "identifier": "my-custom-model",
+        "maxInputTokens": 200000,
+        "maxOutputTokens": 8192
+      }
+    ]
+  }
+}
+```
+
+## Language model providers
+
+### Amazon Bedrock
+
+To set up Amazon Bedrock with Positron Assistant:
+
+1. Configure [AWS Credentials](/admin/authenticating_users/aws_credentials.qmd) for Workbench, if not already configured.
+1. Configure AWS [Identity and access management (IAM) for Amazon Bedrock](/admin/authenticating_users/aws_credentials.qmd#amazon-bedrock-permissions) policies to allow access to Bedrock models.
+1. Enable Positron Assistant with Amazon Bedrock as a language model provider, using the following settings:
+
+    ```{.json filename="/etc/rstudio/positron-user-settings.json"}
+    {
+      "positron.assistant.enable": true,
+      "positron.assistant.enabledProviders": ["amazon-bedrock"]
+    }
+    ```
+
+### Snowflake Cortex
+
+To set up Snowflake Cortex with Positron Assistant:
+
+1. [Integrate Workbench with Snowflake](/admin/integration/snowflake.qmd)
+1. Configure Snowflake access to [Snowflake Cortex](https://docs.snowflake.com/en/guides-overview-ai-features)
+
+    - If applicable, refer to Snowflake's guides on how to [control model access](https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql#control-model-access) and set up [cross-region inference](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cross-region-inference).
+1. Enable Positron Assistant with Snowflake Cortex as a language model provider, using the following settings:
+
+    ```{.json filename="/etc/rstudio/positron-user-settings.json"}
+    {
+      "positron.assistant.enable": true,
+      "positron.assistant.enabledProviders": ["snowflake-cortex"]
+    }
+    ```
+
+### Other providers
+
+Refer to the [Positron Assistant documentation](https://positron.posit.co/assistant-getting-started.html) for information on configuring additional language model providers.
