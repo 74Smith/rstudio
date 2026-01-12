@@ -15,6 +15,8 @@ There are two ways that Posit Workbench can integrate with Snowflake.
 The instructions on this page describe how to configure the Snowflake integration in Posit Workbench outside of the Snowflake Native App.
 If you are using the Snowflake Native App, instead follow the [Snowflake Native App documentation](./snowflake/native-app/index.qmd).
 
+Workbench-managed Snowflake credentials can also be used with [Positron Assistant](/admin/positron_sessions/positron-assistant.qmd) to access Snowflake Cortex language models.
+
 ### Advantages of Workbench's integration for Snowflake
 
 Workbench has a native integration for [Snowflake](https://www.snowflake.com/) that includes support for managed Snowflake OAuth credentials.
@@ -116,7 +118,7 @@ Each `[header]` names a section with the following properties:
   sudo rstudio-server reload
   ```
 
-#### Configure using envionment variables
+#### Configure using environment variables
 
 Set the following environment variables to your Snowflake account ID and the client ID and secret recorded above. For example:
 

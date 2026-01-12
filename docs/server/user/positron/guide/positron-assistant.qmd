@@ -1,0 +1,40 @@
+---
+title: "Positron Assistant"
+---
+
+{{< tier Workbench >}} | {{< status Preview >}}
+
+{{< include /admin/_snippets/_preview_text.qmd >}}
+
+[Positron Assistant](https://positron.posit.co/assistant) is an AI coding assistant built specifically for data science workflows. It helps you write code, debug issues, explain code snippets, and work more efficiently with R and Python.
+
+## Enabling or disabling Positron Assistant
+
+Positron Assistant is an opt-in feature. Administrators can control whether it is enabled using [Enforced Settings](/admin/positron_sessions/user_settings.qmd#enforced-settings), but if your administrator has not enforced a setting, you can enable or disable it yourself.
+
+To change this setting, search for `positron.assistant.enable` in the [settings editor](/user/positron/guide/settings.qmd#settings-editor) and check or uncheck the box.
+
+## Starting a session with managed credentials
+
+::: {.callout-note}
+Before you can use Amazon Bedrock or Snowflake Cortex, your administrator must configure:
+
+- **For Amazon Bedrock**: AWS managed credentials and access to Amazon Bedrock
+- **For Snowflake Cortex**: Snowflake managed credentials and access to Snowflake Cortex
+
+If you are unsure whether these are configured, contact your administrator or see the [Positron Assistant](/admin/positron_sessions/positron-assistant.qmd) section of the Administration Guide.
+
+:::
+
+When using Positron Pro sessions on Posit Workbench, you can take advantage of managed credentials for enterprise language model providers. This provides seamless authentication that is automatically configured when you start your session, eliminating the need to manually set up API keys or credentials.
+
+To start a Positron Pro session with managed credentials:
+
+1. Navigate to the Posit Workbench home page
+2. In the **New Session** dialog, locate the **Session Credentials** section
+3. Sign in to your AWS or Snowflake account
+4. Start your Positron Pro session
+
+Once your session starts, Positron Assistant will automatically have access to the language model provider through your managed credentials and will refresh your credentials periodically.
+
+See the [Positron Assistant Chat](https://positron.posit.co/assistant-chat) documentation to get started with the chat pane.

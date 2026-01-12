@@ -94,9 +94,9 @@ describe("ProjectsPage", () => {
     // Select a row
     await waitFor(async () => {
       const rows = container.querySelectorAll("tbody tr")
-      const row = rows[0]
+      const row = rows.length > 0 ? rows[0] : undefined
 
-      const checkbox = row.querySelector('[role="checkbox"]')
+      const checkbox = row?.querySelector('[role="checkbox"]')
       if (!checkbox) {
         throw new Error("Checkbox not found in the row")
       }
@@ -116,9 +116,9 @@ describe("ProjectsPage", () => {
     // Assert that the row is unselected.
     {
       const rows = container.querySelectorAll("tbody tr")
-      const row = rows[0]
+      const row = rows.length > 0 ? rows[0] : undefined
 
-      const checkbox = row.querySelector('[role="checkbox"]')
+      const checkbox = row?.querySelector('[role="checkbox"]')
       if (!checkbox) {
         throw new Error("Checkbox not found in the row")
       }
