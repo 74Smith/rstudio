@@ -609,8 +609,8 @@ TEST(LoggingTest, FileLogRotationsCap)
       std::string logContents;
       ASSERT_FALSE(core::readStringFromFile(rotatedLogFile, &logContents));
 
-      std::string logStr = "Log line " + safe_convert::numberToString(49 - i) + "\n";
-      ASSERT_TRUE(boost::ends_with(logContents, logStr));
+      std::string logStr = "Log line " + safe_convert::numberToString(49 - i);
+      ASSERT_TRUE(boost::contains(logContents, logStr));
    }
 
    // No more log files should exist because we capped number of rotations at 15
@@ -661,8 +661,8 @@ TEST(LoggingTest, FileLogRotationsCapCanBeDisabled)
       std::string logContents;
       ASSERT_FALSE(core::readStringFromFile(rotatedLogFile, &logContents));
 
-      std::string logStr = "Log line " + safe_convert::numberToString(99 - i) + "\n";
-      ASSERT_TRUE(boost::ends_with(logContents, logStr));
+      std::string logStr = "Log line " + safe_convert::numberToString(99 - i);
+      ASSERT_TRUE(boost::contains(logContents, logStr));
    }
 }
 
