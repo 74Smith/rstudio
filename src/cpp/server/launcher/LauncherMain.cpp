@@ -163,6 +163,9 @@ bool initServerRpcAuthCookie(r_util::SessionLaunchProfile& profile)
    // Set this in the environment to be used for the new process
    core::system::setenv(&profile.config.environment, kRstudioRpcCookieEnvVar, rpcCookie);
 
+   // Also set this in the processes environment so we can use it in invokeServerRpc
+   core::system::setenv(kRstudioRpcCookieEnvVar, rpcCookie);
+
    if (!getEnvVarFromOptions(profile.config.environment, kRstudioRefreshTokenEnvVar, &refreshToken))
    {
       LOG_DEBUG_MESSAGE("No refresh token for " + profile.context.username +
