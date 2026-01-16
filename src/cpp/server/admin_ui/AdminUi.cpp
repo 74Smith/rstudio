@@ -140,8 +140,16 @@ void registerWorkbenchAdminProcess(const bool readOnlyMode = false)
    core::system::Options env;
    log::forwardLogOptionsEnvVars(&env);
 
-   env.emplace_back(kAdminServiceSocketPathEnvVar,
-                    serverTmpDir().completeChildPath(kAdminServiceSocket).getAbsolutePath());
+   const auto socketPath = serverTmpDir().completeChildPath(kAdminServiceSocket);
+
+   if (socketPath.exists())
+   {
+      const auto error = socketPath.remove();
+      if (error)
+         LOG_ERROR(error);
+   }
+
+   env.emplace_back(kAdminServiceSocketPathEnvVar, socketPath.getAbsolutePath());
 
    const auto rstudioConfigDir = core::system::getenv("RSTUDIO_CONFIG_DIR");
    if (!rstudioConfigDir.empty())
