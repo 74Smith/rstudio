@@ -3,7 +3,7 @@ description: 'Update RStudio/Workbench version documentation'
 
 inputs:
   os-version:
-    description: 'RStudio version (e.g., 2026.01.0-392)'
+    description: 'RStudio OS version (e.g., 2026.01.0+392)'
     required: true
   python-version:
     description: 'Python version to use'

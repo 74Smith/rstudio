@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       os-version:
-        description: 'RStudio version (e.g., 2026.01.0-392)'
+        description: 'RStudio version (e.g., 2026.01.0+392)'
         required: true
         type: string
       pro-version:
@@ -28,6 +28,9 @@ permissions:
 jobs:
   release-update-docs:
     runs-on: ubuntu-latest
+    outputs:
+      pr-url: ${{ steps.create-pr.outputs.pull-request-url }}
+      pr-number: ${{ steps.create-pr.outputs.pull-request-number }}
     steps:
       - name: Generate GitHub App token
         id: app-token
@@ -76,6 +79,7 @@ jobs:
           echo "branch_suffix=$SANITIZED" >> $GITHUB_OUTPUT
 
       - name: Create Pull Request
+        id: create-pr
         uses: peter-evans/create-pull-request@v6
         if: inputs.dry-run == false
         with:

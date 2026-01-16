@@ -609,6 +609,136 @@ def github_boolean(b: Any) -> Any:
         return "false"
 
 
+class PRTracker:
+    """Tracks all PRs created during the release process for summary reporting."""
+
+    def __init__(self: Any) -> None:
+        self.prs: list[dict[str, str]] = []
+
+    def add_pr(self: Any, repo_name: Any, branch_name: Any, pr_url: Any, description: Any) -> None:
+        """Add a PR to the tracker."""
+        self.prs.append({
+            'repo': repo_name,
+            'branch': branch_name,
+            'url': pr_url,
+            'description': description,
+        })
+
+    def get_all_prs(self: Any) -> list[dict[str, str]]:
+        """Return all tracked PRs."""
+        return self.prs
+
+from dataclasses import dataclass
+
+GHA_POLL_INTERVAL = 10
+GHA_MAX_WAIT_SECONDS = 45
+
+def sanitize_version(version: str) -> str:
+    return version.replace('.', '-').replace('+', '-').replace('_', '-')
+
+
+class WorkflowRunConfig:
+    def __init__(self, target_repo: str,  workflow_file_name: str, pr_tracker: PRTracker, * , org_name: str = "rstudio", repo_name: str = "rstudio-pro", ref: str = "main") -> None:
+        self.target_repo = target_repo
+        self.workflow_file_name = workflow_file_name
+        self.pr_tracker = pr_tracker
+        self.org_name = org_name
+        self.repo_name = repo_name
+        self.workflow_repo_name = f"{org_name}/{repo_name}"
+        self.ref = ref
+
+class DocsWorkflowRunConfig(WorkflowRunConfig):
+    def __init__(self, pro_version: str, pr_tracker: PRTracker) -> None:
+        super().__init__(
+            "rstudio/docs.rstudio.com",
+            "release-update-docs",
+            pr_tracker
+        )
+
+def run_workflow_and_track_pr(output_writer: 'OutputWriter', github_token: str, inputs: dict[str, str], config: DocsWorkflowRunConfig) -> Optional[str]:
+    """
+    Run a GitHub Actions workflow, wait for completion, and optionally retrieve/track the PR it creates.
+
+    :param config: WorkflowRunConfig with all parameters
+    :return: PR URL if found, None otherwise (or if workflow failed)
+    """
+    import time
+
+    # Step 1: Dispatch the workflow
+    path = f"/actions/workflows/{config.workflow_file_name}.yml/dispatches"
+    data = {
+        "ref": config.ref,
+        "inputs": inputs,
+    }
+    try:
+        result = github_request(github_token, config.workflow_repo_name, path, method="POST", data=data)
+        if result != {}:
+            output_writer.failure(f"Failed to run {config.workflow_file_name} workflow")
+            return None
+    except Exception as exc:
+        error_detail = getattr(exc, 'response', None)
+        if error_detail and hasattr(error_detail, 'json'):
+            output_writer.failure(f"Failed to run {config.workflow_file_name} workflow", error_detail.json())
+        else:
+            output_writer.failure(f"Failed to run {config.workflow_file_name} workflow", exc)
+        return None
+
+    # Poll for the workflow run to appear
+    run = None
+    max_attempts = GHA_MAX_WAIT_SECONDS // 3  # Check every 3 seconds
+
+    for _ in range(max_attempts):
+        time.sleep(3)
+        path = f"/actions/workflows/{config.workflow_file_name}.yml/runs?event=workflow_dispatch&per_page=5"
+        result = github_request(github_token, config.workflow_repo_name, path)
+
+        workflow_runs = result.get("workflow_runs", [])
+        if workflow_runs:
+            run = workflow_runs[0]
+            break
+
+    if not run:
+        output_writer.failure(f"Could not find workflow run for {config.workflow_file_name} after {GHA_MAX_WAIT_SECONDS} seconds")
+        return None
+
+    while run["status"] != "completed":
+        output_writer.busy_feedback()
+        time.sleep(GHA_POLL_INTERVAL)
+        run = github_request(
+            github_token,
+            config.workflow_repo_name,
+            f"/actions/runs/{run['id']}"
+        )
+
+    if run["conclusion"] != "success":
+        output_writer.failure(f"Workflow {run['conclusion']}: {run['html_url']}")
+        return None
+
+    # After workflow completes successfully, get job outputs
+    run_id = run["id"]
+
+    # Query the workflow run to get outputs (they're at the run level, not job level)
+    run_detail = github_request(github_token, config.workflow_repo_name, f"/actions/runs/{run_id}")
+    pr_url = run_detail.get("outputs", {}).get("pr-url")
+
+    if pr_url:
+        # Derive description from workflow info
+        pr_description = f"{config.workflow_file_name} update in {config.target_repo}"
+
+        config.pr_tracker.add_pr(
+            config.target_repo,
+            "",  # Don't need branch since we get PR from workflow outputs
+            pr_url,
+            pr_description
+        )
+        output_writer.success(pr_url)
+        return pr_url
+    else:
+        # PR may not exist in dry-run mode
+        output_writer.success(f"Workflow completed: {run['html_url']}")
+        return run['html_url']
+
+
 # **********************************
 # Git Primitive Helpers
 # **********************************
