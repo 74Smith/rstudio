@@ -1,0 +1,20 @@
+{
+  "include": [
+    "publish_release_v2.py",
+    "release_common.py"
+  ],
+  "exclude": [
+    "**/__pycache__",
+    "**/node_modules",
+    ".venv",
+    "env"
+  ],
+  "typeCheckingMode": "strict",
+  "reportMissingImports": true,
+  "reportMissingTypeStubs": false,
+  "reportUnknownMemberType": false,
+  "reportUnusedImport": "warning",
+  "reportAttributeAccessIssue": "warning",
+  "pythonVersion": "3.11",
+  "pythonPlatform": "Darwin"
+}

@@ -13,6 +13,9 @@ test *args:
 coverage *args:
 	./run.sh coverage {{args}}
 
+pyright *args:
+	./run.sh pyright {{args}}
+
 #build-integration *args:
 #	./run.sh python3 build_release_integration.py {{args}}
 
