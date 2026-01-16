@@ -68,3 +68,10 @@ docs/**/tmp
 boost-tempdir
 
 spec/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
