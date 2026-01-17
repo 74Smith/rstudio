@@ -5,7 +5,7 @@ pushd "$(dirname "${BASH_SOURCE[0]}")/../../../"
 source ./dependencies/tools/rstudio-tools.sh
 BOOST_VERSION=boost_1_78_0
 BOOST_TAR=$BOOST_VERSION.tar.bz2
-BOOST_BUILD_DIR=boost-tempdir
+BOOST_BUILD_DIR=build.boost
 
 if [[ -d ${BOOST_BUILD_DIR} ]]; then
   echo "${BOOST_BUILD_DIR} already exists, exiting"

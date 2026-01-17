@@ -1,0 +1,272 @@
+name: Generate Software Bill of Materials (SBOM)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Product Version (e.g., 2025.09.2)"
+        required: true
+        type: string
+      sha:
+        description: "Git SHA to checkout (defaults to workflow ref)"
+        required: false
+        type: string
+      dry-run:
+        description: "Generate SBOM without creating a PR"
+        required: false
+        type: boolean
+        default: true
+  push:
+    branches:
+      - add-sbom-ga
+
+env:
+  PRODUCT_VERSION: ${{ inputs.version || 'dev' }}
+  RSTUDIO_NODE_VERSION: "22.x"
+  GO_VERSION: "1.24.0"
+
+jobs:
+  generate-sbom:
+    name: Generate SBOM
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}/rstudio-pro
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+          path: ${{ github.workspace }}/rstudio-pro
+
+      - name: Set up environment variables
+        run: |
+          echo "DEBIAN_FRONTEND=noninteractive" >> $GITHUB_ENV
+          echo "REPO_ROOT=$(pwd)" >> $GITHUB_ENV
+          echo "GOPATH=$HOME/go" >> $GITHUB_ENV
+          echo "GOFLAGS=-buildvcs=false" >> $GITHUB_ENV
+          echo "RSTUDIO_TOOLS_ROOT=/opt/rstudio-tools/x86_64" >> $GITHUB_ENV
+
+      - name: Install base system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            curl \
+            git \
+            wget \
+            ca-certificates \
+            gnupg \
+            lsb-release \
+            jq \
+            libssl-dev \
+            libcurl4-openssl-dev \
+            zlib1g-dev
+
+      - name: Install Node.js 22.x
+        run: |
+          curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash -
+          sudo apt-get install -y nodejs
+
+          # Create Node.js directory structure and symlinks
+          sudo mkdir -p /opt/rstudio-tools/dependencies/common/node/22.x/bin
+          sudo ln -s /usr/bin/node /opt/rstudio-tools/dependencies/common/node/22.x/bin/node
+          sudo ln -s /usr/bin/npm /opt/rstudio-tools/dependencies/common/node/22.x/bin/npm
+          sudo ln -s /usr/bin/npx /opt/rstudio-tools/dependencies/common/node/22.x/bin/npx
+
+          # Set permissions for runner user
+          sudo chown -R $USER:$USER /opt/rstudio-tools/dependencies/common/node
+
+          # Enable corepack for yarn
+          sudo corepack enable
+
+      - name: Install Go 1.24
+        run: |
+          wget -q https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz
+          sudo tar -C /usr/local -xzf go${GO_VERSION}.linux-amd64.tar.gz
+          rm go${GO_VERSION}.linux-amd64.tar.gz
+
+          sudo mkdir -p /opt/rstudio-tools/dependencies/common/overlay/go/bin
+          sudo ln -s /usr/local/go/bin/go /opt/rstudio-tools/dependencies/common/overlay/go/bin/go
+
+          # Set permissions for runner user
+          sudo chown -R $USER:$USER /opt/rstudio-tools/dependencies/common/overlay/go
+
+          echo "PATH=/usr/local/go/bin:${GOPATH}/bin:$PATH" >> $GITHUB_ENV
+
+      - name: Install Rust and cargo tools
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+          echo "PATH=$HOME/.cargo/bin:$PATH" >> $GITHUB_ENV
+          source $HOME/.cargo/env
+          cargo install cargo-cyclonedx --force --locked
+
+      - name: Install Snyk CLI
+        run: |
+          npm install -g snyk@1.1301.2
+
+      - name: Install CMake
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "3.25.2"
+
+      - name: Install patchelf
+        run: |
+          # Install patchelf which is also provided by the install-dependencies script
+          sudo apt-get install -y patchelf
+
+      - name: Set up dependency directories
+        run: |
+          # Create required directories
+          sudo mkdir -p /opt/rstudio-build/dependencies
+          sudo mkdir -p /opt/rstudio-build/src/gwt/lib
+          sudo mkdir -p /opt/rstudio-tools/x86_64
+
+          # Set permissions for runner user
+          sudo chown -R $USER:$USER /opt/rstudio-build
+          sudo chown -R $USER:$USER /opt/rstudio-tools/x86_64
+
+          # Copy dependencies to build directory (no sudo needed now)
+          cp -a dependencies/. /opt/rstudio-build/dependencies/
+
+          # Verify the common directory exists
+          if [ ! -d "/opt/rstudio-build/dependencies/common" ]; then
+            echo "ERROR: Failed to create dependencies/common directory!"
+            exit 1
+          fi
+
+          # Install panmirror
+          cd /opt/rstudio-build/dependencies/common
+          ./install-panmirror || echo "Warning: Install panmirror may have had issues"
+
+          # Install Quarto dependencies with yarn
+          if [ -d "/opt/rstudio-build/src/gwt/lib/quarto" ]; then
+            cd /opt/rstudio-build/src/gwt/lib/quarto
+            yarn install --frozen-lockfile || echo "Warning: Yarn install may have had issues"
+          else
+            echo "Quarto directory not found, skipping yarn install"
+          fi
+
+          # Create symlinks between runtime and build-time locations
+          mkdir -p "${REPO_ROOT}/src/gwt/lib"
+          ln -sf /opt/rstudio-build/src/gwt/lib/quarto "${REPO_ROOT}/src/gwt/lib/quarto" || echo "Warning: Quarto symlink creation may have failed"
+
+          # Download soci source
+          cd /opt/rstudio-tools/x86_64
+          wget -q https://rstudio-buildtools.s3.amazonaws.com/soci-4.0.3.tar.gz
+          tar xzf soci-4.0.3.tar.gz
+          rm soci-4.0.3.tar.gz
+
+      - name: Configure CMake
+        run: |
+          cd $REPO_ROOT
+          mkdir -p build && cd build
+          cmake ../src/cpp/ext/CMakeLists.txt
+
+      - name: Generate SBOM
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          cd src/node/snyk-scan
+
+          # Verify tools are installed
+          echo "=== Verifying tools ==="
+          node --version
+          npm --version
+          go version
+          cargo --version
+          rustc --version
+          snyk --version
+          cmake --version
+
+          # Authenticate with Snyk if token provided
+          if [ -n "$SNYK_TOKEN" ]; then
+            echo "=== Authenticating with Snyk ==="
+            snyk auth $SNYK_TOKEN
+          fi
+
+          # Install snyk-scan npm dependencies
+          npm ci
+
+          # Generate the SBOM
+          npm run boms
+
+      - name: Verify SBOM was generated
+        run: |
+          if [ ! -f src/node/snyk-scan/SBOM.json ]; then
+            echo "ERROR: SBOM.json was not generated!"
+            exit 1
+          fi
+          echo "✓ SBOM.json generated successfully"
+          ls -lh src/node/snyk-scan/SBOM.json
+          echo "Components: $(jq '.components | length' src/node/snyk-scan/SBOM.json)"
+          echo "Dependencies: $(jq '.dependencies | length' src/node/snyk-scan/SBOM.json)"
+
+      - name: Upload SBOM as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Posit_Workbench__v${{ env.PRODUCT_VERSION }}.sbom
+          path: ${{ github.workspace }}/rstudio-pro/src/node/snyk-scan/SBOM.json
+          retention-days: 10
+
+      - name: Skip PR creation in rstudio/posit-sboms
+        if: ${{ inputs.dry-run }}
+        run: |
+          echo "SBOM generated successfully, skipping PR creation"
+          echo "Version: ${{ env.PRODUCT_VERSION }}"
+
+      - name: Generate GitHub App token
+        if: ${{ !inputs.dry-run }}
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: rstudio
+          repositories: posit-sboms
+
+      - name: Create PR in rstudio/posit-sboms
+        if: ${{ !inputs.dry-run }}
+        uses: actions/checkout@v4
+        with:
+          repository: rstudio/posit-sboms
+          path: ${{ github.workspace }}/posit-sboms
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Create PR with SBOM in rstudio/posit-sboms
+        if: ${{ !inputs.dry-run }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION_STRING: ${{ env.PRODUCT_VERSION }}
+        working-directory: ${{ github.workspace }}/posit-sboms
+        run: |
+          echo "Creating PR in rstudio/posit-sboms repository..."
+
+          TIMESTAMP=$(date +"%Y%m%d%H%M%S")
+          BRANCH_NAME="add-workbench-sbom-${VERSION_STRING}-${TIMESTAMP}"
+
+          # Create and checkout a new branch
+          git checkout -b ${BRANCH_NAME}
+
+          # Copy and rename the SBOM file
+          cp "${GITHUB_WORKSPACE}/rstudio-pro/src/node/snyk-scan/SBOM.json" "Workbench/Posit_Workbench__v${VERSION_STRING}.sbom"
+
+          # Commit the changes
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add Workbench/Posit_Workbench__v${VERSION_STRING}.sbom 
+          git commit -m "Add Posit Workbench v${VERSION_STRING} SBOM"
+
+          # Push the branch
+          git push origin ${BRANCH_NAME}
+
+          # Create PR using GitHub CLI
+          gh pr create \
+            --repo rstudio/posit-sboms \
+            --base main \
+            --head ${BRANCH_NAME} \
+            --title "Add Posit Workbench ${VERSION_STRING} SBOM" \
+            --body "This PR adds the SBOM for Posit Workbench version \`v${VERSION_STRING}\`."$'\n\nGenerated by the `rstudio/rstudio-pro` repository.'
+
+          echo "✓ PR created successfully in rstudio/posit-sboms repository"

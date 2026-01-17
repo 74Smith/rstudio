@@ -4,9 +4,10 @@
 # Copyright (C) 2022 by RStudio, PBC
 #
 #
+#
+cmake_minimum_required(VERSION 3.6.3)
 
 project(NGINX)
-
 
 # development configuration
 set(RSTUDIO_SCOPE rstudio-server)

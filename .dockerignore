@@ -31,5 +31,15 @@
 !src/gwt/panmirror/src/editor/yarn.lock
 !src/gwt/panmirror/src/editor/package.json
 
+# SBOM generation
+!src/node/snyk-scan
+!src/gwt/lib
+!dependencies
+!package/linux/install-dependencies
+
 # exclusion ignores
 dependencies/windows/tools/.wget-hsts
+src/node/snyk-scan/node_modules
+src/node/snyk-scan/out
+src/node/snyk-scan/SBOM.json
+src/node/snyk-scan/*.log

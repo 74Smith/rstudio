@@ -20,7 +20,7 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@types/node": "^18.15.10",
+    "@types/node": "^18.19.130",
     "json-schema-to-typescript": "^13.0.1",
     "openapi-typescript": "^6.7.0",
     "toml": "^3.0.0",
