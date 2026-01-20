@@ -50,6 +50,33 @@ The RStudio Pro repository is organized into multiple services written in differ
 
 - MOST repos are private - so you need to use `gh` to access them.
 
+## GitHub Actions Workflows
+
+GitHub Actions workflows are organized in `.github/workflows/`:
+
+### Release Workflows
+
+Release-related workflows should be placed at the root level of `.github/workflows/` with the naming pattern `release-*.yml`:
+
+- **`.github/workflows/release-update-docs.yml`** - Updates documentation for releases
+- **`.github/workflows/release-update-dailies.yml`** - Updates the dailies site (latest-builds) and featured branch
+- **`.github/workflows/release/stable-build-deploy/stable-build-deploy.yml`** - Exception: Complex workflows with multiple files can use a subdirectory
+
+### Composite Actions
+
+Reusable composite actions are stored in `.github/actions/`:
+
+- **`.github/actions/release/docs-rstudio-com/`** - Actions for updating docs.rstudio.com
+- **`.github/actions/release/latest-builds/`** - Actions for updating the latest-builds (dailies) repository
+  - `create-release-file/` - Creates release markdown files
+  - `update-featured-branch/` - Updates the featured branch flag
+
+Each composite action directory should contain:
+- `action.yml` - The action definition
+- Python script(s) for the implementation
+- `*_test.py` - Unit tests
+- `requirements.txt` - Python dependencies
+
 ## Build & Test Commands
 
 ### C++ Services

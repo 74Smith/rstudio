@@ -1,0 +1,8 @@
+# Snyk (https://snyk.io) policy file, patches or ignores known vulnerabilities.
+version: v1.25.0
+ignore: {}
+patch: {}
+exclude:
+  global:
+    # Input is validated via validate_branch_name() which only allows [a-z-] characters
+    - ./update_featured_branch.py

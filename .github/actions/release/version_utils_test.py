@@ -4,7 +4,7 @@ Unit tests for version_utils.py
 """
 
 import pytest
-from .version_utils import parse_pro_version, parse_os_version, ProVersion, OsVersion
+from version_utils import parse_pro_version, parse_os_version, validate_branch_name, ProVersion, OsVersion
 
 
 class TestParseProVersion:
@@ -117,6 +117,67 @@ class TestParseOsVersion:
 
         with pytest.raises(ValueError, match="Invalid month"):
             parse_os_version('2026.00')
+
+
+class TestValidateBranchName:
+    """Test the validate_branch_name function."""
+
+    def test_validate_valid_branch_names(self):
+        """Test that valid branch names pass validation."""
+        assert validate_branch_name("cherry-blossom") == "cherry-blossom"
+        assert validate_branch_name("ghost-orchid") == "ghost-orchid"
+        assert validate_branch_name("lily") == "lily"
+        assert validate_branch_name("rose-of-sharon") == "rose-of-sharon"
+        assert validate_branch_name("forget-me-not") == "forget-me-not"
+
+    def test_validate_path_traversal_attempts(self):
+        """Test that path traversal attempts are rejected."""
+        with pytest.raises(ValueError, match="Invalid branch name"):
+            validate_branch_name("../etc/passwd")
+
+        with pytest.raises(ValueError, match="Invalid branch name"):
+            validate_branch_name("../../secret")
+
+        with pytest.raises(ValueError, match="Invalid branch name"):
+            validate_branch_name("./file")
+
+    def test_validate_uppercase_rejected(self):
+        """Test that uppercase characters are rejected."""
+        with pytest.raises(ValueError, match="Invalid branch name"):
+            validate_branch_name("Cherry-Blossom")
+
+        with pytest.raises(ValueError, match="Invalid branch name"):
+            validate_branch_name("ALLCAPS")
+
+    def test_validate_special_characters_rejected(self):
+        """Test that special characters are rejected."""
+        with pytest.raises(ValueError, match="Invalid branch name"):
+            validate_branch_name("cherry_blossom")
+
+        with pytest.raises(ValueError, match="Invalid branch name"):
+            validate_branch_name("cherry/blossom")
+
+        with pytest.raises(ValueError, match="Invalid branch name"):
+            validate_branch_name("cherry blossom")
+
+        with pytest.raises(ValueError, match="Invalid branch name"):
+            validate_branch_name("cherry.blossom")
+
+    def test_validate_hyphen_edge_cases(self):
+        """Test edge cases with hyphens."""
+        with pytest.raises(ValueError, match="Invalid branch name"):
+            validate_branch_name("-cherry")
+
+        with pytest.raises(ValueError, match="Invalid branch name"):
+            validate_branch_name("cherry-")
+
+        with pytest.raises(ValueError, match="Invalid branch name"):
+            validate_branch_name("cherry--blossom")
+
+    def test_validate_too_short(self):
+        """Test that single character names are rejected."""
+        with pytest.raises(ValueError, match="too short"):
+            validate_branch_name("a")
 
 
 if __name__ == '__main__':

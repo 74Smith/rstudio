@@ -15,7 +15,10 @@ from typing import Any, Optional
 
 import requests
 from api4jenkins import Jenkins  # type: ignore[import-untyped]
+from dataclasses import dataclass
 
+GHA_POLL_INTERVAL = 10
+GHA_MAX_WAIT_SECONDS = 45
 
 CONNECT_BOTS_CHANNEL = ""
 CONNECT_CHANNEL = ""
@@ -628,11 +631,6 @@ class PRTracker:
         """Return all tracked PRs."""
         return self.prs
 
-from dataclasses import dataclass
-
-GHA_POLL_INTERVAL = 10
-GHA_MAX_WAIT_SECONDS = 45
-
 def sanitize_version(version: str) -> str:
     return version.replace('.', '-').replace('+', '-').replace('_', '-')
 
@@ -655,7 +653,15 @@ class DocsWorkflowRunConfig(WorkflowRunConfig):
             pr_tracker
         )
 
-def run_workflow_and_track_pr(output_writer: 'OutputWriter', github_token: str, inputs: dict[str, str], config: DocsWorkflowRunConfig) -> Optional[str]:
+class DailiesWorkflowRunConfig(WorkflowRunConfig):
+    def __init__(self, release: str, pr_tracker: PRTracker) -> None:
+        super().__init__(
+            "rstudio/latest-builds",
+            "release-update-dailies",
+            pr_tracker
+        )
+
+def run_workflow_and_track_pr(output_writer: 'OutputWriter', github_token: str, inputs: dict[str, str], config: WorkflowRunConfig) -> Optional[str]:
     """
     Run a GitHub Actions workflow, wait for completion, and optionally retrieve/track the PR it creates.
 

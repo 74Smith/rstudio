@@ -68,6 +68,10 @@ Generates a GitHub Actions build matrix for Docker image builds.
 
 Both actions include shell scripts that can be tested independently:
 
+### Testing Shell-Based Actions
+
+Shell-based actions can be tested directly:
+
 ```bash
 # Test version extraction
 .github/actions/get-version-metadata/extract-version.sh

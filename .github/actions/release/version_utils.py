@@ -133,3 +133,47 @@ def parse_os_version(version: str) -> OsVersion:
         month=month,
         year_month=f"{year}.{month:02d}"
     )
+
+
+def validate_branch_name(branch_name: str) -> str:
+    """
+    Validate and sanitize a release branch name for use in file paths.
+
+    Branch names must be lowercase alphanumeric characters with hyphens.
+    This prevents path traversal attacks.
+
+    Args:
+        branch_name: The branch name to validate (e.g., "cherry-blossom")
+
+    Returns:
+        The validated branch name (same as input if valid)
+
+    Raises:
+        ValueError: If the branch name contains invalid characters
+
+    Examples:
+        >>> validate_branch_name("cherry-blossom")
+        'cherry-blossom'
+        >>> validate_branch_name("ghost-orchid")
+        'ghost-orchid'
+        >>> validate_branch_name("../etc/passwd")  # doctest: +IGNORE_EXCEPTION_DETAIL
+        Traceback (most recent call last):
+        ValueError: Invalid branch name
+    """
+    # Only allow lowercase letters and hyphens
+    # Pattern ensures: starts with letter, ends with letter, hyphens only between letter groups
+    # Minimum 2 characters (handled by requiring at least one letter on each side of optional hyphens)
+    pattern = r'^[a-z]+(-[a-z]+)*$'
+
+    if not re.match(pattern, branch_name):
+        raise ValueError(
+            f"Invalid branch name: {branch_name}. "
+            "Branch names must contain only lowercase letters and hyphens "
+            "(e.g., 'cherry-blossom', 'ghost-orchid')"
+        )
+
+    # Additional check: prevent single character names
+    if len(branch_name) < 2:
+        raise ValueError(f"Branch name too short: {branch_name}")
+
+    return branch_name

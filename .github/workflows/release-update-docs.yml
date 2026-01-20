@@ -78,10 +78,16 @@ jobs:
           SANITIZED=$(echo "${{ inputs.os-version }}" | tr '+' '-' | tr '.' '-')
           echo "branch_suffix=$SANITIZED" >> $GITHUB_OUTPUT
 
+      - name: Show changes (dry-run)
+        if: ${{ inputs.dry-run == true }}
+        run: |
+          cd docs-repo
+          git diff
+
       - name: Create Pull Request
         id: create-pr
         uses: peter-evans/create-pull-request@v6
-        if: inputs.dry-run == false
+        if: ${{ inputs.dry-run == false }}
         with:
           token: ${{ steps.app-token.outputs.token }}
           path: docs-repo
