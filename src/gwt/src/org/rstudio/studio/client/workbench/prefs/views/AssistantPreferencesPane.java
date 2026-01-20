@@ -17,6 +17,7 @@ package org.rstudio.studio.client.workbench.prefs.views;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.DialogOptions;
 import org.rstudio.core.client.JSON;
@@ -49,6 +50,7 @@ import org.rstudio.studio.client.workbench.copilot.model.CopilotResponseTypes.Co
 import org.rstudio.studio.client.workbench.copilot.server.CopilotServerOperations;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.prefs.PrefsConstants;
+import org.rstudio.studio.client.workbench.views.chat.PaiUtil;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefsAccessor;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefsAccessorConstants;
@@ -56,6 +58,7 @@ import org.rstudio.studio.client.workbench.prefs.views.events.CopilotEnabledEven
 
 import com.google.gwt.aria.client.Roles;
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.dom.client.Style.FontStyle;
 import com.google.gwt.dom.client.Style.Position;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.event.dom.client.ChangeEvent;
@@ -116,19 +119,38 @@ public class AssistantPreferencesPane extends PreferencesPane
       server_ = server;
       projectServer_ = projectServer;
 
-      // Create assistant selector
+      // Create assistant selector - conditionally include Posit AI option
+      boolean paiEnabled = PaiUtil.isPaiEnabled(session_.getSessionInfo(), prefs_);
+      String[] assistantLabels;
+      String[] assistantValues;
+      if (paiEnabled)
+      {
+         assistantLabels = new String[] {
+               prefsConstants_.rstudioAssistantEnum_none(),
+               prefsConstants_.rstudioAssistantEnum_posit_ai(),
+               prefsConstants_.rstudioAssistantEnum_copilot()
+         };
+         assistantValues = new String[] {
+               UserPrefsAccessor.RSTUDIO_ASSISTANT_NONE,
+               UserPrefsAccessor.RSTUDIO_ASSISTANT_POSIT_AI,
+               UserPrefsAccessor.RSTUDIO_ASSISTANT_COPILOT
+         };
+      }
+      else
+      {
+         assistantLabels = new String[] {
+               prefsConstants_.rstudioAssistantEnum_none(),
+               prefsConstants_.rstudioAssistantEnum_copilot()
+         };
+         assistantValues = new String[] {
+               UserPrefsAccessor.RSTUDIO_ASSISTANT_NONE,
+               UserPrefsAccessor.RSTUDIO_ASSISTANT_COPILOT
+         };
+      }
       selAssistant_ = new SelectWidget(
             constants_.assistantSelectLabel(),
-            new String[] {
-                  prefsConstants_.rstudioAssistantEnum_none(),
-                  prefsConstants_.rstudioAssistantEnum_posit_ai(),
-                  prefsConstants_.rstudioAssistantEnum_copilot()
-            },
-            new String[] {
-                  UserPrefsAccessor.RSTUDIO_ASSISTANT_NONE,
-                  UserPrefsAccessor.RSTUDIO_ASSISTANT_POSIT_AI,
-                  UserPrefsAccessor.RSTUDIO_ASSISTANT_COPILOT
-            },
+            assistantLabels,
+            assistantValues,
             false,
             true,
             false);
@@ -213,6 +235,7 @@ public class AssistantPreferencesPane extends PreferencesPane
             prefs_.copilotCompletionsDelay());
 
       cbCopilotNesEnabled_ = checkboxPref(prefs_.copilotNesEnabled(), true);
+      cbCopilotNesAutoshow_ = checkboxPref(prefs_.copilotNesAutoshow(), true);
 
       linkCopilotTos_ = new HelpLink(
             constants_.copilotTermsOfServiceLinkLabel(),
@@ -272,11 +295,13 @@ public class AssistantPreferencesPane extends PreferencesPane
             {
                assistantDetailsPanel_.setWidget(nonePanel_);
                copilotTosPanel_.setVisible(false);
+               disableCopilot(UserPrefsAccessor.RSTUDIO_ASSISTANT_NONE);
             }
             else if (value.equals(UserPrefsAccessor.RSTUDIO_ASSISTANT_POSIT_AI))
             {
                assistantDetailsPanel_.setWidget(positAiPanel_);
                copilotTosPanel_.setVisible(false);
+               disableCopilot(UserPrefsAccessor.RSTUDIO_ASSISTANT_POSIT_AI);
             }
             else if (value.equals(UserPrefsAccessor.RSTUDIO_ASSISTANT_COPILOT))
             {
@@ -285,8 +310,44 @@ public class AssistantPreferencesPane extends PreferencesPane
                // Refresh Copilot status when panel is shown
                if (!copilotRefreshed_)
                {
-                  refresh();
                   copilotRefreshed_ = true;
+
+                  // If Copilot is already enabled, just refresh the status
+                  if (prefs_.copilotEnabled().getValue())
+                  {
+                     refresh();
+                  }
+                  else
+                  {
+                     // Eagerly save the preference so the backend can start the agent
+                     server_.copilotVerifyInstalled(new ServerRequestCallback<Boolean>()
+                     {
+                        @Override
+                        public void onResponseReceived(Boolean isInstalled)
+                        {
+                           if (isInstalled)
+                           {
+                              prefs_.copilotEnabled().setGlobalValue(true);
+                              prefs_.rstudioAssistant().setGlobalValue(UserPrefsAccessor.RSTUDIO_ASSISTANT_COPILOT);
+                              prefs_.writeUserPrefs((completed) ->
+                              {
+                                 refresh();
+                              });
+                           }
+                           else
+                           {
+                              lblCopilotStatus_.setText(constants_.copilotAgentNotEnabled());
+                           }
+                        }
+
+                        @Override
+                        public void onError(ServerError error)
+                        {
+                           Debug.logError(error);
+                           lblCopilotStatus_.setText(constants_.copilotStartupError());
+                        }
+                     });
+                  }
                }
             }
          }
@@ -330,6 +391,12 @@ public class AssistantPreferencesPane extends PreferencesPane
 
          panel.add(spacedBefore(headerLabel(constants_.copilotSuggestionsHeader())));
          panel.add(cbCopilotNesEnabled_);
+         panel.add(cbCopilotNesAutoshow_);
+
+         String modifier = BrowseCap.isMacintosh() ? "Cmd" : "Ctrl";
+         Label lblNesShortcutHint = new Label(constants_.copilotSuggestionsShortcutHint(modifier));
+         lblNesShortcutHint.getElement().getStyle().setFontStyle(FontStyle.ITALIC);
+         panel.add(spaced(lblNesShortcutHint));
 
          panel.add(spacedBefore(headerLabel(constants_.otherCaption())));
          panel.add(cbCopilotShowMessages_);
@@ -490,6 +557,7 @@ public class AssistantPreferencesPane extends PreferencesPane
                {
                   int reason = (int) response.reason.valueOf();
                   lblCopilotStatus_.setText(CopilotResponseTypes.CopilotAgentNotRunningReason.reasonToString(reason));
+                  showButtons(btnRefresh_, btnDiagnostics_);
                }
                else if (projectOptions_ != null && projectOptions_.getAssistantOptions().copilot_enabled == RProjectConfig.NO_VALUE)
                {
@@ -499,10 +567,12 @@ public class AssistantPreferencesPane extends PreferencesPane
                else if (prefs_.copilotEnabled().getValue())
                {
                   lblCopilotStatus_.setText(constants_.copilotAgentNotRunning());
+                  showButtons(btnSignIn_, btnRefresh_, btnDiagnostics_);
                }
                else
                {
                   lblCopilotStatus_.setText(constants_.copilotAgentNotEnabled());
+                  showButtons(btnSignIn_, btnRefresh_, btnDiagnostics_);
                }
             }
             else if (response.result.status == CopilotConstants.STATUS_OK ||
@@ -536,6 +606,18 @@ public class AssistantPreferencesPane extends PreferencesPane
       });
    }
 
+   private void disableCopilot(String newAssistant)
+   {
+      // Eagerly disable Copilot so the agent stops immediately
+      if (prefs_.copilotEnabled().getValue())
+      {
+         prefs_.copilotEnabled().setGlobalValue(false);
+         prefs_.rstudioAssistant().setGlobalValue(newAssistant);
+         prefs_.writeUserPrefs((completed) -> {});
+         copilotRefreshed_ = false;
+      }
+   }
+
    private void reset()
    {
       copilotStartupError_ = null;
@@ -545,8 +627,7 @@ public class AssistantPreferencesPane extends PreferencesPane
    @Override
    public ImageResource getIcon()
    {
-      // TODO: Replace with proper Assistant icon
-      return new ImageResource2x(PreferencesDialogBaseResources.INSTANCE.iconCodeEditing2x());
+      return new ImageResource2x(PreferencesDialogBaseResources.INSTANCE.iconAssistant2x());
    }
 
    @Override
@@ -657,6 +738,7 @@ public class AssistantPreferencesPane extends PreferencesPane
    private final CheckBox cbCopilotShowMessages_;
    private final CheckBox cbCopilotProjectWorkspace_;
    private final CheckBox cbCopilotNesEnabled_;
+   private final CheckBox cbCopilotNesAutoshow_;
    private final List<SmallButton> statusButtons_;
    private final SmallButton btnShowError_;
    private final SmallButton btnSignIn_;
