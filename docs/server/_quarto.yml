@@ -411,6 +411,8 @@ website:
             href: user/posit-workbench/managed-credentials/databricks.qmd
           - text: "Snowflake"
             href: user/posit-workbench/managed-credentials/snowflake.qmd
+          - text: "Custom OAuth"
+            href: user/posit-workbench/managed-credentials/custom_oauth.qmd
       - section: "Positron Pro"
         contents:
           - text: "Getting Started"
