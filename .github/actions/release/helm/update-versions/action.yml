@@ -1,0 +1,49 @@
+name: "Update Helm Chart Version"
+description: "Update RStudio Workbench Helm chart version and appVersion"
+
+inputs:
+  os-version:
+    description: "RStudio Workbench version (e.g., 2026.01.0)"
+    required: true
+  python-version:
+    description: "Python version to use"
+    required: false
+    default: "3.11"
+
+outputs:
+  chart-version:
+    description: "Updated Helm chart version"
+    value: ${{ steps.update.outputs.chart-version }}
+  app-version:
+    description: "App version that was set"
+    value: ${{ steps.update.outputs.app-version }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        pip install -r ${{ github.action_path }}/requirements.txt
+        # Install pytest for testing
+        pip install pytest
+
+    - name: Update Helm chart version
+      id: update
+      shell: bash
+      run: |
+        cd $GITHUB_WORKSPACE/helm-repo
+        python ${{ github.action_path }}/update_workbench_version.py "${{ inputs.os-version }}"
+
+    - name: Run tests on updated files
+      shell: bash
+      run: |
+        # First make sure we're in the helm-repo directory for the tests
+        cd $GITHUB_WORKSPACE/helm-repo
+        # Then run the tests from the action's directory
+        python -m pytest ${{ github.action_path }}/update_workbench_version_test.py -v

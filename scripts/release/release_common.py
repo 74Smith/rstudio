@@ -669,6 +669,14 @@ class DailiesWorkflowRunConfig(WorkflowRunConfig):
             pr_tracker
         )
 
+class HelmChartWorkflowRunConfig(WorkflowRunConfig):
+    def __init__(self, release: str, pr_tracker: PRTracker) -> None:
+        super().__init__(
+            "rstudio/helm",
+            "release-update-helm",
+            pr_tracker
+        )
+
 def run_workflow_and_track_pr(output_writer: 'OutputWriter', github_token: str, inputs: dict[str, str], config: WorkflowRunConfig) -> Optional[str]:
     """
     Run a GitHub Actions workflow, wait for completion, and optionally retrieve/track the PR it creates.

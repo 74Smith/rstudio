@@ -26,6 +26,7 @@ from release_common import (
     DocsWorkflowRunConfig,
     RstudioWebWorkflowRunConfig,
     DailiesWorkflowRunConfig,
+    HelmChartWorkflowRunConfig,
     PRTracker,
     push_branch,
     os_tag_name,
@@ -631,8 +632,6 @@ def rstudio_aws_main_open_pr(output_writer: Any, step_num: int, rstudio_aws_main
 
 
 # LATEST BUILDS (dailies.rstudio.com - via GitHub Actions)
-
-
 def rstudio_dailies_update_and_open_pr(
     output_writer: Any,
     step_num: int,
@@ -658,6 +657,34 @@ def rstudio_dailies_update_and_open_pr(
     }
 
     config = DailiesWorkflowRunConfig(release, pr_tracker)
+    run_workflow_and_track_pr(output_writer, env_github_token, inputs, config)
+
+
+# Helm Chart (via GitHub Actions)
+def rstudio_helm_update_and_open_pr(
+    output_writer: Any,
+    step_num: int,
+    release: str,
+    reviewers: Optional[str],
+    env_github_token: str,
+    pr_tracker: Any,
+    dry_run: bool = False,
+    **kw: Any
+) -> None:
+    """Update helm chart via GitHub Actions workflow and track the PR."""
+    mode_text = "dry-run" if dry_run else "normal"
+    output_writer.begin(step_num, f"Updating helm chart via GitHub Actions ({mode_text} mode)")
+
+    #strip off any +build detail in version for helm chart
+    release = re.split(r'[-+]', release, maxsplit=1)[0]
+
+    inputs = {
+        "workbench-version": release,
+        "dry-run": github_boolean(dry_run),
+        "reviewers": reviewers if reviewers else "",
+    }
+
+    config = HelmChartWorkflowRunConfig(release, pr_tracker)
     run_workflow_and_track_pr(output_writer, env_github_token, inputs, config)
 
 
@@ -863,6 +890,10 @@ RSTUDIO_DAILIES_STEPS = [
     rstudio_dailies_update_and_open_pr,
 ]
 
+RSTUDIO_HELM_STEPS = [
+    rstudio_helm_update_and_open_pr,
+]
+
 ## STAGE 5: Tag repositories
 
 OS_RELEASE_TAG_STEPS = [
@@ -906,6 +937,7 @@ STEPS = (
     + UPDATE_DOCS_STEPS
     + UPDATE_LINKS_STEPS
     + RSTUDIO_RELEASE_TAG_STEPS
+    + RSTUDIO_HELM_STEPS
 )
 
 PROGRAM_HELP = """
