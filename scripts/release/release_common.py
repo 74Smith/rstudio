@@ -653,6 +653,14 @@ class DocsWorkflowRunConfig(WorkflowRunConfig):
             pr_tracker
         )
 
+class RstudioWebWorkflowRunConfig(WorkflowRunConfig):
+    def __init__(self, pro_version: str, pr_tracker: PRTracker) -> None:
+        super().__init__(
+            "rstudio/rstudio-web",
+            "release-update-rstudio-web",
+            pr_tracker
+        )
+
 class DailiesWorkflowRunConfig(WorkflowRunConfig):
     def __init__(self, release: str, pr_tracker: PRTracker) -> None:
         super().__init__(

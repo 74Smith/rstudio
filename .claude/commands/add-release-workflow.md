@@ -78,7 +78,7 @@ jobs:
         with:
           repository: rstudio/{target-repo-name}
           token: ${{ steps.app-token.outputs.token }}
-          path: target-repo
+          path: target-repo  # This must match REPO_PATH in Python scripts
 
       # Add steps for each action you need to run
       - name: Update {specific thing}
@@ -87,6 +87,12 @@ jobs:
           os-version: ${{ inputs.os-version }}
           pro-version: ${{ inputs.pro-version }}
           dry-run: ${{ inputs.dry-run }}
+
+      - name: Show changes (dry-run)
+        if: ${{ inputs.dry-run == true }}
+        run: |
+          cd target-repo
+          git diff
 
       - name: Sanitize version for branch name
         id: sanitize
@@ -136,7 +142,9 @@ jobs:
 - GitHub App token for cross-repo access
 - Checkout rstudio-pro for actions, target repo for modifications
 - Call actions with `./rstudio-pro/.github/actions/release/{target-repo}/`
-- Create PR only when not in dry-run mode
+- Actions always update files (both dry-run and normal mode)
+- Show diff in dry-run mode so you can see what would change
+- Create PR only when not in dry-run mode (`if: ${{ inputs.dry-run == false }}`)
 - Output pr-url for tracking
 
 ### 2. Create Repo-Specific Actions
@@ -163,7 +171,7 @@ inputs:
     required: false
     default: '3.11'
   dry-run:
-    description: 'Run in dry-run mode (tests only, no file updates)'
+    description: 'Run in dry-run mode (tests and updates, no PR)'
     required: false
     default: 'true'
 
@@ -194,6 +202,8 @@ runs:
 
     - name: Update files
       id: update
+      # Note: This should run in both dry-run and normal modes
+      # Files must be updated so the workflow can show diff (dry-run) or create PR (normal)
       shell: bash
       run: |
         python ${{ github.action_path }}/update_{thing}.py \
@@ -222,19 +232,27 @@ import argparse
 import sys
 from pathlib import Path
 
+# Constants
+REPO_PATH = 'target-repo'
 
-def update_thing(os_version: str, pro_version: str, repo_path: Path = Path("../../../../../target-repo")) -> bool:
+
+def update_thing(os_version: str, pro_version: str) -> bool:
     """
     Update {thing} with the new version.
 
     Args:
         os_version: OS version (e.g., 2026.01.0+392)
         pro_version: Pro version (e.g., 2026.01.0+392.pro5)
-        repo_path: Path to the target repository
 
     Returns:
         True if files were updated successfully
     """
+    repo_path = Path(REPO_PATH)
+
+    if not repo_path.exists():
+        print(f"Error: Repository path {repo_path} does not exist")
+        return False
+
     # Implementation here
     # Read files from repo_path
     # Update them with version information
@@ -246,16 +264,10 @@ def main():
     parser = argparse.ArgumentParser(description="Update {thing} for release")
     parser.add_argument("--os-version", required=True, help="OS version")
     parser.add_argument("--pro-version", required=True, help="Pro version")
-    parser.add_argument("--repo-path", default="../../../../../target-repo", help="Path to target repo")
 
     args = parser.parse_args()
 
-    repo_path = Path(args.repo_path)
-    if not repo_path.exists():
-        print(f"Error: Repository path {repo_path} does not exist")
-        sys.exit(1)
-
-    success = update_thing(args.os_version, args.pro_version, repo_path)
+    success = update_thing(args.os_version, args.pro_version)
 
     if not success:
         sys.exit(1)
@@ -264,6 +276,12 @@ def main():
 if __name__ == "__main__":
     main()
 ```
+
+**Important:** The `REPO_PATH` constant must match the `path:` value used in the workflow's checkout step for the target repository. For example:
+- If the workflow checks out to `path: latest-builds-repo`, use `REPO_PATH = 'latest-builds-repo'`
+- If the workflow checks out to `path: rstudio-web`, use `REPO_PATH = 'rstudio-web'`
+
+Do NOT use CLI arguments like `--repo-path` - hardcode it as a constant.
 
 #### 2d. Create `update_{thing}_test.py`
 
@@ -439,11 +457,12 @@ The same reviewers will be requested for all PRs created during the release (doc
 2. **Write comprehensive tests**: Test edge cases and error conditions
 3. **Use relative paths**: Actions should work from `${{ github.action_path }}`
 4. **Check working directory**: The action runs with the workflow's working directory
-5. **Handle dry-run properly**: Tests should run in dry-run mode, actual updates only in normal mode
+5. **Handle dry-run properly**: In dry-run mode, tests run AND files are updated (so you can see the diff). In normal mode, tests are skipped and files are updated. The workflow controls PR creation - PRs are only created when dry-run is false.
 6. **Provide good error messages**: Help debugging by being specific about what failed
 7. **Track PRs**: Always add PRs to pr_tracker for the summary report
 8. **Document inputs**: Clear descriptions help users understand what to provide
 9. **Use single reviewers argument**: All step functions should use a single `reviewers` parameter (not repo-specific ones like `docs_reviewers`). This is passed from the CLI's `--reviewers` argument to all workflows
+10. **Hardcode REPO_PATH**: Use a constant at the top of Python scripts, matching the workflow's checkout `path:`. Never use CLI arguments for repo path.
 
 ## Common Pitfalls
 
@@ -452,6 +471,7 @@ The same reviewers will be requested for all PRs created during the release (doc
 3. **Token permissions**: Ensure GitHub App has necessary permissions for target repo
 4. **Dry-run testing**: Always test both dry-run and normal modes
 5. **Version format**: Different repos may expect different version formats (with/without 'v', +/-, etc.)
+6. **REPO_PATH mismatch**: The `REPO_PATH` constant in Python scripts must exactly match the `path:` value in the workflow's checkout step. Do NOT pass repo path as a CLI argument.
 
 ## Checklist
 

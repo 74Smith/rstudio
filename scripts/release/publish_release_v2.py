@@ -24,6 +24,7 @@ from release_common import (
     run_github_actions_workflow,
     run_workflow_and_track_pr,
     DocsWorkflowRunConfig,
+    RstudioWebWorkflowRunConfig,
     DailiesWorkflowRunConfig,
     PRTracker,
     push_branch,
@@ -521,6 +522,33 @@ def rstudio_docs_update_and_open_pr(
     run_workflow_and_track_pr(output_writer, env_github_token, inputs, config)
 
 
+def rstudio_web_update_and_open_pr(
+    output_writer: Any,
+    step_num: int,
+    release: str,
+    reviewers: Optional[str],
+    env_github_token: str,
+    pr_tracker: Any,
+    dry_run: bool = False,
+    **kw: Any
+) -> None:
+    """Update rstudio-web version links via GitHub Actions workflow and track the PR."""
+    mode_text = "dry-run" if dry_run else "normal"
+    output_writer.begin(step_num, f"Updating rstudio-web version links via GitHub Actions ({mode_text} mode)")
+
+    os_version = release.split('.pro')[0].replace('+', '-')
+
+    inputs = {
+        "os-version": os_version,
+        "pro-version": release,
+        "dry-run": github_boolean(dry_run),
+        "reviewers": reviewers if reviewers else "",
+    }
+    
+    config = RstudioWebWorkflowRunConfig(release, pr_tracker)
+    run_workflow_and_track_pr(output_writer, env_github_token, inputs, config)
+
+
 # RSTUDIO AWS-MAIN
 
 
@@ -811,6 +839,11 @@ RSTUDIO_ADMIN_GUIDE_STEPS = [
     rstudio_pro_open_admin_guide_pr
 ]
 
+RSTUDIO_WEB_STEPS = [
+    # Update version links in rstudio-web via GitHub Actions workflow
+    rstudio_web_update_and_open_pr,
+]
+
 ## STAGE 4: Update AWS redirects and add release to the dailies site
 
 RSTUDIO_AWS_MAIN_STEPS = [
@@ -863,7 +896,7 @@ DEPLOY_STEPS = [
 ]
 
 UPDATE_DOCS_STEPS = RSTUDIO_RELEASE_NOTES_STEPS + RSTUDIO_DOCS_STEPS + RSTUDIO_ADMIN_GUIDE_STEPS
-UPDATE_LINKS_STEPS = RSTUDIO_AWS_MAIN_STEPS + RSTUDIO_DAILIES_STEPS
+UPDATE_LINKS_STEPS = RSTUDIO_WEB_STEPS + RSTUDIO_AWS_MAIN_STEPS + RSTUDIO_DAILIES_STEPS
 RSTUDIO_RELEASE_TAG_STEPS = OS_RELEASE_TAG_STEPS + PRO_RELEASE_TAG_STEPS
 
 STEPS = (
