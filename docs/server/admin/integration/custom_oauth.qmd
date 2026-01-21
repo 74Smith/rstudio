@@ -78,14 +78,14 @@ Create or edit the `/etc/rstudio/oauth-clients.conf` file. For example:
 name=Box API Access
 client-id=your-box-client-id
 client-secret=your-box-client-secret
-authorization-url=https://account.box.com/api/oauth2/authorize
+authorize-url=https://account.box.com/api/oauth2/authorize
 token-url=https://account.box.com/api/oauth2/token
 
 [custom-api]
 name=Company Internal API
 client-id=internal-api-client-id
 client-secret=internal-api-client-secret
-authorization-url=https://api.company.com/oauth/authorize
+authorize-url=https://api.company.com/oauth/authorize
 token-url=https://api.company.com/oauth/token
 scopes=read,write
 ```
@@ -98,7 +98,7 @@ Each `[header]` names a section with the following properties:
 | `client-id` | OAuth client ID from the provider | Yes |  |
 | `client-secret` | OAuth client secret from the provider | Yes |  |
 | `token-endpoint-auth-method` | Method for authenticating with the token endpoint (`client-secret-post` or `client-secret-basic`) | No | `client-secret-post` |
-| `authorization-url` | OAuth authorization endpoint URL | Yes |  |
+| `authorize-url` | OAuth authorization endpoint URL | Yes |  |
 | `token-url` | OAuth token endpoint URL | Yes |  |
 | `scopes` | Comma-separated list of OAuth scopes to request | No |  |
 
