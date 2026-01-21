@@ -24,6 +24,7 @@
 #include "modules/rmarkdown/SessionBookdown.hpp"
 #include "modules/connections/SessionConnections.hpp"
 #include "modules/SessionAir.hpp"
+#include "modules/SessionAssistant.hpp"
 #include "modules/SessionBreakpoints.hpp"
 #include "modules/SessionDependencyList.hpp"
 #include "modules/SessionRAddins.hpp"
@@ -521,6 +522,7 @@ void handleClientInit(const boost::function<void()>& initFunction,
    sessionInfo["allow_remove_public_folder"] = options.allowRemovePublicFolder();
    sessionInfo["allow_full_ui"] = options.allowFullUI();
    sessionInfo["allow_posit_assistant"] = options.allowPositAssistant();
+   sessionInfo["posit_assistant_enabled"] = options.positAssistantEnabled();
    sessionInfo["websocket_ping_interval"] = options.webSocketPingInterval();
    sessionInfo["websocket_connect_timeout"] = options.webSocketConnectTimeout();
 
@@ -689,6 +691,7 @@ void handleClientInit(const boost::function<void()>& initFunction,
          assistantOptionsJson["copilot_enabled"] = false;
 #endif
          assistantOptionsJson["copilot_indexing_enabled"] = options.copilotIndexingEnabled;
+         sessionInfo["assistant_runtime_status"] = modules::assistant::assistantRuntimeStatus();
          sessionInfo["assistant_project_options"] = assistantOptionsJson;
       }
    }

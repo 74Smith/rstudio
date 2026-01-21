@@ -435,6 +435,10 @@ public class SessionInfo extends JavaScriptObject
       return this.allow_posit_assistant;
    }-*/;
 
+   public final native boolean getPositAssistantEnabled() /*-{
+      return this.posit_assistant_enabled;
+   }-*/;
+
    public final native int getWebSocketPingInterval() /*-{
       return this.websocket_ping_interval;
    }-*/;
@@ -685,10 +689,6 @@ public class SessionInfo extends JavaScriptObject
       return this.copilot_enabled || false;
    }-*/;
    
-   public final native RProjectAssistantOptions getAssistantProjectOptions() /*-{
-      return this.assistant_project_options;
-   }-*/;
-   
    public final native boolean isAutomationHost() /*-{
       return this.is_automation_host;
    }-*/;
@@ -711,6 +711,14 @@ public class SessionInfo extends JavaScriptObject
 
    public final native String getPpmRepositoryUrl() /*-{
       return this.ppm_repository_url;
+   }-*/;
+
+   public final native int getAssistantRuntimeStatus() /*-{
+      return this.assistant_runtime_status || 0;
+   }-*/;
+
+   public final native RProjectAssistantOptions getAssistantProjectOptions() /*-{
+      return this.assistant_project_options;
    }-*/;
 
    public final native boolean getDatabricksEnabled() /*-{

@@ -1,7 +1,7 @@
 /*
- * SessionCopilot.cpp
+ * SessionAssistant.cpp
  *
- * Copyright (C) 2023 by Posit Software, PBC
+ * Copyright (C) 2026 by Posit Software, PBC
  *
  * Unless you have received this program directly from Posit Software pursuant
  * to the terms of a commercial license agreement with Posit Software, then
@@ -13,10 +13,8 @@
  *
  */
 
-#include "SessionCopilot.hpp"
+#include "SessionAssistant.hpp"
 #include "SessionNodeTools.hpp"
-
-#include <atomic>
 
 #include <boost/current_function.hpp>
 #include <boost/range/adaptors.hpp>
@@ -51,35 +49,35 @@
 
 #include "session-config.h"
 
-#define COPILOT_LOG_IMPL(__LOGGER__, __FMT__, ...)                             \
-   do                                                                          \
-   {                                                                           \
-      std::string __message__ = fmt::format(__FMT__, ##__VA_ARGS__);           \
-      std::string __formatted__ =                                              \
-          fmt::format("[{}]: {}", __func__, __message__);                      \
-      __LOGGER__("copilot", __formatted__);                                    \
-      if (copilotLogLevel() >= 1)                                              \
-         std::cerr << __formatted__ << std::endl;                              \
+#define _LOG_IMPL(__LOGGER__, __FMT__, ...)                             \
+   do                                                                   \
+   {                                                                    \
+      std::string __message__ = fmt::format(__FMT__, ##__VA_ARGS__);    \
+      std::string __formatted__ =                                       \
+          fmt::format("[{}]: {}", __func__, __message__);               \
+      __LOGGER__("assistant", __formatted__);                           \
+      if (assistantLogLevel() >= 1)                                     \
+         std::cerr << __formatted__ << std::endl;                       \
    } while (0)
 
-#define DLOG(__FMT__, ...) COPILOT_LOG_IMPL(LOG_DEBUG_MESSAGE_NAMED,   __FMT__, ##__VA_ARGS__)
-#define WLOG(__FMT__, ...) COPILOT_LOG_IMPL(LOG_WARNING_MESSAGE_NAMED, __FMT__, ##__VA_ARGS__)
-#define ELOG(__FMT__, ...) COPILOT_LOG_IMPL(LOG_ERROR_MESSAGE_NAMED,   __FMT__, ##__VA_ARGS__)
+#define DLOG(__FMT__, ...) _LOG_IMPL(LOG_DEBUG_MESSAGE_NAMED,   __FMT__, ##__VA_ARGS__)
+#define WLOG(__FMT__, ...) _LOG_IMPL(LOG_WARNING_MESSAGE_NAMED, __FMT__, ##__VA_ARGS__)
+#define ELOG(__FMT__, ...) _LOG_IMPL(LOG_ERROR_MESSAGE_NAMED,   __FMT__, ##__VA_ARGS__)
 
-// Use a default section of 'copilot' for errors / warnings
+// Use a default section of 'assistant' for errors / warnings
 #ifdef LOG_ERROR
 # undef LOG_ERROR
-# define LOG_ERROR(error) LOG_ERROR_NAMED("copilot", error)
+# define LOG_ERROR(error) LOG_ERROR_NAMED("assistant", error)
 #endif
 
-#define kCopilotDefaultDocumentVersion (0)
+#define kAssistantDefaultDocumentVersion (0)
 #define kMaxIndexingFileSize (1048576)
 
 // completion was triggered explicitly by a user gesture
-#define kCopilotCompletionTriggerUserInvoked (1)
+#define kAssistantCompletionTriggerUserInvoked (1)
 
 // completion was triggered automatically while editing
-#define kCopilotCompletionTriggerAutomatic (2)
+#define kAssistantCompletionTriggerAutomatic (2)
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -87,31 +85,49 @@ using namespace rstudio::core::system;
 namespace rstudio {
 namespace session {
 namespace modules {
-namespace copilot {
+namespace assistant {
 
 namespace {
 
+bool isCopilotAllowedByAdmin()
+{
+   return
+      session::options().allowCopilot() &&
+      session::options().copilotEnabled();
+}
 
-struct CopilotRequest
+bool isPositAssistantAllowedByAdmin()
+{
+   // The 'pai' user preference is used as a (temporary) control
+   // for enabling/disabling the Posit Assistant.
+   if (!prefs::userPrefs().pai())
+      return false;
+
+   return
+      session::options().allowPositAssistant() &&
+      session::options().positAssistantEnabled();
+}
+
+struct AssistantRequest
 {
    std::string method;
    std::string id;
    json::Value params;
 };
 
-class CopilotContinuation
+class AssistantContinuation
 {
 public:
 
-   explicit CopilotContinuation(const json::JsonRpcFunctionContinuation& continuation)
+   explicit AssistantContinuation(const json::JsonRpcFunctionContinuation& continuation)
       : continuation_(continuation),
         time_(boost::posix_time::second_clock::local_time())
    {
    }
    
    // default ctor needed for compatibility with map
-   CopilotContinuation()
-      : CopilotContinuation(json::JsonRpcFunctionContinuation())
+   AssistantContinuation()
+      : AssistantContinuation(json::JsonRpcFunctionContinuation())
    {
    }
 
@@ -148,7 +164,7 @@ private:
    boost::posix_time::ptime time_;
 };
 
-enum class CopilotAgentNotRunningReason {
+enum class AgentNotRunningReason {
    Unknown,
    NotInstalled,
    DisabledByAdministrator,
@@ -157,8 +173,8 @@ enum class CopilotAgentNotRunningReason {
    LaunchError,
 };
 
-// keep in sync with constants in CopilotStatusChangedEvent.java
-enum class CopilotAgentRuntimeStatus {
+// keep in sync with constants in AssistantStatusChangedEvent.java
+enum class AgentRuntimeStatus {
    Unknown,
    Preparing,
    Starting,
@@ -167,55 +183,58 @@ enum class CopilotAgentRuntimeStatus {
    Stopped,
 };
 
-// The log level for Copilot-specific logs. Primarily for developer use.
-int s_copilotLogLevel = 0;
+// The log level for agent-specific logs. Primarily for developer use.
+int s_assistantLogLevel = 0;
 
-// Whether Copilot is enabled.
-bool s_copilotEnabled = false;
+// Whether the agent is enabled.
+bool s_assistantEnabled = false;
 
-// Whether Copilot has been allowed to index project files.
-bool s_copilotIndexingEnabled = false;
+// Whether the agent has been allowed to index project files.
+bool s_assistantIndexingEnabled = false;
 
 // Have we checked the config files at least once
-bool s_copilotInitialized = false;
+bool s_assistantInitialized = false;
 
-// The PID of the active Copilot agent process.
+// The PID of the active agent process.
 PidType s_agentPid = -1;
+
+// The type of the currently running agent (e.g., "copilot", "posit").
+std::string s_runningAgentType;
 
 // Error output (if any) that was written during startup.
 std::string s_agentStartupError;
 
-// The current status of the Copilot agent, mainly around if it's enabled
+// The current status of the agent, mainly around if it's enabled
 // (and why or why not).
-CopilotAgentNotRunningReason s_agentNotRunningReason = CopilotAgentNotRunningReason::Unknown;
+AgentNotRunningReason s_agentNotRunningReason = AgentNotRunningReason::Unknown;
 
-// The current runtime status of the Copilot agent process.
-CopilotAgentRuntimeStatus s_agentRuntimeStatus = CopilotAgentRuntimeStatus::Unknown;
+// The current runtime status of the agent process.
+AgentRuntimeStatus s_agentRuntimeStatus = AgentRuntimeStatus::Unknown;
 
-void setCopilotAgentRuntimeStatus(CopilotAgentRuntimeStatus status)
+void setAgentRuntimeStatus(AgentRuntimeStatus status)
 {
    if (s_agentRuntimeStatus != status)
    {
       s_agentRuntimeStatus = status;
 
-      // notify client of copilot status change
+      // notify client of agent status change
       json::Object dataJson;
       dataJson["status"] = static_cast<int>(status);
-      ClientEvent event(client_events::kCopilotStatusChanged, dataJson);
+      ClientEvent event(client_events::kAssistantStatusChanged, dataJson);
       module_context::enqueClientEvent(event);
    }
 }
 
-// Whether or not we've handled the Copilot 'initialized' notification.
-// Primarily done to allow proper sequencing of Copilot callbacks.
+// Whether or not we've handled the Assistant 'initialized' notification.
+// Primarily done to allow proper sequencing of Assistant callbacks.
 bool s_agentInitialized = false;
 
 // A queue of pending requests, to be sent via the agent's stdin.
-std::vector<CopilotRequest> s_pendingRequests;
+std::vector<AssistantRequest> s_pendingRequests;
 
 // Metadata related to pending requests. Mainly used to map
 // responses to their expected result types.
-std::map<std::string, CopilotContinuation> s_pendingContinuations;
+std::map<std::string, AssistantContinuation> s_pendingContinuations;
 
 // A queue of pending responses, sent via the agent's stdout.
 std::queue<std::string> s_pendingResponses;
@@ -230,18 +249,30 @@ projects::RProjectAssistantOptions s_assistantProjectOptions;
 std::vector<FileInfo> s_indexQueue;
 std::size_t s_indexBatchSize = 200;
 
-// Next Edit Suggestions (NES) retry configuration.
-// When NES returns no suggestions, we retry at progressively further positions.
-constexpr int kNesMaxRetries = 3;
-constexpr int kNesRetryLineOffset = 4;
-
-// Sequence number for NES requests. Incremented on each new request to
-// allow cancellation of in-flight requests when a new request arrives.
-std::atomic<int> s_nesRequestSequence{0};
-
-int copilotLogLevel()
+std::string agentNotRunningReason()
 {
-   return s_copilotLogLevel;
+   switch (s_agentNotRunningReason)
+   {
+      case AgentNotRunningReason::Unknown:
+         return "Unknown";
+      case AgentNotRunningReason::NotInstalled:
+         return "The required assistant agent is not installed.";
+      case AgentNotRunningReason::DisabledByAdministrator:
+         return "AI assistant use has been disabled by the system administrator.";
+      case AgentNotRunningReason::DisabledViaProjectPreferences:
+         return "AI assistant has been disabled via project preferences.";
+      case AgentNotRunningReason::DisabledViaGlobalPreferences:
+         return "AI assistant has been disabled via global preferences.";
+      case AgentNotRunningReason::LaunchError:
+         return "The AI assistant agent failed to launch: " + s_agentStartupError;
+   }
+
+   return "Unknown";
+}
+
+int assistantLogLevel()
+{
+   return s_assistantLogLevel;
 }
 
 bool isIndexableFile(const FilePath& documentPath)
@@ -274,10 +305,6 @@ bool isIndexableFile(const FilePath& documentPath)
    if (name == "Makefile" || name == "makefile")
       return true;
 
-   // TODO: Do we want to also allow indexing of 'data' file types?
-   // We previously used module_context::isTextFile(), but because this
-   // relies on invoking /usr/bin/file, this can be dreadfully slow if
-   // the project contains a large number of files without a known type.
    std::string languageId = lsp::languageIdFromExtension(ext);
    return !languageId.empty();
 }
@@ -306,130 +333,160 @@ bool isIndexableDocument(const boost::shared_ptr<source_database::SourceDocument
    return isIndexableFile(docPath);
 }
 
+FilePath paiLanguageServerPath()
+{
+   FilePath languageServerDir = xdg::userDataDir().completePath("pai/bin/dist/nes");
+
+   for (auto&& suffix : { "language-server.cjs", "language-server.js" })
+   {
+      FilePath languageServerPath = languageServerDir.completePath(suffix);
+
+      if (languageServerPath.exists())
+      {        
+         DLOG("Posit AI Language Server found at '{}'.", languageServerPath.getAbsolutePath());
+         return languageServerPath;
+      }
+   }
+   
+   ELOG("Posit AI Language Server not found in '{}'.", languageServerDir.getAbsolutePath());
+   return FilePath();
+}
+
 FilePath copilotLanguageServerPath()
 {
    FilePath copilotPath;
    
-   // Background
-   // -------------------------------------------------------------------------
-   // RStudio 2025.05 and 2025.09 bundle the standalone binary executable for
-   // Copilot Language Server (i.e. `copilot-language-server[.exe]`), which
-   // contains an embedded copy of node.js and can be executed directly. If 
-   // a user needed to use a newer version of `copilot-language-server` than
-   // included with RStudio they could set the `RSTUDIO_COPILOT_FOLDER`
-   // environment variable to point at the folder containing the
-   // copilot-language-server executable to use.
-   //
-   // In 2025.11 we ship the JavaScript distribution of the Copilot Language
-   // Server. This must be executed via node.js. The environment variable
-   // for pointing at a custom version of this Javascript distribution is
-   // `RSTUDIO_COPILOT_JS_FOLDER`.
-   // -------------------------------------------------------------------------
-   
-   std::string rstudioAgentPath = core::system::getenv("RSTUDIO_AGENT_PATH");
-   if (!rstudioAgentPath.empty() && FilePath::exists(rstudioAgentPath))
-      return FilePath(rstudioAgentPath);
-
-   std::string rstudioCopilot = core::system::getenv("RSTUDIO_COPILOT_JS_FOLDER");
-   if (!rstudioCopilot.empty())
+   std::string copilotJsFolder = core::system::getenv("RSTUDIO_COPILOT_JS_FOLDER");
+   if (!copilotJsFolder.empty())
    {
-      if (FilePath::exists(rstudioCopilot) && FilePath(rstudioCopilot).isDirectory())
+      if (FilePath::exists(copilotJsFolder) && FilePath(copilotJsFolder).isDirectory())
       {
-         copilotPath = FilePath(rstudioCopilot);
+         DLOG("Using Copilot Language Server path from RSTUDIO_COPILOT_JS_FOLDER: '{}'.", copilotJsFolder);
+         copilotPath = FilePath(copilotJsFolder);
       }
    }
    
    if (copilotPath.isEmpty())
    {
       copilotPath = session::options().copilotPath();
-      if (!copilotPath.exists() || !copilotPath.isDirectory())
+      if (copilotPath.exists())
       {
-         ELOG("Copilot Language Server path '{}' does not exist or is not a directory.", copilotPath.getAbsolutePath());
-         return FilePath();
+         DLOG("Using Copilot Language Server path from session options: '{}'.", copilotPath.getAbsolutePath());
       }
    }
 
-   auto suffix = "language-server.js";
-   FilePath candidatePath = copilotPath.completePath(suffix);
-   if (candidatePath.exists())
+   // Accept both directories and paths to language-server.js
+   if (copilotPath.isDirectory())
    {
-      DLOG("Copilot Language Server '{}' found at '{}'.", suffix, candidatePath.getAbsolutePath());
-      return candidatePath;
+      copilotPath = copilotPath.completeChildPath("language-server.js");
    }
 
-   ELOG("Copilot Language Server '{}' not found at '{}'.", suffix, candidatePath.getAbsolutePath());
-   return FilePath();
+   if (!copilotPath.exists())
+   {
+      ELOG("Copilot Language Server not found at '{}'.", copilotPath.getAbsolutePath());
+   }
+
+   DLOG("Copilot Language Server found at '{}'.", copilotPath.getAbsolutePath());
+   return copilotPath;
 }
 
-bool isCopilotAgentInstalled()
+FilePath assistantLanguageServerPath(const std::string& assistantType = "")
 {
-   return copilotLanguageServerPath().exists();
+   // Allow override via environment variable
+   std::string rstudioAgentPath = core::system::getenv("RSTUDIO_AGENT_PATH");
+   if (!rstudioAgentPath.empty() && FilePath::exists(rstudioAgentPath))
+      return FilePath(rstudioAgentPath);
+
+   // Use provided assistant type, or read from preferences if not specified
+   std::string assistant = assistantType.empty()
+      ? prefs::userPrefs().assistant()
+      : assistantType;
+
+   if (assistant == kAssistantPosit)
+   {
+      return paiLanguageServerPath();
+   }
+   else if (assistant == kAssistantCopilot)
+   {
+      return copilotLanguageServerPath();
+   }
+   else
+   {
+      // unknown assistant type
+      ELOG("Unknown assistant type '{}'", assistant);
+      return FilePath();
+   }
 }
 
-bool isCopilotEnabled()
+bool isAgentInstalled(const std::string& assistantType = "")
 {
-#ifdef COPILOT_ENABLED
+   return assistantLanguageServerPath(assistantType).exists();
+}
 
-   // Check administrator option
-   if (!session::options().copilotEnabled())
+bool isAssistantEnabled(const std::string& assistantType = "")
+{
+   // Use provided assistant type, or read from preferences if not specified
+   std::string assistant = assistantType.empty()
+      ? prefs::userPrefs().assistant()
+      : assistantType;
+
+   // If no assistant is selected, we're done.
+   if (assistant == kAssistantNone)
    {
-      s_agentNotRunningReason = CopilotAgentNotRunningReason::DisabledByAdministrator;
+      s_agentNotRunningReason = AgentNotRunningReason::DisabledViaGlobalPreferences;
       return false;
    }
 
-   // Check whether the agent is where it should be
-   if (!isCopilotAgentInstalled())
+   // Check for project-level override (only if not using an explicit assistantType)
+   if (assistantType.empty())
    {
-      s_agentNotRunningReason = CopilotAgentNotRunningReason::NotInstalled;
+      std::string projectAssistant = s_assistantProjectOptions.assistant;
+      if (!projectAssistant.empty() && projectAssistant != "default")
+      {
+         // If the project explicitly disables the assistant, respect that.
+         if (projectAssistant == kAssistantNone)
+         {
+            s_agentNotRunningReason = AgentNotRunningReason::DisabledViaProjectPreferences;
+            return false;
+         }
+
+         // Otherwise, use the project-specified assistant type.
+         assistant = projectAssistant;
+      }
+   }
+
+   // Check whether the selected assistant type is allowed by the administrator.
+   if (assistant == kAssistantCopilot)
+   {
+      if (!isCopilotAllowedByAdmin())
+      {
+         s_agentNotRunningReason = AgentNotRunningReason::DisabledByAdministrator;
+         return false;
+      }
+   }
+   else if (assistant == kAssistantPosit)
+   {
+      if (!isPositAssistantAllowedByAdmin())
+      {
+         s_agentNotRunningReason = AgentNotRunningReason::DisabledByAdministrator;
+         return false;
+      }
+   }
+
+   // Finally, check whether the selected assistant type is installed.
+   if (!isAgentInstalled(assistant))
+   {
+      s_agentNotRunningReason = AgentNotRunningReason::NotInstalled;
       return false;
    }
 
-   // Check project option
-   switch (s_assistantProjectOptions.copilotEnabled)
-   {
-   
-   case r_util::YesValue:
-   {
-      return true;
-   }
-      
-   case r_util::NoValue:
-   {
-      s_agentNotRunningReason = CopilotAgentNotRunningReason::DisabledViaProjectPreferences;
-      return false;
-   }
-      
-   default: {}
-      
-   }
-
-   // Check user preference
-   if (!prefs::userPrefs().copilotEnabled())
-   {
-      s_agentNotRunningReason = CopilotAgentNotRunningReason::DisabledViaGlobalPreferences;
-      return false;
-   }
-   
    return true;
-
-#else // RStudio built without Copilot support
-   s_agentNotRunningReason = CopilotAgentNotRunningReason::DisabledByAdministrator;
-   return false;
-#endif
 }
 
-bool isCopilotIndexingEnabled()
+bool isAssistantIndexingEnabled()
 {
-   // Check project option
-   switch (s_assistantProjectOptions.copilotIndexingEnabled)
-   {
-   case r_util::YesValue: return true;
-   case r_util::NoValue: return false;
-   default: {}
-   }
-
-   // Check user preference
-   return prefs::userPrefs().copilotIndexingEnabled();
+   // Indexing is disabled for now; may be removed entirely in the future.
+   return false;
 }
 
 template <typename F>
@@ -455,7 +512,7 @@ void sendNotification(const std::string& method,
    s_pendingRequests.push_back({ method, "", paramsJson });
 }
 
-std::string formatRequest(const CopilotRequest& request)
+std::string formatRequest(const AssistantRequest& request)
 {
    // Create the request body
    json::Object requestJson;
@@ -480,7 +537,7 @@ std::string formatRequest(const CopilotRequest& request)
 void sendRequest(const std::string& method,
                  const std::string& requestId,
                  const json::Value& paramsJson,
-                 const CopilotContinuation& continuation)
+                 const AssistantContinuation& continuation)
 {
    DLOG("Enqueuing request '{}' with id '{}'.", method, requestId);
    
@@ -507,13 +564,13 @@ json::Object sendSynchronousRequest(const std::string& method,
          result = pResponse->result().getObject();
    };
    
-   sendRequest(method, requestId, paramsJson, CopilotContinuation(continuation));
+   sendRequest(method, requestId, paramsJson, AssistantContinuation(continuation));
    waitFor([&]() { return responseReceived; });
    
    return result;
 }
 
-void setConfiguration()
+void setCopilotConfiguration()
 {
    json::Object paramsJson;
    json::Object settingsJson;
@@ -571,7 +628,7 @@ void setConfiguration()
          {
             json::Object networkProxyJson = networkProxy.getObject();
 
-            if (s_copilotLogLevel > 0)
+            if (s_assistantLogLevel > 0)
             {
                json::Object networkProxyClone = networkProxyJson.clone().getObject();
                if (networkProxyClone.hasMember("user"))
@@ -645,14 +702,21 @@ void setConfiguration()
    sendNotification("workspace/didChangeConfiguration", paramsJson);
 }
 
+void setPositAiConfiguration()
+{
+   // Stub for Posit AI configuration.
+}
+
 namespace agent {
 
 void onStarted(ProcessOperations& operations)
 {
    // Record the PID of the agent.
-   DLOG("Copilot agent has started [PID = {}]", operations.getPid());
+   DLOG("Agent has started [PID = {}, type = {}]",
+        operations.getPid(),
+        prefs::userPrefs().assistant());
    s_agentPid = operations.getPid();
-   setCopilotAgentRuntimeStatus(CopilotAgentRuntimeStatus::Starting);
+   setAgentRuntimeStatus(AgentRuntimeStatus::Starting);
 }
 
 bool onContinue(ProcessOperations& operations)
@@ -662,7 +726,7 @@ bool onContinue(ProcessOperations& operations)
 
    auto debugCallback = [](const std::string& htmlRequest)
    {
-      if (copilotLogLevel() >= 2)
+      if (assistantLogLevel() >= 2)
       {
          std::cerr << std::endl;
          std::cerr << "REQUEST" << std::endl;
@@ -685,8 +749,8 @@ bool onContinue(ProcessOperations& operations)
    }
    else
    {
-      // use expel_if to only process requests related to Copilot initialization
-      core::algorithm::expel_if(s_pendingRequests, [&](const CopilotRequest& request)
+      // use expel_if to only process requests related to initialization
+      core::algorithm::expel_if(s_pendingRequests, [&](const AssistantRequest& request)
       {
          bool isInitMethod =
                request.method == "initialize" ||
@@ -719,7 +783,7 @@ void onStdout(ProcessOperations& operations, const std::string& stdOut)
    if (regex_utils::match(stdOut, reWhitespace))
       return;
 
-   // Copilot responses will have the format
+   // Responses will have the format
    //
    //    Content-Length: xyz
    //
@@ -727,9 +791,6 @@ void onStdout(ProcessOperations& operations, const std::string& stdOut)
    //
    // Importantly, there is no character separating the body from the
    // next response, so we're forced to parse headers here.
-   //
-   // TODO: Does this need to be a state machine? Is it possible that we
-   // receive some incomplete requests here?
    std::size_t startIndex = 0;
 
    while (startIndex < stdOut.length())
@@ -759,7 +820,7 @@ void onStdout(ProcessOperations& operations, const std::string& stdOut)
       {
          ELOG("Internal error: response contains no Content-Length header.");
          
-         if (copilotLogLevel() >= 2)
+         if (assistantLogLevel() >= 2)
          {
             std::cerr << std::endl;
             std::cerr << "RESPONSE" << std::endl;
@@ -778,7 +839,7 @@ void onStdout(ProcessOperations& operations, const std::string& stdOut)
       std::string bodyText = string_utils::substring(stdOut, bodyStart, bodyEnd);
       s_pendingResponses.push(bodyText);
 
-      if (copilotLogLevel() >= 2)
+      if (assistantLogLevel() >= 2)
       {
          std::cerr << std::endl;
          std::cerr << "RESPONSE" << std::endl;
@@ -793,7 +854,7 @@ void onStdout(ProcessOperations& operations, const std::string& stdOut)
    }
    
    // Note that the agent is now ready.
-   setCopilotAgentRuntimeStatus(CopilotAgentRuntimeStatus::Running);
+   setAgentRuntimeStatus(AgentRuntimeStatus::Running);
 }
 
 void onStderr(ProcessOperations& operations, const std::string& stdErr)
@@ -801,8 +862,8 @@ void onStderr(ProcessOperations& operations, const std::string& stdErr)
    if (s_isSessionShuttingDown)
       return;
 
-   LOG_ERROR_MESSAGE_NAMED("copilot", stdErr);
-   if (copilotLogLevel() >= 1)
+   LOG_ERROR_MESSAGE_NAMED("assistant", stdErr);
+   if (assistantLogLevel() >= 1)
       std::cerr << stdErr << std::endl;
  
    // If we get output from stderr while the agent is starting, that means
@@ -810,15 +871,15 @@ void onStderr(ProcessOperations& operations, const std::string& stdErr)
    switch (s_agentRuntimeStatus)
    {
    
-   case CopilotAgentRuntimeStatus::Starting:
-   case CopilotAgentRuntimeStatus::Stopping:
+   case AgentRuntimeStatus::Starting:
+   case AgentRuntimeStatus::Stopping:
    {
       s_agentStartupError += stdErr;
-      setCopilotAgentRuntimeStatus(CopilotAgentRuntimeStatus::Stopping);
+      setAgentRuntimeStatus(AgentRuntimeStatus::Stopping);
       break;
    }
  
-   // TODO: Is there anything reasonable we can do with errors here?
+   // Nothing to do in other states.
    default: {}
       
    }
@@ -828,13 +889,15 @@ void onStderr(ProcessOperations& operations, const std::string& stdErr)
 void onError(ProcessOperations& operations, const Error& error)
 {
    s_agentPid = -1;
-   setCopilotAgentRuntimeStatus(CopilotAgentRuntimeStatus::Stopped);
+   s_runningAgentType.clear();
+   setAgentRuntimeStatus(AgentRuntimeStatus::Stopped);
 }
 
 void onExit(int status)
 {
    s_agentPid = -1;
-   setCopilotAgentRuntimeStatus(CopilotAgentRuntimeStatus::Stopped);
+   s_runningAgentType.clear();
+   setAgentRuntimeStatus(AgentRuntimeStatus::Stopped);
 }
 
 } // end namespace agent
@@ -844,7 +907,7 @@ void stopAgent()
 {
    if (s_agentPid == -1)
    {
-      setCopilotAgentRuntimeStatus(CopilotAgentRuntimeStatus::Stopped);
+      setAgentRuntimeStatus(AgentRuntimeStatus::Stopped);
       return;
    }
 
@@ -862,22 +925,27 @@ bool stopAgentSync()
    return waitFor([]() { return s_agentPid == -1; });
 }
 
-Error startAgent()
+Error startAgent(const std::string& assistantType = "")
 {
-   if (s_agentRuntimeStatus != CopilotAgentRuntimeStatus::Unknown &&
-       s_agentRuntimeStatus != CopilotAgentRuntimeStatus::Stopped)
+   if (s_agentRuntimeStatus != AgentRuntimeStatus::Unknown &&
+       s_agentRuntimeStatus != AgentRuntimeStatus::Stopped)
    {
       return Success();
    }
 
-   setCopilotAgentRuntimeStatus(CopilotAgentRuntimeStatus::Preparing);
+   setAgentRuntimeStatus(AgentRuntimeStatus::Preparing);
 
    Error error;
+
+   // Use provided assistant type, or read from preferences if not specified
+   std::string assistant = assistantType.empty()
+      ? prefs::userPrefs().assistant()
+      : assistantType;
 
    // Create environment for agent process
    core::system::Options environment;
    core::system::environment(&environment);
-   
+
    // Set NODE_EXTRA_CA_CERTS if a custom certificates file is provided.
    std::string certificatesFile = session::options().copilotSslCertificatesFile();
    if (!certificatesFile.empty())
@@ -914,35 +982,58 @@ Error startAgent()
    options.detachProcess = true;
 #endif
 
-   // Run the Copilot Language Server. If RStudio has been configured with a custom
-   // Copilot script, use that; otherwise, just run the Copilot Language Server directly.
+   // Launch the assistant, using a helper script if one is configured.
    FilePath copilotHelper = session::options().copilotHelper();
-   if (!copilotHelper.isEmpty())
+   FilePath positAssistantHelper = session::options().positAssistantHelper();
+
+   if (assistant == kAssistantCopilot && !copilotHelper.isEmpty())
    {
+      // Run Copilot via helper script
       if (!copilotHelper.exists())
          return fileNotFoundError(copilotHelper, ERROR_LOCATION);
-      
+
       FilePath copilotPath = copilotLanguageServerPath();
       environment.push_back(std::make_pair("RSTUDIO_NODE_PATH", nodePath.getAbsolutePath()));
+      environment.push_back(std::make_pair("RSTUDIO_AGENT_PATH", copilotPath.getAbsolutePath()));
       environment.push_back(std::make_pair("RSTUDIO_COPILOT_PATH", copilotPath.getAbsolutePath()));
       options.environment = environment;
+
       error = module_context::processSupervisor().runProgram(
                copilotHelper.getAbsolutePath(),
                {},
                options,
                callbacks);
    }
+   else if (assistant == kAssistantPosit && !positAssistantHelper.isEmpty())
+   {
+      // Run Posit AI via helper script
+      if (!positAssistantHelper.exists())
+         return fileNotFoundError(positAssistantHelper, ERROR_LOCATION);
+
+      FilePath paiPath = paiLanguageServerPath();
+      environment.push_back(std::make_pair("RSTUDIO_NODE_PATH", nodePath.getAbsolutePath()));
+      environment.push_back(std::make_pair("RSTUDIO_AGENT_PATH", paiPath.getAbsolutePath()));
+      environment.push_back(std::make_pair("RSTUDIO_PAI_PATH", paiPath.getAbsolutePath()));
+      options.environment = environment;
+
+      error = module_context::processSupervisor().runProgram(
+               positAssistantHelper.getAbsolutePath(),
+               {},
+               options,
+               callbacks);
+   }
    else
    {
-      FilePath copilotPath = copilotLanguageServerPath();
-      if (!copilotPath.exists())
-         return fileNotFoundError(copilotPath, ERROR_LOCATION);
+      // Run assistant directly (no helper script)
+      FilePath assistantPath = assistantLanguageServerPath(assistant);
+      if (!assistantPath.exists())
+         return fileNotFoundError(assistantPath, ERROR_LOCATION);
 
-      options.workingDir = copilotPath.getParent();
+      options.workingDir = assistantPath.getParent();
       options.environment = environment;
 
       std::vector<std::string> args;
-      args.push_back(copilotPath.getAbsolutePath());
+      args.push_back(assistantPath.getAbsolutePath());
       args.push_back("--stdio");
       error = module_context::processSupervisor().runProgram(
                nodePath.getAbsolutePath(),
@@ -953,7 +1044,7 @@ Error startAgent()
    
    if (error)
    {
-      setCopilotAgentRuntimeStatus(CopilotAgentRuntimeStatus::Unknown);
+      setAgentRuntimeStatus(AgentRuntimeStatus::Unknown);
       return error;
    }
    
@@ -967,10 +1058,13 @@ Error startAgent()
    waitFor([]() { return s_agentPid != -1; });
    if (s_agentPid == -1)
    {
-      s_agentRuntimeStatus = CopilotAgentRuntimeStatus::Unknown;
+      s_agentRuntimeStatus = AgentRuntimeStatus::Unknown;
       return Error(boost::system::errc::no_such_process, ERROR_LOCATION);
    }
-   
+
+   // Record which assistant type is now running
+   s_runningAgentType = assistant;
+
    // Send an initialize request to the agent.
    json::Object clientInfoJson;
    clientInfoJson["name"] = "RStudio";
@@ -985,14 +1079,11 @@ Error startAgent()
    paramsJson["locale"] = prefs::userPrefs().uiLanguage();
    paramsJson["initializationOptions"] = initializationOptionsJson;
 
-   std::string workspaceFolderURI;
-   if (prefs::userPrefs().copilotProjectWorkspace() && projects::projectContext().hasProject())
-   {
-      workspaceFolderURI = lsp::uriFromDocumentPath(projects::projectContext().directory());
-   }
+   std::string workspaceFolderURI = lsp::uriFromDocumentPath(projects::projectContext().directory());
 
    json::Object workspaceJson;
    workspaceJson["workspaceFolders"] = !workspaceFolderURI.empty();
+
    json::Object capabilitiesJson;
    capabilitiesJson["workspace"] = workspaceJson;
    paramsJson["capabilities"] = capabilitiesJson;
@@ -1011,63 +1102,109 @@ Error startAgent()
    {
       if (error)
       {
-         s_agentRuntimeStatus = CopilotAgentRuntimeStatus::Unknown;
+         s_agentRuntimeStatus = AgentRuntimeStatus::Unknown;
          LOG_ERROR(error);
          return;
       }
       
-      // newer versions of Copilot require an 'initialized' notification, which is
+      // newer versions of Assistant require an 'initialized' notification, which is
       // then used as a signal that they should start the agent process
       sendNotification("initialized", json::Object());
-      setConfiguration();
+
+      // Send assistant-specific configuration
+      std::string assistant = prefs::userPrefs().assistant();
+      if (assistant == kAssistantCopilot)
+         setCopilotConfiguration();
+      else if (assistant == kAssistantPosit)
+         setPositAiConfiguration();
    };
    
    std::string requestId = core::system::generateUuid();
-   sendRequest("initialize", requestId, paramsJson, CopilotContinuation(initializedCallback));
+   sendRequest("initialize", requestId, paramsJson, AssistantContinuation(initializedCallback));
 
    // Okay, we're ready to go.
    return Success();
 }
 
-bool ensureAgentRunning(Error* pAgentLaunchError = nullptr)
+bool ensureAgentRunning(const std::string& assistantType = "",
+                        Error* pAgentLaunchError = nullptr)
 {
-   // TODO: Should we further validate the PID is actually associated
-   // with a running Copilot process, or just handle that separately?
-   if (s_agentPid != -1)
-   {
-      //DLOG("Copilot is already running; nothing to do.");
-      return true;
-   }
-
-   // bail if we're shutting down
+   // Bail if we're shutting down
    if (s_isSessionShuttingDown)
       return false;
 
-   // bail if we haven't enabled copilot
-   if (!s_copilotEnabled)
+   // Check if we need to switch assistant types
+   if (s_agentPid != -1)
    {
-      if (!s_copilotInitialized)
+      // If a specific assistant type is requested and it differs from
+      // the currently running agent, stop the current agent first
+      bool switchingAgents =
+         !assistantType.empty() &&
+         !s_runningAgentType.empty() &&
+         assistantType != s_runningAgentType;
+      
+      if (switchingAgents)
       {
-         DLOG("Copilot is not enabled; not starting agent.");
-         s_copilotInitialized = true;
+         DLOG("Switching assistant type from '{}' to '{}'",
+              s_runningAgentType, assistantType);
+
+         // Stop the current agent synchronously
+         if (!stopAgentSync())
+         {
+            ELOG("Failed to stop current agent for assistant type switch");
+            return false;
+         }
+
+         // Reset initialized flag so we properly initialize the new agent
+         s_agentInitialized = false;
       }
-      return false;
+      else
+      {
+         // Same type or no specific type requested - agent is already running
+         return true;
+      }
+   }
+
+   // Check if assistant is enabled
+   // When assistantType is explicitly provided (e.g., from preferences dialog),
+   // check directly rather than relying on cached state
+   if (assistantType.empty())
+   {
+      // Use cached state for normal operation
+      if (!s_assistantEnabled)
+      {
+         if (!s_assistantInitialized)
+         {
+            std::string reason = agentNotRunningReason();
+            DLOG("Assistant is not enabled; not starting agent. Reason: {}", reason);
+            s_assistantInitialized = true;
+         }
+         return false;
+      }
+   }
+   else
+   {
+      // Check directly for explicit assistant type
+      if (!isAssistantEnabled(assistantType))
+      {
+         return false;
+      }
    }
 
    // bail if we're not on the main thread; we make use of R when attempting
    // to start R so we cannot safely start on a child thread
    if (!thread::isMainThread())
       return false;
-   
+
    // preflight checks passed; try to start the agent
-   Error error = startAgent();
+   Error error = startAgent(assistantType);
    if (error)
       LOG_ERROR(error);
-   
+
    if (pAgentLaunchError)
       *pAgentLaunchError = error;
-   
-   s_copilotInitialized = true;
+
+   s_assistantInitialized = true;
    return error == Success();
 }
 
@@ -1166,14 +1303,14 @@ void indexFile(const core::FileInfo& info)
 
 void onMonitoringEnabled(const tree<core::FileInfo>& tree)
 {
-   if (s_copilotIndexingEnabled)
+   if (s_assistantIndexingEnabled)
       for (auto&& file : tree)
          s_indexQueue.push_back(file);
 }
 
 void onFilesChanged(const std::vector<core::system::FileChangeEvent>& events)
 {
-   if (s_copilotIndexingEnabled)
+   if (s_assistantIndexingEnabled)
       for (auto&& event : events)
          s_indexQueue.push_back(event.fileInfo());
 }
@@ -1350,8 +1487,9 @@ void onBackgroundProcessing(bool isIdle)
                 boost::iequals(type, "Warning") ||
                 boost::iequals(type, "Info"))
             {
+               // TODO: Copilot vs. Assistant preference here?
                if (prefs::userPrefs().copilotShowMessages())
-                  module_context::showErrorMessage("GitHub Copilot", message);
+                  module_context::showErrorMessage("Copilot", message);
                else
                   ELOG("showMessageRequest ({}): '{}'", type, message);
             }
@@ -1388,7 +1526,7 @@ void onBackgroundProcessing(bool isIdle)
       }
 
       // Check the response id. This will be missing for notifications; we may receive
-      // a flurry of progress notifications when requesting completions from Copilot.
+      // a flurry of progress notifications when requesting completions from Assistant.
       // We might want to handle these somehow. Perhaps hook them up to some status widget?
       json::Value requestIdJson = responseJson["id"];
       if (!requestIdJson.isString())
@@ -1445,14 +1583,14 @@ void onBackgroundProcessing(bool isIdle)
    
 }
 
-
+// TODO: Can we remove this?
 bool subscribeToFileMonitor()
 {
    session::projects::FileMonitorCallbacks callbacks;
    callbacks.onMonitoringEnabled = file_monitor::onMonitoringEnabled;
    callbacks.onFilesChanged = file_monitor::onFilesChanged;
    callbacks.onMonitoringDisabled = file_monitor::onMonitoringDisabled;
-   projects::projectContext().subscribeToFileMonitor("Copilot indexing", callbacks);
+   projects::projectContext().subscribeToFileMonitor("Posit Assistant", callbacks);
    return true;
 }
 
@@ -1463,18 +1601,18 @@ void synchronize()
       return;
 
    // Update flags
-   s_copilotEnabled = isCopilotEnabled();
-   s_copilotIndexingEnabled = s_copilotEnabled && isCopilotIndexingEnabled();
+   s_assistantEnabled = isAssistantEnabled();
+   s_assistantIndexingEnabled = s_assistantEnabled && isAssistantIndexingEnabled();
    
    // Subscribe to file monitor if enabled
-   if (s_copilotIndexingEnabled)
+   if (s_assistantIndexingEnabled)
    {
       static bool once = subscribeToFileMonitor();
       (void) once;
    }
    
    // Start or stop the agent as appropriate
-   if (s_copilotEnabled)
+   if (s_assistantEnabled)
    {
       startAgent();
    }
@@ -1504,7 +1642,7 @@ void onProjectOptionsUpdated()
 void onUserPrefsChanged(const std::string& layer,
                         const std::string& name)
 {
-   if (name == kCopilotEnabled)
+   if (name == kAssistant || name == kCopilotEnabled)
    {
       synchronize();
    }
@@ -1520,7 +1658,7 @@ void onShutdown(bool)
 }
 
 // Primarily intended for debugging / exploration.
-SEXP rs_copilotSendRequest(SEXP methodSEXP, SEXP paramsSEXP)
+SEXP rs_assistantSendRequest(SEXP methodSEXP, SEXP paramsSEXP)
 {
    std::string method = r::sexp::asString(methodSEXP);
    
@@ -1542,14 +1680,14 @@ SEXP rs_copilotSendRequest(SEXP methodSEXP, SEXP paramsSEXP)
    return r::sexp::create(responseJson, &protect);
 }
 
-SEXP rs_copilotSetLogLevel(SEXP logLevelSEXP)
+SEXP rs_assistantSetLogLevel(SEXP logLevelSEXP)
 {
    int logLevel = r::sexp::asInteger(logLevelSEXP);
-   s_copilotLogLevel = logLevel;
+   s_assistantLogLevel = logLevel;
    return logLevelSEXP;
 }
 
-std::string copilotVersion()
+std::string assistantVersion()
 {
    std::string requestId = core::system::generateUuid();
    json::Object responseJson = sendSynchronousRequest("getVersion", requestId, json::Object());
@@ -1571,54 +1709,71 @@ std::string copilotVersion()
    return version;
 }
 
-SEXP rs_copilotVersion()
+SEXP rs_assistantVersion()
 {
-   if (!isCopilotEnabled())
+   if (!isAssistantEnabled())
       return R_NilValue;
    
-   std::string version = copilotVersion();
+   std::string version = assistantVersion();
    r::sexp::Protect protect;
    return r::sexp::create(version, &protect);
 }
 
-SEXP rs_copilotStopAgent()
+SEXP rs_assistantStopAgent()
 {
-   // stop the copilot agent
+   // stop the agent
    bool stopped = stopAgentSync();
  
    // return status
    return Rf_ScalarLogical(stopped);
 }
 
-Error copilotVerifyInstalled(const json::JsonRpcRequest& request,
-                             json::JsonRpcResponse* pResponse)
+Error assistantVerifyInstalled(const json::JsonRpcRequest& request,
+                               json::JsonRpcResponse* pResponse)
 {
-   json::Object responseJson;
-   pResponse->setResult(isCopilotAgentInstalled());
+   // Read assistantType parameter
+   std::string assistantType;
+   Error error = core::json::readParams(request.params, &assistantType);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   pResponse->setResult(isAgentInstalled(assistantType));
    return Success();
 }
 
-Error copilotDiagnostics(const json::JsonRpcRequest& request,
-                         const json::JsonRpcFunctionContinuation& continuation)
+Error assistantDiagnostics(const json::JsonRpcRequest& request,
+                           const json::JsonRpcFunctionContinuation& continuation)
 {
-   // Make sure copilot is running
-   if (!ensureAgentRunning())
+   // Read assistantType parameter
+   std::string assistantType;
+   Error error = core::json::readParams(request.params, &assistantType);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   // Make sure assistant is running
+   if (!ensureAgentRunning(assistantType))
    {
       json::JsonRpcResponse response;
       continuation(Success(), &response);
       return Success();
    }
-   
+
    std::string requestId = core::system::generateUuid();
-   sendRequest("debug/diagnostics", requestId, json::Object(), CopilotContinuation(continuation));
-   
+   sendRequest("debug/diagnostics", requestId, json::Object(), AssistantContinuation(continuation));
+
    return Success();
 }
 
-Error copilotGenerateCompletions(const json::JsonRpcRequest& request,
-                                 const json::JsonRpcFunctionContinuation& continuation)
+Error assistantGenerateCompletions(const json::JsonRpcRequest& request,
+                                   const json::JsonRpcFunctionContinuation& continuation)
 {
-   // Make sure copilot is running
+   // Make sure assistant is running
    if (!ensureAgentRunning())
    {
       json::JsonRpcResponse response;
@@ -1659,7 +1814,7 @@ Error copilotGenerateCompletions(const json::JsonRpcRequest& request,
    }
    
    // Disallow completion request in hidden files, since this might trigger
-   // the copilot agent to attempt to read the contents of that file
+   // the agent to attempt to read the contents of that file
    if (!isIndexableDocument(pDoc))
    {
       json::Object resultJson;
@@ -1684,7 +1839,7 @@ Error copilotGenerateCompletions(const json::JsonRpcRequest& request,
 
    json::Object contextJson;
    contextJson["triggerKind"] = autoInvoked ? 
-         kCopilotCompletionTriggerAutomatic : kCopilotCompletionTriggerUserInvoked;
+         kAssistantCompletionTriggerAutomatic : kAssistantCompletionTriggerUserInvoked;
 
    json::Object paramsJson;
    paramsJson["textDocument"] = docJson;
@@ -1693,235 +1848,15 @@ Error copilotGenerateCompletions(const json::JsonRpcRequest& request,
 
    // Send the request
    std::string requestId = core::system::generateUuid();
-   sendRequest("textDocument/inlineCompletion", requestId, paramsJson, CopilotContinuation(continuation));
+   sendRequest("textDocument/inlineCompletion", requestId, paramsJson, AssistantContinuation(continuation));
 
    return Success();
 }
 
-// Structure to hold state for NES retry logic
-struct NesRetryState
+Error assistantNextEditSuggestions(const json::JsonRpcRequest& request,
+                                   const json::JsonRpcFunctionContinuation& continuation)
 {
-   json::JsonRpcFunctionContinuation continuation;
-   boost::shared_ptr<source_database::SourceDocument> pDoc;
-   std::string uri;
-   int documentVersion;
-   int originalRow;    // The original cursor row (doesn't change)
-   int currentRow;     // The current row being queried (changes with retries)
-   int column;
-   int retryCount;
-   int sequenceNumber;
-   int documentLineCount;
-};
-
-// Helper function to check if a NES response contains edit suggestions
-bool nesResponseHasEdits(json::Object responseJson)
-{
-   if (!responseJson.hasMember("result"))
-      return false;
-
-   json::Value resultValue = responseJson["result"];
-   if (!resultValue.isObject())
-      return false;
-
-   json::Object result = resultValue.getObject();
-   if (!result.hasMember("edits"))
-      return false;
-
-   json::Value editsValue = result["edits"];
-   if (!editsValue.isArray())
-      return false;
-
-   json::Array edits = editsValue.getArray();
-   return !edits.isEmpty();
-}
-
-// Forward declaration
-void sendNesRequestWithRetry(boost::shared_ptr<NesRetryState> state);
-
-// Callback handler for NES requests that implements retry logic
-class NesContinuation
-{
-public:
-   explicit NesContinuation(boost::shared_ptr<NesRetryState> state)
-      : state_(state)
-   {
-   }
-
-   void invoke(json::Object responseJson)
-   {
-      // Check if this request has been cancelled (a newer request has started)
-      if (s_nesRequestSequence.load() != state_->sequenceNumber)
-      {
-         DLOG("NES request {} cancelled (current sequence: {})",
-              state_->sequenceNumber, s_nesRequestSequence.load());
-
-         // Return a cancelled response
-         json::Object cancelledResult;
-         cancelledResult["cancelled"] = true;
-
-         json::JsonRpcResponse response;
-         response.setResult(cancelledResult);
-
-         if (state_->continuation)
-            state_->continuation(Success(), &response);
-         return;
-      }
-
-      // Check if we got edit suggestions
-      if (nesResponseHasEdits(responseJson))
-      {
-         DLOG("NES request {} got suggestions on attempt {}",
-              state_->sequenceNumber, state_->retryCount + 1);
-
-         // We have results - pass them to the original continuation
-         responseJson["cancelled"] = false;
-
-         json::JsonRpcResponse response;
-         response.setResult(responseJson);
-
-         if (state_->continuation)
-            state_->continuation(Success(), &response);
-         return;
-      }
-
-      // No suggestions - should we retry?
-      if (state_->retryCount < kNesMaxRetries)
-      {
-         // Calculate new position for retry (linear offset from original position)
-         int newRow = state_->originalRow + ((state_->retryCount + 1) * kNesRetryLineOffset);
-
-         // Don't retry if we'd go past the end of the document
-         if (newRow >= state_->documentLineCount)
-         {
-            DLOG("NES request {} no more retries (would exceed document length: {} >= {})",
-                 state_->sequenceNumber, newRow, state_->documentLineCount);
-
-            // Return empty result
-            responseJson["cancelled"] = false;
-
-            json::JsonRpcResponse response;
-            response.setResult(responseJson);
-
-            if (state_->continuation)
-               state_->continuation(Success(), &response);
-            return;
-         }
-
-         DLOG("NES request {} retrying at row {} (attempt {})",
-              state_->sequenceNumber, newRow, state_->retryCount + 2);
-
-         // Update state for retry
-         state_->retryCount++;
-         state_->currentRow = newRow;
-
-         // Send another request
-         sendNesRequestWithRetry(state_);
-         return;
-      }
-
-      DLOG("NES request {} exhausted retries", state_->sequenceNumber);
-
-      // No more retries - return the (empty) result
-      responseJson["cancelled"] = false;
-
-      json::JsonRpcResponse response;
-      response.setResult(responseJson);
-
-      if (state_->continuation)
-         state_->continuation(Success(), &response);
-   }
-
-   void cancel()
-   {
-      json::Object resultJson;
-      resultJson["cancelled"] = true;
-
-      json::JsonRpcResponse response;
-      response.setResult(resultJson);
-
-      if (state_->continuation)
-         state_->continuation(Success(), &response);
-   }
-
-   boost::posix_time::ptime time()
-   {
-      return time_;
-   }
-
-private:
-   boost::shared_ptr<NesRetryState> state_;
-   boost::posix_time::ptime time_ = boost::posix_time::second_clock::local_time();
-};
-
-// Send a NES request with retry support
-void sendNesRequestWithRetry(boost::shared_ptr<NesRetryState> state)
-{
-   // Check for cancellation before sending
-   if (s_nesRequestSequence.load() != state->sequenceNumber)
-   {
-      DLOG("NES request {} cancelled before sending", state->sequenceNumber);
-
-      json::Object cancelledResult;
-      cancelledResult["cancelled"] = true;
-
-      json::JsonRpcResponse response;
-      response.setResult(cancelledResult);
-
-      if (state->continuation)
-         state->continuation(Success(), &response);
-      return;
-   }
-
-   // Build the request
-   json::Object positionJson;
-   positionJson["line"] = state->currentRow;
-   positionJson["character"] = state->column;
-
-   json::Object docJson;
-   docJson["uri"] = state->uri;
-   docJson["version"] = state->documentVersion;
-
-   json::Object contextJson;
-   contextJson["triggerKind"] = kCopilotCompletionTriggerAutomatic;
-
-   json::Object paramsJson;
-   paramsJson["textDocument"] = docJson;
-   paramsJson["position"] = positionJson;
-   paramsJson["context"] = contextJson;
-
-   // Create the continuation that will handle retries
-   NesContinuation nesContinuation(state);
-
-   // Wrap in a CopilotContinuation-compatible lambda
-   auto continuation = [nesContinuation](const Error& error, json::JsonRpcResponse* pResponse) mutable
-   {
-      if (error)
-      {
-         nesContinuation.cancel();
-         return;
-      }
-
-      if (pResponse && pResponse->result().isObject())
-      {
-         nesContinuation.invoke(pResponse->result().getObject());
-      }
-      else
-      {
-         // No valid response - treat as empty
-         json::Object emptyResponse;
-         nesContinuation.invoke(emptyResponse);
-      }
-   };
-
-   // Send the request
-   std::string requestId = core::system::generateUuid();
-   sendRequest("textDocument/copilotInlineEdit", requestId, paramsJson, CopilotContinuation(continuation));
-}
-
-Error copilotNextEditSuggestions(const json::JsonRpcRequest& request,
-                                 const json::JsonRpcFunctionContinuation& continuation)
-{
-   // Make sure copilot is running
+   // Make sure assistant is running
    if (!ensureAgentRunning())
    {
       json::JsonRpcResponse response;
@@ -1959,7 +1894,7 @@ Error copilotNextEditSuggestions(const json::JsonRpcRequest& request,
    }
 
    // Disallow completion request in hidden files, since this might trigger
-   // the copilot agent to attempt to read the contents of that file
+   // the agent to attempt to read the contents of that file
    if (!isIndexableDocument(pDoc))
    {
       json::Object resultJson;
@@ -1972,45 +1907,92 @@ Error copilotNextEditSuggestions(const json::JsonRpcRequest& request,
       return Success();
    }
 
-   // Increment the sequence number to cancel any in-flight requests
-   int sequenceNumber = ++s_nesRequestSequence;
+   // Build the request
+   std::string uri = lsp::uriFromDocument(pDoc);
+   int documentVersion = lsp::documentVersionFromUri(uri);
 
-   DLOG("Starting NES request {} at row {}", sequenceNumber, cursorRow);
+   json::Object positionJson;
+   positionJson["line"] = cursorRow;
+   positionJson["character"] = cursorColumn;
 
-   // Get document line count for bounds checking during retries
-   std::string contents = pDoc->contents();
-   int lineCount = 1;
-   for (char c : contents)
+   json::Object docJson;
+   docJson["uri"] = uri;
+   docJson["version"] = documentVersion;
+
+   json::Object contextJson;
+   contextJson["triggerKind"] = kAssistantCompletionTriggerAutomatic;
+
+   json::Object paramsJson;
+   paramsJson["textDocument"] = docJson;
+   paramsJson["position"] = positionJson;
+   paramsJson["context"] = contextJson;
+
+   // Create the continuation
+   auto wrappedContinuation = [continuation](const Error& error, json::JsonRpcResponse* pResponse)
    {
-      if (c == '\n')
-         lineCount++;
-   }
+      if (error)
+      {
+         DLOG("Next edit suggestions request failed: {}", error.getMessage());
 
-   // Create the retry state
-   auto state = boost::make_shared<NesRetryState>();
-   state->continuation = continuation;
-   state->pDoc = pDoc;
-   state->uri = lsp::uriFromDocument(pDoc);
-   state->documentVersion = lsp::documentVersionFromUri(state->uri);
-   state->originalRow = cursorRow;
-   state->currentRow = cursorRow;
-   state->column = cursorColumn;
-   state->retryCount = 0;
-   state->sequenceNumber = sequenceNumber;
-   state->documentLineCount = lineCount;
+         json::Object cancelledResult;
+         cancelledResult["cancelled"] = true;
 
-   // Send the initial request with retry support
-   sendNesRequestWithRetry(state);
+         json::JsonRpcResponse response;
+         response.setResult(cancelledResult);
+
+         continuation(Success(), &response);
+         return;
+      }
+
+      if (pResponse && pResponse->result().isObject())
+      {
+         json::Object resultJson = pResponse->result().getObject();
+         resultJson["cancelled"] = false;
+
+         // Drop the edit history for now, since it can be quite large,
+         // and we don't need / use it anywhere currently.
+         if (resultJson.hasMember("editHistory"))
+            resultJson["editHistory"] = json::Array();
+
+         DLOG("Next edit suggestions request succeeded.");
+         DLOG("{}", resultJson.writeFormatted());
+         DLOG("\n");
+
+         json::JsonRpcResponse response;
+         response.setResult(resultJson);
+
+         continuation(Success(), &response);
+      }
+      else
+      {
+         DLOG("Next edit suggestions request returned no result.");
+         json::JsonRpcResponse response;
+         continuation(Success(), &response);
+      }
+   };
+
+   // Send the request
+   std::string requestId = core::system::generateUuid();
+   sendRequest("textDocument/copilotInlineEdit", requestId, paramsJson, AssistantContinuation(wrappedContinuation));
 
    return Success();
 }
 
 
-Error copilotSignIn(const json::JsonRpcRequest& request,
-                    const json::JsonRpcFunctionContinuation& continuation)
+Error assistantSignIn(const json::JsonRpcRequest& request,
+                      const json::JsonRpcFunctionContinuation& continuation)
 {
-   // Make sure copilot is running
-   if (!ensureAgentRunning())
+   // Read assistantType parameter
+   std::string assistantType;
+   Error error = core::json::readParams(request.params, &assistantType);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   // Make sure assistant is running
+   if (!ensureAgentRunning(assistantType))
    {
       json::JsonRpcResponse response;
       continuation(Success(), &response);
@@ -2019,16 +2001,25 @@ Error copilotSignIn(const json::JsonRpcRequest& request,
 
    // Send sign in request
    std::string requestId = core::system::generateUuid();
-   sendRequest("signInInitiate", requestId, json::Object(), CopilotContinuation(continuation));
+   sendRequest("signInInitiate", requestId, json::Object(), AssistantContinuation(continuation));
 
    return Success();
 }
 
-Error copilotSignOut(const json::JsonRpcRequest& request,
-                     const json::JsonRpcFunctionContinuation& continuation)
+Error assistantSignOut(const json::JsonRpcRequest& request,
+                       const json::JsonRpcFunctionContinuation& continuation)
 {
-   // Make sure copilot is running
-   if (!ensureAgentRunning())
+   // Read assistantType parameter
+   std::string assistantType;
+   Error error = core::json::readParams(request.params, &assistantType);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   // Make sure assistant is running
+   if (!ensureAgentRunning(assistantType))
    {
       json::JsonRpcResponse response;
       continuation(Success(), &response);
@@ -2037,16 +2028,25 @@ Error copilotSignOut(const json::JsonRpcRequest& request,
 
    // Send sign out request
    std::string requestId = core::system::generateUuid();
-   sendRequest("signOut", requestId, json::Object(), CopilotContinuation(continuation));
+   sendRequest("signOut", requestId, json::Object(), AssistantContinuation(continuation));
    return Success();
 }
 
-Error copilotStatus(const json::JsonRpcRequest& request,
-                    const json::JsonRpcFunctionContinuation& continuation)
+Error assistantStatus(const json::JsonRpcRequest& request,
+                      const json::JsonRpcFunctionContinuation& continuation)
 {
-   // Make sure copilot is running
+   // Read assistantType parameter
+   std::string assistantType;
+   Error error = core::json::readParams(request.params, &assistantType);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   // Make sure assistant is running
    Error launchError;
-   if (!ensureAgentRunning(&launchError))
+   if (!ensureAgentRunning(assistantType, &launchError))
    {
       json::JsonRpcResponse response;
       json::Object resultJson;
@@ -2055,7 +2055,7 @@ Error copilotStatus(const json::JsonRpcRequest& request,
       {
          json::Object errorJson;
          launchError.writeJson(&errorJson);
-         resultJson["reason"] = static_cast<int>(CopilotAgentNotRunningReason::LaunchError);
+         resultJson["reason"] = static_cast<int>(AgentNotRunningReason::LaunchError);
          resultJson["error"] = errorJson;
          resultJson["output"] = s_agentStartupError;
       }
@@ -2071,14 +2071,14 @@ Error copilotStatus(const json::JsonRpcRequest& request,
 
    // Send status request
    std::string requestId = core::system::generateUuid();
-   sendRequest("checkStatus", requestId, json::Object(), CopilotContinuation(continuation));
+   sendRequest("checkStatus", requestId, json::Object(), AssistantContinuation(continuation));
    return Success();
 }
 
-Error copilotDocFocused(const json::JsonRpcRequest& request,
-                        json::JsonRpcResponse* pResponse)
+Error assistantDocFocused(const json::JsonRpcRequest& request,
+                          json::JsonRpcResponse* pResponse)
 {
-   // Make sure copilot is running
+   // Make sure assistant is running
    if (!ensureAgentRunning())
    {
       // nothing to do if we can't connect to the agent
@@ -2103,8 +2103,8 @@ Error copilotDocFocused(const json::JsonRpcRequest& request,
       return error;
    }
    
-   // If document is NOT indexable we tell Copilot that no file has focus via an empty request.
-   // This is to prevent Copilot from attempting to read the contents of the file.
+   // If document is NOT indexable we tell the agent that no file has focus via an empty request.
+   // This is to prevent the agent from attempting to read the contents of the file.
    json::Object paramsJson;
    if (isIndexableDocument(pDoc))
    {
@@ -2121,10 +2121,10 @@ Error copilotDocFocused(const json::JsonRpcRequest& request,
    return Success();
 }
 
-Error copilotDidShowCompletion(const json::JsonRpcRequest& request,
-                               json::JsonRpcResponse* pResponse)
+Error assistantDidShowCompletion(const json::JsonRpcRequest& request,
+                                 json::JsonRpcResponse* pResponse)
 {
-   // Make sure copilot is running
+   // Make sure assistant is running
    if (!ensureAgentRunning())
    {
       // nothing to do if we can't connect to the agent
@@ -2146,10 +2146,10 @@ Error copilotDidShowCompletion(const json::JsonRpcRequest& request,
    return Success();
 }
 
-Error copilotDidAcceptCompletion(const json::JsonRpcRequest& request,
-                                 json::JsonRpcResponse* pResponse)
+Error assistantDidAcceptCompletion(const json::JsonRpcRequest& request,
+                                   json::JsonRpcResponse* pResponse)
 {
-   // Make sure copilot is running
+   // Make sure assistant is running
    if (!ensureAgentRunning())
    {
       // nothing to do if we can't connect to the agent
@@ -2169,10 +2169,10 @@ Error copilotDidAcceptCompletion(const json::JsonRpcRequest& request,
    return Success();
 }
 
-Error copilotDidAcceptPartialCompletion(const json::JsonRpcRequest& request,
-                                        json::JsonRpcResponse* pResponse)
+Error assistantDidAcceptPartialCompletion(const json::JsonRpcRequest& request,
+                                          json::JsonRpcResponse* pResponse)
 {
-   // Make sure copilot is running
+   // Make sure assistant is running
    if (!ensureAgentRunning())
    {
       // nothing to do if we can't connect to the agent
@@ -2196,8 +2196,8 @@ Error copilotDidAcceptPartialCompletion(const json::JsonRpcRequest& request,
    return Success();
 }
 
-Error copilotRegisterOpenFiles(const json::JsonRpcRequest& request,
-                               json::JsonRpcResponse* pResponse)
+Error assistantRegisterOpenFiles(const json::JsonRpcRequest& request,
+                                 json::JsonRpcResponse* pResponse)
 {
    json::Array paths;
    Error error = json::readParam(request.params, 0, &paths);
@@ -2215,16 +2215,32 @@ Error copilotRegisterOpenFiles(const json::JsonRpcRequest& request,
 
 } // end anonymous namespace
 
+int assistantRuntimeStatus()
+{
+   return static_cast<int>(s_agentRuntimeStatus);
+}
 
 Error initialize()
 {
    using boost::bind;
    using namespace module_context;
 
-   // Read default log level
-   std::string copilotLogLevel = core::system::getenv("COPILOT_LOG_LEVEL");
-   if (!copilotLogLevel.empty())
-      s_copilotLogLevel = safe_convert::stringTo<int>(copilotLogLevel, 0);
+   // Read default log level from environment variable.
+   // RSTUDIO_ASSISTANT_LOG_LEVEL applies to all assistant types;
+   // COPILOT_LOG_LEVEL and PAI_LOG_LEVEL only apply to their respective types.
+   std::string assistantLogLevel;
+   {
+      std::string assistant = prefs::userPrefs().assistant();
+      if (assistant == kAssistantCopilot)
+         assistantLogLevel = core::system::getenv("COPILOT_LOG_LEVEL");
+      else if (assistant == kAssistantPosit)
+         assistantLogLevel = core::system::getenv("PAI_LOG_LEVEL");
+   }
+   if (assistantLogLevel.empty())
+      assistantLogLevel = core::system::getenv("AI_LOG_LEVEL");
+
+   if (!assistantLogLevel.empty())
+      s_assistantLogLevel = safe_convert::stringTo<int>(assistantLogLevel, 0);
    
    // Read project options
    if (projects::projectContext().hasProject())
@@ -2248,37 +2264,35 @@ Error initialize()
    lsp::events().didChange.connect(didChange);
    lsp::events().didClose.connect(didClose);
 
-   // TODO: Do we need this _and_ the preferences saved callback?
-   // This one seems required so that we see preference changes while
-   // editting preferences within the Copilot prefs dialog, anyhow.
    prefs::userPrefs().onChanged.connect(onUserPrefsChanged);
 
-   RS_REGISTER_CALL_METHOD(rs_copilotSendRequest);
-   RS_REGISTER_CALL_METHOD(rs_copilotSetLogLevel);
-   RS_REGISTER_CALL_METHOD(rs_copilotVersion);
-   RS_REGISTER_CALL_METHOD(rs_copilotStopAgent);
+   RS_REGISTER_CALL_METHOD(rs_assistantSendRequest);
+   RS_REGISTER_CALL_METHOD(rs_assistantSetLogLevel);
+   RS_REGISTER_CALL_METHOD(rs_assistantVersion);
+   RS_REGISTER_CALL_METHOD(rs_assistantStopAgent);
 
    ExecBlock initBlock;
    initBlock.addFunctions()
-         (bind(registerAsyncRpcMethod, "copilot_diagnostics", copilotDiagnostics))
-         (bind(registerAsyncRpcMethod, "copilot_generate_completions", copilotGenerateCompletions))
-         (bind(registerAsyncRpcMethod, "copilot_next_edit_suggestions", copilotNextEditSuggestions))
-         (bind(registerAsyncRpcMethod, "copilot_sign_in", copilotSignIn))
-         (bind(registerAsyncRpcMethod, "copilot_sign_out", copilotSignOut))
-         (bind(registerAsyncRpcMethod, "copilot_status", copilotStatus))
-         (bind(registerRpcMethod, "copilot_verify_installed", copilotVerifyInstalled))
-         (bind(registerRpcMethod, "copilot_doc_focused", copilotDocFocused))
-         (bind(registerRpcMethod, "copilot_did_show_completion", copilotDidShowCompletion))
-         (bind(registerRpcMethod, "copilot_did_accept_completion", copilotDidAcceptCompletion))
-         (bind(registerRpcMethod, "copilot_did_accept_partial_completion", copilotDidAcceptPartialCompletion))
-         (bind(registerRpcMethod, "copilot_register_open_files", copilotRegisterOpenFiles))
+         (bind(registerAsyncRpcMethod, "assistant_diagnostics", assistantDiagnostics))
+         (bind(registerAsyncRpcMethod, "assistant_generate_completions", assistantGenerateCompletions))
+         (bind(registerAsyncRpcMethod, "assistant_next_edit_suggestions", assistantNextEditSuggestions))
+         (bind(registerAsyncRpcMethod, "assistant_sign_in", assistantSignIn))
+         (bind(registerAsyncRpcMethod, "assistant_sign_out", assistantSignOut))
+         (bind(registerAsyncRpcMethod, "assistant_status", assistantStatus))
+         (bind(registerRpcMethod, "assistant_verify_installed", assistantVerifyInstalled))
+         (bind(registerRpcMethod, "assistant_doc_focused", assistantDocFocused))
+         (bind(registerRpcMethod, "assistant_did_show_completion", assistantDidShowCompletion))
+         (bind(registerRpcMethod, "assistant_did_accept_completion", assistantDidAcceptCompletion))
+         (bind(registerRpcMethod, "assistant_did_accept_partial_completion", assistantDidAcceptPartialCompletion))
+         (bind(registerRpcMethod, "assistant_register_open_files", assistantRegisterOpenFiles))
+         (bind(sourceModuleRFile, "SessionAssistant.R"))
          (bind(sourceModuleRFile, "SessionCopilot.R"))
          ;
    return initBlock.execute();
 
 }
 
-} // end namespace copilot
+} // end namespace assistant
 } // end namespace modules
 } // end namespace session
 } // end namespace rstudio

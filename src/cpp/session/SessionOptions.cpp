@@ -145,6 +145,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    options_description external("external");
    options_description git("git");
    options_description user("user");
+   options_description pai("pai");
    options_description copilot("copilot");
    options_description databricks("databricks");
    options_description auditedJobs("auditedJobs");
@@ -156,7 +157,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
 
    program_options::OptionsDescription optionsDesc =
          buildOptions(&automation, &tests, &script, &verify, &version, &program, &log, &docs, &www,
-                      &session, &allow, &r, &limits, &external, &git, &user, &copilot, &misc,
+                      &session, &allow, &r, &limits, &external, &git, &user, &pai, &copilot, &misc,
                       &saveActionDefault, &sameSite, &sessionPortRange);
 
    addOverlayOptions(&misc, &www, &databricks, &auditedJobs, &r);
@@ -177,6 +178,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    optionsDesc.commandLine.add(external);
    optionsDesc.commandLine.add(git);
    optionsDesc.commandLine.add(user);
+   optionsDesc.commandLine.add(pai);
    optionsDesc.commandLine.add(copilot);
    optionsDesc.commandLine.add(databricks);
    optionsDesc.commandLine.add(auditedJobs);
@@ -194,6 +196,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    optionsDesc.configFile.add(limits);
    optionsDesc.configFile.add(external);
    optionsDesc.configFile.add(user);
+   optionsDesc.configFile.add(pai);
    optionsDesc.configFile.add(copilot);
    optionsDesc.configFile.add(databricks);
    optionsDesc.configFile.add(misc);

@@ -35,13 +35,11 @@ import org.rstudio.studio.client.projects.model.RProjectOptions;
 import org.rstudio.studio.client.projects.ui.prefs.ProjectPreferencesPane;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
-import org.rstudio.studio.client.server.Void;
-import org.rstudio.studio.client.workbench.copilot.Copilot;
-import org.rstudio.studio.client.workbench.copilot.model.CopilotConstants;
-import org.rstudio.studio.client.workbench.copilot.model.CopilotResponseTypes;
-import org.rstudio.studio.client.workbench.copilot.model.CopilotResponseTypes.CopilotStatusResponse;
-import org.rstudio.studio.client.workbench.copilot.model.CopilotStatusChangedEvent;
-import org.rstudio.studio.client.workbench.copilot.server.CopilotServerOperations;
+import org.rstudio.studio.client.workbench.assistant.Assistant;
+import org.rstudio.studio.client.workbench.assistant.model.AssistantConstants;
+import org.rstudio.studio.client.workbench.assistant.model.AssistantResponseTypes;
+import org.rstudio.studio.client.workbench.assistant.model.AssistantResponseTypes.AssistantStatusResponse;
+import org.rstudio.studio.client.workbench.assistant.server.AssistantServerOperations;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.prefs.PrefsConstants;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
@@ -77,7 +75,7 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
       // Save assistant selection
       // Map "none" (used as default placeholder in UI) to "default" for storage
       String selectedAssistant = selAssistant_.getValue();
-      if (selectedAssistant.equals(UserPrefsAccessor.RSTUDIO_ASSISTANT_NONE))
+      if (selectedAssistant.equals(UserPrefsAccessor.ASSISTANT_NONE))
          assistantOptions.assistant = "default";
       else
          assistantOptions.assistant = selectedAssistant;
@@ -99,14 +97,14 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
                                         Session session,
                                         UserPrefs prefs,
                                         AriaLiveService ariaLive,
-                                        Copilot copilot,
-                                        CopilotServerOperations server,
+                                        Assistant assistant,
+                                        AssistantServerOperations server,
                                         ProjectsServerOperations projectServer)
    {
       events_ = events;
       session_ = session;
       prefs_ = prefs;
-      copilot_ = copilot;
+      assistant_ = assistant;
       server_ = server;
       projectServer_ = projectServer;
 
@@ -119,24 +117,24 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
       {
          assistantLabels = new String[] {
                constants_.defaultInParentheses(),
-               prefsConstants_.rstudioAssistantEnum_posit_ai(),
-               prefsConstants_.rstudioAssistantEnum_copilot()
+               prefsConstants_.assistantEnum_posit(),
+               prefsConstants_.assistantEnum_copilot()
          };
          assistantValues = new String[] {
-               UserPrefsAccessor.RSTUDIO_ASSISTANT_NONE,
-               UserPrefsAccessor.RSTUDIO_ASSISTANT_POSIT_AI,
-               UserPrefsAccessor.RSTUDIO_ASSISTANT_COPILOT
+               UserPrefsAccessor.ASSISTANT_NONE,
+               UserPrefsAccessor.ASSISTANT_POSIT,
+               UserPrefsAccessor.ASSISTANT_COPILOT
          };
       }
       else
       {
          assistantLabels = new String[] {
                constants_.defaultInParentheses(),
-               prefsConstants_.rstudioAssistantEnum_copilot()
+               prefsConstants_.assistantEnum_copilot()
          };
          assistantValues = new String[] {
-               UserPrefsAccessor.RSTUDIO_ASSISTANT_NONE,
-               UserPrefsAccessor.RSTUDIO_ASSISTANT_COPILOT
+               UserPrefsAccessor.ASSISTANT_NONE,
+               UserPrefsAccessor.ASSISTANT_COPILOT
          };
       }
       selAssistant_ = new SelectWidget(
@@ -146,34 +144,34 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
             false,
             true,
             false);
-      selAssistant_.setValue(prefs_.rstudioAssistant().getGlobalValue());
+      selAssistant_.setValue(prefs_.assistant().getGlobalValue());
 
       // Container for dynamic assistant-specific content
       assistantDetailsPanel_ = new SimplePanel();
 
-      lblCopilotStatus_ = new Label(constants_.copilotLoadingMessage());
-      
+      lblAssistantStatus_ = new Label(constants_.assistantLoadingMessage());
+
       statusButtons_ = new ArrayList<SmallButton>();
-      
-      btnSignIn_ = new SmallButton(constants_.copilotSignInLabel());
+
+      btnSignIn_ = new SmallButton(constants_.assistantSignInLabel());
       btnSignIn_.addStyleName(RES.styles().button());
       statusButtons_.add(btnSignIn_);
-      
-      btnSignOut_ = new SmallButton(constants_.copilotSignOutLabel());
+
+      btnSignOut_ = new SmallButton(constants_.assistantSignOutLabel());
       btnSignOut_.addStyleName(RES.styles().button());
       statusButtons_.add(btnSignOut_);
-      
+
       btnActivate_ = new SmallButton(constants_.copilotActivateLabel());
       Roles.getLinkRole().set(btnActivate_.getElement());
       btnActivate_.getElement().setPropertyString("href", "https://github.com/settings/copilot");
       btnActivate_.addStyleName(RES.styles().button());
       statusButtons_.add(btnActivate_);
-      
-      btnRefresh_ = new SmallButton(constants_.copilotRefreshLabel());
+
+      btnRefresh_ = new SmallButton(constants_.assistantRefreshLabel());
       btnRefresh_.addStyleName(RES.styles().button());
       statusButtons_.add(btnRefresh_);
-      
-      btnDiagnostics_ = new SmallButton(constants_.copilotDiagnosticsLabel());
+
+      btnDiagnostics_ = new SmallButton(constants_.assistantDiagnosticsLabel());
       btnDiagnostics_.addStyleName(RES.styles().button());
       statusButtons_.add(btnDiagnostics_);
 
@@ -184,19 +182,15 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
       
       lblCopilotTos_ = new Label(constants_.copilotTermsOfServiceLabel());
       lblCopilotTos_.addStyleName(RES.styles().copilotTosLabel());
-
-      copilotStatusHandler_ = events_.addHandler(CopilotStatusChangedEvent.TYPE, (event) -> {
-         copilotStarted_ = event.getStatus() == CopilotStatusChangedEvent.RUNNING;
-      });
    }
 
    @Override
    public void onUnload()
    {
-      if (copilotStatusHandler_ != null)
+      if (assistantRuntimeStatusHandler_ != null)
       {
-         copilotStatusHandler_.removeHandler();
-         copilotStatusHandler_ = null;
+         assistantRuntimeStatusHandler_.removeHandler();
+         assistantRuntimeStatusHandler_ = null;
       }
       super.onUnload();
    }
@@ -231,26 +225,22 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
          public void onChange(ChangeEvent event)
          {
             String value = selAssistant_.getValue();
-            if (value.equals(UserPrefsAccessor.RSTUDIO_ASSISTANT_NONE))
+            if (value.equals(UserPrefsAccessor.ASSISTANT_NONE))
             {
                assistantDetailsPanel_.setWidget(nonePanel_);
                copilotTosPanel_.setVisible(false);
             }
-            else if (value.equals(UserPrefsAccessor.RSTUDIO_ASSISTANT_POSIT_AI))
+            else if (value.equals(UserPrefsAccessor.ASSISTANT_POSIT))
             {
                assistantDetailsPanel_.setWidget(positAiPanel_);
                copilotTosPanel_.setVisible(false);
+               refresh(UserPrefsAccessor.ASSISTANT_POSIT);
             }
-            else if (value.equals(UserPrefsAccessor.RSTUDIO_ASSISTANT_COPILOT))
+            else if (value.equals(UserPrefsAccessor.ASSISTANT_COPILOT))
             {
                assistantDetailsPanel_.setWidget(copilotPanel_);
                copilotTosPanel_.setVisible(true);
-               // Refresh Copilot status when panel is shown
-               if (!copilotRefreshed_)
-               {
-                  refresh();
-                  copilotRefreshed_ = true;
-               }
+               refresh(UserPrefsAccessor.ASSISTANT_COPILOT);
             }
          }
       };
@@ -264,14 +254,14 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
       VerticalPanel panel = new VerticalPanel();
 
       // Show what global assistant is currently active
-      String globalAssistant = prefs_.rstudioAssistant().getGlobalValue();
+      String globalAssistant = prefs_.assistant().getGlobalValue();
       String globalAssistantName;
-      if (globalAssistant.equals(UserPrefsAccessor.RSTUDIO_ASSISTANT_COPILOT))
-         globalAssistantName = prefsConstants_.rstudioAssistantEnum_copilot();
-      else if (globalAssistant.equals(UserPrefsAccessor.RSTUDIO_ASSISTANT_POSIT_AI))
-         globalAssistantName = prefsConstants_.rstudioAssistantEnum_posit_ai();
+      if (globalAssistant.equals(UserPrefsAccessor.ASSISTANT_COPILOT))
+         globalAssistantName = prefsConstants_.assistantEnum_copilot();
+      else if (globalAssistant.equals(UserPrefsAccessor.ASSISTANT_POSIT))
+         globalAssistantName = prefsConstants_.assistantEnum_posit();
       else
-         globalAssistantName = prefsConstants_.rstudioAssistantEnum_none();
+         globalAssistantName = prefsConstants_.assistantEnum_none();
 
       Label lblInfo = new Label(constants_.projectAssistantDefaultInfo(globalAssistantName));
       panel.add(spaced(lblInfo));
@@ -293,7 +283,7 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
       if (session_.getSessionInfo().getCopilotEnabled())
       {
          HorizontalPanel statusPanel = new HorizontalPanel();
-         statusPanel.add(lblCopilotStatus_);
+         statusPanel.add(lblAssistantStatus_);
          for (SmallButton button : statusButtons_)
             statusPanel.add(button);
          panel.add(spaced(statusPanel));
@@ -313,20 +303,22 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
          @Override
          public void onClick(ClickEvent event)
          {
-            copilot_.onCopilotSignIn((response) -> refresh());
+            String selectedType = getSelectedAssistantType();
+            assistant_.signIn(selectedType, (response) -> refresh(selectedType));
          }
       });
-      
+
       btnSignOut_.addClickHandler(new ClickHandler()
       {
-         
+
          @Override
          public void onClick(ClickEvent event)
          {
-            copilot_.onCopilotSignOut((response) -> refresh());
+            String selectedType = getSelectedAssistantType();
+            assistant_.signOut(selectedType, (response) -> refresh(selectedType));
          }
       });
-      
+
       btnActivate_.addClickHandler(new ClickHandler()
       {
          @Override
@@ -336,13 +328,13 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
             Window.open(href, "_blank", "");
          }
       });
-      
+
       btnRefresh_.addClickHandler(new ClickHandler()
       {
          @Override
          public void onClick(ClickEvent event)
          {
-            refresh();
+            refresh(getSelectedAssistantType());
          }
       });
       
@@ -352,86 +344,107 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
          public void onClick(ClickEvent event)
          {
             ProgressIndicator indicator = getProgressIndicator();
-            indicator.onProgress(constants_.copilotDiagnosticReportProgressLabel());
-            copilot_.onCopilotDiagnostics(() ->
+            indicator.onProgress(constants_.assistantDiagnosticReportProgressLabel());
+            assistant_.showDiagnostics(getSelectedAssistantType(), () ->
             {
                indicator.onCompleted();
             });
          }
-      }); 
+      });
+   }
+
+   private String getSelectedAssistantType()
+   {
+      // For project settings, "none" means use default (global preference)
+      // Map it to the actual global preference value
+      String selected = selAssistant_.getValue();
+      if (selected.equals(UserPrefsAccessor.ASSISTANT_NONE))
+      {
+         return prefs_.assistant().getGlobalValue();
+      }
+      return selected;
    }
    
    private void refresh()
    {
+      refresh("");
+   }
+
+   private void refresh(String assistantType)
+   {
       hideButtons();
-      
-      server_.copilotStatus(new ServerRequestCallback<CopilotStatusResponse>()
+
+      // Use overloaded method to pass assistantType if provided
+      ServerRequestCallback<AssistantStatusResponse> callback = new ServerRequestCallback<AssistantStatusResponse>()
       {
          @Override
-         public void onResponseReceived(CopilotStatusResponse response)
+         public void onResponseReceived(AssistantStatusResponse response)
          {
             hideButtons();
-            
+
             if (response == null)
             {
-               lblCopilotStatus_.setText(constants_.copilotUnexpectedError());
+               lblAssistantStatus_.setText(constants_.assistantUnexpectedError());
             }
             else if (response.result == null)
             {
-               if (response.error != null && response.error.getCode() == CopilotConstants.ErrorCodes.AGENT_NOT_INITIALIZED)
+               if (response.error != null && response.error.getCode() == AssistantConstants.ErrorCodes.AGENT_NOT_INITIALIZED)
                {
-                  // Copilot still starting up, so wait a second and refresh again
+                  // Assistant still starting up, so wait a second and refresh again
                   SingleShotTimer.fire(1000, () -> {
-                     refresh();
+                     refresh(assistantType);
                   });
                }
-               else if (response.error != null && response.error.getCode() != CopilotConstants.ErrorCodes.AGENT_SHUT_DOWN)
+               else if (response.error != null && response.error.getCode() != AssistantConstants.ErrorCodes.AGENT_SHUT_DOWN)
                {
-                  lblCopilotStatus_.setText(constants_.copilotStartupError());
+                  lblAssistantStatus_.setText(constants_.assistantStartupError());
+                  showButtons(btnRefresh_, btnDiagnostics_);
                }
-               else if (CopilotResponseTypes.CopilotAgentNotRunningReason.isError(response.reason))
+               else if (AssistantResponseTypes.AssistantAgentNotRunningReason.isError(response.reason))
                {
                   int reason = (int) response.reason.valueOf();
-                  lblCopilotStatus_.setText(CopilotResponseTypes.CopilotAgentNotRunningReason.reasonToString(reason));
-               }
-               else if (prefs_.copilotEnabled().getValue())
-               {
-                  lblCopilotStatus_.setText(constants_.copilotAgentNotRunning());
+                  lblAssistantStatus_.setText(AssistantResponseTypes.AssistantAgentNotRunningReason.reasonToString(reason, Assistant.getDisplayName(assistantType)));
+                  showButtons(btnRefresh_, btnDiagnostics_);
                }
                else
                {
-                  lblCopilotStatus_.setText(constants_.copilotAgentNotEnabled());
+                  lblAssistantStatus_.setText(constants_.assistantAgentNotRunning());
+                  showButtons(btnSignIn_, btnRefresh_, btnDiagnostics_);
                }
             }
-            else if (response.result.status == CopilotConstants.STATUS_OK ||
-                     response.result.status == CopilotConstants.STATUS_ALREADY_SIGNED_IN)
+            else if (response.result.status == AssistantConstants.STATUS_OK ||
+                     response.result.status == AssistantConstants.STATUS_ALREADY_SIGNED_IN)
             {
                showButtons(btnSignOut_, btnRefresh_, btnDiagnostics_);
-               lblCopilotStatus_.setText(constants_.copilotSignedInAsLabel(response.result.user));
+               lblAssistantStatus_.setText(constants_.assistantSignedInAsLabel(response.result.user));
             }
-            else if (response.result.status == CopilotConstants.STATUS_NOT_AUTHORIZED)
+            else if (response.result.status == AssistantConstants.STATUS_NOT_AUTHORIZED)
             {
                showButtons(btnActivate_, btnSignOut_, btnRefresh_, btnDiagnostics_);
-               lblCopilotStatus_.setText(constants_.copilotAccountNotActivated(response.result.user));
+               lblAssistantStatus_.setText(constants_.copilotAccountNotActivated(response.result.user));
             }
-            else if (response.result.status == CopilotConstants.STATUS_NOT_SIGNED_IN)
+            else if (response.result.status == AssistantConstants.STATUS_NOT_SIGNED_IN)
             {
                showButtons(btnSignIn_, btnRefresh_, btnDiagnostics_);
-               lblCopilotStatus_.setText(constants_.copilotNotSignedIn());
+               lblAssistantStatus_.setText(constants_.assistantNotSignedIn());
             }
             else
             {
-               String message = constants_.copilotUnknownResponse(JSON.stringify(response));
-               lblCopilotStatus_.setText(message);
+               String message = constants_.assistantUnknownResponse(JSON.stringify(response));
+               lblAssistantStatus_.setText(message);
             }
          }
-         
+
          @Override
          public void onError(ServerError error)
          {
             Debug.logError(error);
          }
-      });
+      };
+
+      // If no assistantType specified, use current preference
+      String type = assistantType.isEmpty() ? prefs_.assistant().getGlobalValue() : assistantType;
+      server_.assistantStatus(type, callback);
    }
 
    @Override
@@ -443,7 +456,7 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
       // Map "default" (or null/empty) to "none" which represents "(Default)" in UI
       String projectAssistant = options.getAssistantOptions().assistant;
       if (projectAssistant == null || projectAssistant.isEmpty() || projectAssistant.equals("default"))
-         selAssistant_.setValue(UserPrefsAccessor.RSTUDIO_ASSISTANT_NONE);
+         selAssistant_.setValue(UserPrefsAccessor.ASSISTANT_NONE);
       else
          selAssistant_.setValue(projectAssistant);
 
@@ -451,10 +464,9 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
       initModel();
 
       // Only refresh Copilot status if Copilot is the selected assistant
-      if (selAssistant_.getValue().equals(UserPrefsAccessor.RSTUDIO_ASSISTANT_COPILOT))
+      if (selAssistant_.getValue().equals(UserPrefsAccessor.ASSISTANT_COPILOT))
       {
          refresh();
-         copilotRefreshed_ = true;
       }
    }
    
@@ -490,9 +502,7 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
    
    // State
    private RProjectOptions options_;
-   private HandlerRegistration copilotStatusHandler_;
-   private boolean copilotStarted_ = false; // did Copilot get started while the dialog was open?
-   private boolean copilotRefreshed_ = false; // has Copilot status been refreshed for this pane instance?
+   private HandlerRegistration assistantRuntimeStatusHandler_;
 
    // Assistant panels (created in initDisplay)
    private VerticalPanel nonePanel_;
@@ -503,7 +513,7 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
    // UI
    private final SelectWidget selAssistant_;
    private final SimplePanel assistantDetailsPanel_;
-   private final Label lblCopilotStatus_;
+   private final Label lblAssistantStatus_;
    private final List<SmallButton> statusButtons_;
    private final SmallButton btnSignIn_;
    private final SmallButton btnSignOut_;
@@ -517,8 +527,8 @@ public class ProjectAssistantPreferencesPane extends ProjectPreferencesPane
    private final EventBus events_;
    private final Session session_;
    private final UserPrefs prefs_;
-   private final Copilot copilot_;
-   private final CopilotServerOperations server_;
+   private final Assistant assistant_;
+   private final AssistantServerOperations server_;
    private final ProjectsServerOperations projectServer_;
    
    private static final AssistantPreferencesPane.Resources RES = AssistantPreferencesPane.RES;
