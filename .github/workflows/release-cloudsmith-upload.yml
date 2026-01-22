@@ -1,0 +1,42 @@
+name: Release Cloudsmith Upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      os-version:
+        description: 'RStudio OS version (e.g., 2026.01.0+392)'
+        required: true
+        type: string
+      pro-version:
+        description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+        required: true
+        type: string
+      current-release-branch:
+        description: 'Current release branch (e.g., globemaster-allium)'
+        required: false
+        type: string
+        default: 'globemaster-allium'
+      dry-run:
+        description: 'Run in dry-run mode (download and check but do not upload)'
+        required: false
+        type: boolean
+        default: true
+  
+
+permissions:
+  contents: read
+
+jobs:
+  cloudsmith-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out rstudio-pro repository
+        uses: actions/checkout@v6
+
+      - name: Upload binaries to Cloudsmith
+        uses: ./.github/actions/release/cloudsmith/upload-binaries
+        with:
+          os-version: ${{ inputs.os-version }}
+          pro-version: ${{ inputs.pro-version }}
+          current-release-branch: ${{ inputs.current-release-branch }}
+          dry-run: ${{ inputs.dry-run }}

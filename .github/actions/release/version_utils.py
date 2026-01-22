@@ -10,18 +10,24 @@ class ProVersion:
 
     Example: "2026.01.0+392.pro5"
     - short_version: "2026.01.0"
+    - build_number: 392
+    - pro_number: 5
     - build_info: "392.pro5"
     - full_version: "2026.01.0+392.pro5"
     - file_version: "2026.01.0-392.pro5" (with dash instead of plus)
     - year: 2026
     - month: 1
+    - patch: 0
     """
     short_version: str    # "2026.01.0"
-    build_info: str       # "392.pro5"
+    build_number: int     # 392
+    pro_number: int       # 5
     full_version: str     # "2026.01.0+392.pro5"
     file_version: str     # "2026.01.0-392.pro5"
     year: int             # 2026
     month: int            # 1
+    patch: int            # 0
+    build_info: str       # "392.pro5"
 
 
 @dataclass
@@ -29,14 +35,28 @@ class OsVersion:
     """
     Parsed components of an OS version.
 
-    Example: "2026.01.0+392" or "2026.01"
+    Example: "2026.01.0+392"
+    - short_version: "2026.01.0"
+    - build_number: 392
+    - full_version: "2026.01.0+392"
+    - file_version: "2026.01.0-392" (with dash instead of plus)
     - year: 2026
     - month: 1
-    - year_month: "2026.01"
+    - patch: 0
+    - year_month: "2026.01" (for backward compatibility)
     """
+    short_version: str    # "2026.01.0"
+    build_number: int     # 392
+    full_version: str     # "2026.01.0+392"
+    file_version: str     # "2026.01.0-392"
     year: int             # 2026
     month: int            # 1
-    year_month: str       # "2026.01"
+    patch: int            # 0
+
+    @property
+    def year_month(self) -> str:
+        """Year and month in YYYY.MM format"""
+        return f"{self.year}.{self.month:02d}"
 
 
 def parse_pro_version(version: str) -> ProVersion:
@@ -58,9 +78,13 @@ def parse_pro_version(version: str) -> ProVersion:
         '2026.01.0'
         >>> v.year
         2026
+        >>> v.build_number
+        392
+        >>> v.pro_number
+        5
     """
     # Validate format: YYYY.MM.P+BBB.proN
-    pattern = r'^(\d{4})\.(\d{2})\.(\d+)\+(\d+\.pro\d+)$'
+    pattern = r'^(\d{4})\.(\d{2})\.(\d+)\+(\d+)\.pro(\d+)$'
     match = re.match(pattern, version)
 
     if not match:
@@ -71,67 +95,113 @@ def parse_pro_version(version: str) -> ProVersion:
 
     year = int(match.group(1))
     month = int(match.group(2))
-    patch = match.group(3)
-    build_info = match.group(4)
+    patch = int(match.group(3))
+    build_number = int(match.group(4))
+    pro_number = int(match.group(5))
 
     # Validate month
     if month < 1 or month > 12:
         raise ValueError(f"Invalid month in version: {version}")
 
     short_version = f"{year}.{month:02d}.{patch}"
+    build_info = f"{build_number}.pro{pro_number}"
     file_version = f"{short_version}-{build_info}"
 
     return ProVersion(
         short_version=short_version,
+        build_number=build_number,
+        pro_number=pro_number,
         build_info=build_info,
         full_version=version,
         file_version=file_version,
         year=year,
-        month=month
+        month=month,
+        patch=patch
     )
 
 
 def parse_os_version(version: str) -> OsVersion:
     """
-    Parse an OS version string to extract year and month.
+    Parse an OS version string.
 
     Args:
-        version: Version string like "2026.01.0-392" or "2026.01"
+        version: Version string like "2026.01.0+392", "2026.01.0-392", or "2026.01"
 
     Returns:
-        OsVersion with year, month, and year_month fields
+        OsVersion with all version components
 
     Raises:
         ValueError: If version format is invalid
 
     Examples:
-        >>> v = parse_os_version("2026.01.0-392")
+        >>> v = parse_os_version("2026.01.0+392")
         >>> v.year
         2026
         >>> v.month
         1
-        >>> v.year_month
-        '2026.01'
+        >>> v.short_version
+        '2026.01.0'
+        >>> v.build_number
+        392
     """
-    # Extract YYYY.MM from various formats
-    match = re.match(r'^(\d{4})\.(\d{2})', version)
-    if not match:
-        raise ValueError(
-            f"Invalid version format: {version}. "
-            "Expected format like YYYY.MM or YYYY.MM.0-123"
+    # Try full format with + or -: YYYY.MM.P+BBB or YYYY.MM.P-BBB
+    full_pattern = r'^(\d{4})\.(\d{2})\.(\d+)[+\-](\d+)(?:\.pro\d+)?$'
+    match = re.match(full_pattern, version)
+
+    if match:
+        year = int(match.group(1))
+        month = int(match.group(2))
+        patch = int(match.group(3))
+        build_number = int(match.group(4))
+
+        # Validate month
+        if month < 1 or month > 12:
+            raise ValueError(f"Invalid month in version: {version}")
+
+        short_version = f"{year}.{month:02d}.{patch}"
+        full_version = f"{short_version}+{build_number}"
+        file_version = f"{short_version}-{build_number}"
+
+        return OsVersion(
+            short_version=short_version,
+            build_number=build_number,
+            full_version=full_version,
+            file_version=file_version,
+            year=year,
+            month=month,
+            patch=patch
         )
 
-    year = int(match.group(1))
-    month = int(match.group(2))
+    # Try short format: YYYY.MM or YYYY.MM.P
+    short_pattern = r'^(\d{4})\.(\d{2})(?:\.(\d+))?$'
+    match = re.match(short_pattern, version)
 
-    # Validate month
-    if month < 1 or month > 12:
-        raise ValueError(f"Invalid month in version: {version}")
+    if match:
+        year = int(match.group(1))
+        month = int(match.group(2))
+        patch = int(match.group(3)) if match.group(3) else 0
 
-    return OsVersion(
-        year=year,
-        month=month,
-        year_month=f"{year}.{month:02d}"
+        # Validate month
+        if month < 1 or month > 12:
+            raise ValueError(f"Invalid month in version: {version}")
+
+        short_version = f"{year}.{month:02d}.{patch}"
+        full_version = f"{short_version}+0"
+        file_version = f"{short_version}-0"
+
+        return OsVersion(
+            short_version=short_version,
+            build_number=0,
+            full_version=full_version,
+            file_version=file_version,
+            year=year,
+            month=month,
+            patch=patch
+        )
+
+    raise ValueError(
+        f"Invalid version format: {version}. "
+        "Expected format like YYYY.MM, YYYY.MM.P, or YYYY.MM.P+BBB"
     )
 
 

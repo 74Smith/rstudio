@@ -20,6 +20,10 @@ class TestParseProVersion:
         assert version_info.short_version == '2026.01.0'          # short version
         assert version_info.year == 2026
         assert version_info.month == 1
+        assert version_info.patch == 0
+        assert version_info.build_number == 392
+        assert version_info.pro_number == 5
+        assert version_info.build_info == '392.pro5'
 
     def test_parse_another_valid_version(self):
         """Test parsing another valid pro version."""
@@ -80,6 +84,11 @@ class TestParseOsVersion:
         assert isinstance(os_version, OsVersion)
         assert os_version.year == 2026
         assert os_version.month == 1
+        assert os_version.patch == 0
+        assert os_version.build_number == 392
+        assert os_version.short_version == '2026.01.0'
+        assert os_version.full_version == '2026.01.0+392'
+        assert os_version.file_version == '2026.01.0-392'
         assert os_version.year_month == '2026.01'
 
     def test_parse_short_os_version(self):

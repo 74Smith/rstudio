@@ -320,7 +320,7 @@ def test_rstudio_checkout_hash_dry_run():
 def test_rstudio_update_release_notes():
     output_writer = mock_output_writer()
     release = "2024.12.0+100.pro1"
-    flower_name = "test-flower"
+    current_release_branch = "test-flower"
 
     # Create temp files for release notes and news file
     release_notes_tmp = tempfile.NamedTemporaryFile(delete=False, mode='w')
@@ -348,13 +348,13 @@ def test_rstudio_update_release_notes():
 
         local_repo.file_path = MagicMock(side_effect=file_path_side_effect)
 
-        rstudio_update_release_notes(output_writer, 1, local_repo, release, flower_name)
+        rstudio_update_release_notes(output_writer, 1, local_repo, release, current_release_branch)
 
         with open(release_notes_tmp.name, 'r') as f:
             content = f.read()
 
         assert "## 2024.12.0" in content
-        assert "test flower" in content.lower()  # flower_name_pretty converts "test-flower" to "Test Flower"
+        assert "test flower" in content.lower()  # current_release_branch_pretty converts "test-flower" to "Test Flower"
         assert "New feature 1" in content
 
     finally:
@@ -374,7 +374,7 @@ def test_rstudio_update_release_notes():
 def test_rstudio_pro_update_admin_guide_slurm_integration():
     output_writer = mock_output_writer()
     release = "2024.12.0+100.pro1"
-    flower_name = "test-flower"
+    current_release_branch = "test-flower"
 
     slurm_tmp = tempfile.NamedTemporaryFile(delete=False, mode='w')
     try:
@@ -384,7 +384,7 @@ def test_rstudio_pro_update_admin_guide_slurm_integration():
         local_repo = LocalRepo("test/repo", "main")
         local_repo.file_path = MagicMock(return_value=slurm_tmp.name)
 
-        rstudio_pro_update_admin_guide_slurm_integration(output_writer, 1, local_repo, release, flower_name)
+        rstudio_pro_update_admin_guide_slurm_integration(output_writer, 1, local_repo, release, current_release_branch)
 
         with open(slurm_tmp.name, 'r') as f:
             content = f.read()
@@ -485,7 +485,7 @@ def test_rstudio_aws_main_update_redirects():
 def test_rstudio_latest_builds_create_release_file():
     output_writer = mock_output_writer()
     release = "2024.12.0+100.pro1"
-    flower_name = "test-flower"
+    current_release_branch = "test-flower"
 
     local_repo = LocalRepo("test/repo", "main")
 
@@ -496,10 +496,10 @@ def test_rstudio_latest_builds_create_release_file():
         # Mock file_path to return tmpdir with trailing slash for string concatenation
         local_repo.file_path = MagicMock(return_value=tmpdir + "/")
 
-        rstudio_latest_builds_create_release_file(output_writer, 1, local_repo, flower_name, release)
+        rstudio_latest_builds_create_release_file(output_writer, 1, local_repo, current_release_branch, release)
 
         # Check that file was created
-        expected_path = os.path.join(tmpdir, f"content/rstudio/{flower_name}/release/{release}.md")
+        expected_path = os.path.join(tmpdir, f"content/rstudio/{current_release_branch}/release/{release}.md")
         assert os.path.exists(expected_path)
 
         with open(expected_path, 'r') as f:

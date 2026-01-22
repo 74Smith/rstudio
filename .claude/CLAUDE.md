@@ -50,6 +50,13 @@ The RStudio Pro repository is organized into multiple services written in differ
 
 - MOST repos are private - so you need to use `gh` to access them.
 
+## Git Policy
+
+- **NEVER** commit changes using `git commit`
+- **NEVER** push changes to the remote repository using `git push`
+- Always let the user review, commit, and push changes manually
+- If the user asks you to commit or push, remind them of this policy and let them do it manually
+
 ## GitHub Actions Workflows
 
 GitHub Actions workflows are organized in `.github/workflows/`:
