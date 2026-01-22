@@ -69,7 +69,7 @@ Error activeSessions(std::unique_ptr<r_util::ActiveSessions>* pActiveSessions)
 
    std::shared_ptr<IActiveSessionsStorage> storage;
    if (options().sessionUseFileStorage())
-      storage.reset(new FileActiveSessionsStorage(scratchPath));
+      storage.reset(new FileActiveSessionsStorage(scratchPath, session::filePathToProjectId(options().userScratchPath(), options().sharedStoragePath())));
    else
    {
       User user;
@@ -959,14 +959,6 @@ std::string getReliableActivityState(boost::shared_ptr<r_util::ActiveSession> pS
    if (res.empty())
       LOG_WARNING_MESSAGE("Returning empty activity state for session: " + pSession->id());
    return res;
-}
-
-std::string getSessionUrlForScope(r_util::SessionScope scope, const std::string& hostPageUrl)
-{
-   if (hostPageUrl.empty())
-      return r_util::urlPathForSessionScope(scope);
-   else
-      return createSessionUrl(hostPageUrl, scope);
 }
 
 r_util::SessionScope getSessionScopeForSession(boost::shared_ptr<r_util::ActiveSession> pSession)

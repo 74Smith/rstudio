@@ -20,10 +20,12 @@
 
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixGroup.hpp>
+#include <core/system/User.hpp>
 #include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/ChunkProxy.hpp>
+#include <core/http/CSRFToken.hpp>
 #include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/SocketProxy.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
@@ -33,6 +35,7 @@
 #include <core/collection/LruCache.hpp>
 #include <shared_core/SafeConvert.hpp>
 #include <core/Thread.hpp>
+#include <core/text/TemplateFilter.hpp>
 
 #include <server_core/UrlPorts.hpp>
 #include <server_core/http/LocalhostAsyncClient.hpp>
@@ -44,6 +47,7 @@
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerObject.hpp>
+#include <server/DBSessionStoragePolicy.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
@@ -54,10 +58,13 @@
 #include <session/SessionWorkspaces.hpp>
 
 #include "../ServerJobLauncher.hpp"
+#include "../ServerJobLauncherRpc.hpp"
 #include "../ServerMultiSession.hpp"
 #include "../JobLauncherVerification.hpp"
 
 #include "../job_launcher/LauncherClient.hpp"
+
+#include "../workbench-api/WorkbenchApi.hpp"
 
 #define kMinutesPerDay 1440
 
@@ -359,7 +366,7 @@ void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContex
        !pContext->context().scope.isPositron())
    {
       // regular R IDE sessions redirect via a JSON RPC mechanism
-      if (resumeSession)
+      if (resumeSession && !pContext->context().scope.isWorkspaces())
       {
          // append session id to the home url so the home page will prompt the user
          // to restart this particular session
@@ -1749,6 +1756,593 @@ Error getLauncherSessionEndpoints(const std::string& sessionId,
             true);
 }
 
+void handleWorkspacesNewSessionUrlRequest(const boost::shared_ptr<http::AsyncConnection>& pConnection, const std::string& username)
+{
+   json::Value body;
+
+   LOG_DEBUG_MESSAGE("- Start workspaces new session url: " + pConnection->request().debugInfo());
+
+   core::system::User user;
+   Error userError = system::getUserFromUsername(username, user);
+   if (userError)
+   {
+      pConnection->response().setError(userError);
+      pConnection->writeResponse();
+      return;
+   }
+
+   // get the host page url
+   std::string hostPageUrl = pConnection->request().headerValue("referer");
+
+   // default to creating a new empty session in the home directory
+   std::string projectId;
+   std::string workingDir("~");
+   std::string workbench(kWorkbenchRStudio);
+   std::string path, name, workspace;
+   json::Value launchParamsVal;
+   json::Object launchParams;
+
+   // read session creation parameters if present
+   json::Value params;
+   if (!params.parse(pConnection->request().body()) && params.isObject())
+   {
+      // we'll use defaults if empty, but if parameters are present, enforce that they're what we
+      // expect
+      const json::Object& paramObj = params.getObject();
+      Error error = json::readObject(paramObj, "working_directory", workingDir);
+
+      if (!error)
+         error = json::getOptionalParam(paramObj, "project_id", std::string(), &projectId);
+      if (error)
+      {
+         pConnection->response().setError(error);
+         pConnection->writeResponse();
+         return;
+      }
+
+      // read launch parameters if present
+      auto it = paramObj.find("launch_parameters");
+      if (it != paramObj.end())
+      {
+         launchParamsVal = (*it).getValue();
+      }
+
+      // determine workbench type (defaulting to R session)
+      it = paramObj.find("workbench");
+      if (it != paramObj.end())
+      {
+         workbench = (*it).getValue().getString();
+      }
+
+      error = json::getOptionalParam(paramObj, "path", std::string(), &path);
+      if (error)
+      {
+         pConnection->response().setError(error);
+         pConnection->writeResponse();
+         return;
+      }
+
+      error = json::getOptionalParam(paramObj, "name", std::string(), &name);
+      if (error)
+      {
+         pConnection->response().setError(error);
+         pConnection->writeResponse();
+         return;
+      }
+      bool use_prefix;
+      error = json::getOptionalParam(paramObj, "use_prefix", true, &use_prefix);
+      if (error)
+      {
+         pConnection->response().setError(error);
+         pConnection->writeResponse();
+         return;
+      }
+      if (!use_prefix) // Ignore the referer header when this comes from the api
+         hostPageUrl = std::string();
+
+      error = json::getOptionalParam(paramObj, "workspace", std::string(), &workspace);
+      if (error)
+      {
+         pConnection->response().setError(error);
+         pConnection->writeResponse();
+         return;
+      }
+   }
+
+   std::string newSessionId = storage::allocateSessionId();
+   if (projectId.empty() && !workingDir.empty())
+      LOG_DEBUG_MESSAGE("No project id but have a workingDir - need a way to find the projectId!");
+      //projectId = storage::lookupProjectIdForDirectory(username, workingDir);
+
+   std::string newSessionProjectId = projectId;
+   // Take off the user id (5 chars) as they get added below
+   if (newSessionProjectId.size() > 8)
+       newSessionProjectId = newSessionProjectId.substr(newSessionProjectId.size() - 8);
+
+   // Note: Not adding the VS Code folder query params here because it seems like this URL is not used but maybe it should be here for consistency...
+   std::string newSessionUrl = r_util::getSessionUrlForScope(r_util::getSessionScope(workbench, newSessionId, newSessionProjectId, user.getUserId()), hostPageUrl);
+
+   // append any query parameters to the URL
+   if (pConnection->request().queryParams().size() > 0)
+   {
+      std::string queryString;
+      http::util::buildQueryString(pConnection->request().queryParams(), &queryString);
+      newSessionUrl += "?" + queryString;
+   }
+
+   std::string label = workbench + " Session";
+   if (launchParamsVal.isObject())
+   {
+      launchParams = launchParamsVal.getObject();
+      Error error = json::getOptionalParam(launchParams, "name", label, &label);
+      if (error)
+         LOG_DEBUG_MESSAGE("Error getting name from launch params");
+   }
+
+   size_t numAffectedRows = 0;
+   Error error = storage::recordSessionLaunch(newSessionId, user.getUserId(), username, workbench, newSessionProjectId, FilePath(workingDir), label, launchParams, &numAffectedRows);
+   if (error)
+   {
+      pConnection->response().setError(error);
+      pConnection->writeResponse();
+      return;
+   }
+   if (numAffectedRows == 0)
+      LOG_DEBUG_MESSAGE("Attempt to record new session failed - did not insert a new row for: " + username + ":" + newSessionId);
+
+   // create result object
+   json::Object result;
+   result["url"] = newSessionUrl;
+   result["id"] = newSessionId;
+   result["project_id"] = newSessionProjectId;
+
+   // return the new URL and ID
+   pConnection->response().setNoCacheHeaders();
+   pConnection->response().setContentType("application/json");
+   std::stringstream str;
+   result.write(str);
+   pConnection->response().setBody(str);
+
+   LOG_DEBUG_MESSAGE("-- Response for new session url: " + newSessionUrl + " for: " + pConnection->request().debugInfoFinal());
+
+   pConnection->writeResponse();
+}
+
+void handleWorkspacesShutdownSessionsRequest(const boost::shared_ptr<http::AsyncConnection>& pConnection, const std::string& username, bool killSession)
+{
+   json::Value body;
+
+   const core::http::Request& request = pConnection->request();
+   core::http::Response& response = pConnection->response();
+
+   if (request.queryParams().size() <= 0)
+   {
+      // if there are no sessions to be shutdown, return an error
+      response.setError(http::status::BadRequest, "No sessions specified");
+      pConnection->writeResponse();
+      return;
+   }
+
+   auto onAbortComplete = [](const http::Response &response)
+   {
+      LOG_DEBUG_MESSAGE("Abort session complete with response status: " + response.statusCode());
+   };
+
+   // Error trying to stop or abort a session - log the error as we have already responded
+   http::ErrorHandler onSessionRequestError = [=](const core::Error& error)
+   {
+      LOG_DEBUG_MESSAGE("Request to stop session failed: " + error.asString());
+      LOG_ERROR(error);
+   };
+
+   // get the sessions to shutdown
+   std::string sessionIds = request.queryParamValue("sessionIds");
+   std::string cookieHeader = request.headerValue("Cookie");
+   std::string csrfToken = request.cookieValue(kCSRFTokenCookie);
+
+   // build a vector of session ids to shutdown
+   std::vector<std::string> sessionsToShutdown;
+   boost::split(sessionsToShutdown, sessionIds, boost::is_any_of(","));
+
+   for (auto sessionId : sessionsToShutdown)
+   {
+      auto onJobComplete = [=]()
+      {
+         LOG_DEBUG_MESSAGE("Shutdown sessions for: " + username + ":" + sessionId + " successful");
+      };
+
+      http::ErrorHandler onGetJobError = [=](const core::Error& error)
+      {
+         // Job does not exist - clear the active_session_metadata record and return success
+         if (error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound)
+         {
+            size_t removedCount = 0;
+            Error dbError = storage::deleteActiveSessionRecord(sessionId, &removedCount);
+            if (!dbError)
+            {
+               if (removedCount == 0)
+                  LOG_DEBUG_MESSAGE("Failed to remove session record with no job for: " + username + ":" + sessionId);
+               else
+                  LOG_DEBUG_MESSAGE("Removed session record with no job for: " + username + ":" + sessionId);
+
+               pConnection->response().setStatusCode(http::status::Ok);
+               pConnection->writeResponse();
+            }
+            else
+            {
+               dbError.addProperty("description", "DB error deleting sesson record for: " + sessionId + ":" + username);
+               LOG_ERROR(dbError);
+               pConnection->response().setError(dbError);
+               pConnection->writeResponse();
+            }
+         }
+         else
+         {
+            Error resError = error;
+            resError.addProperty("description", "Error looking up job for stop session: " + sessionId + ":" + username);
+
+            // Error trying to find the job to stop - respond with an error back to the browser.
+            LOG_ERROR(resError);
+            pConnection->response().setError(resError);
+            pConnection->writeResponse();
+         }
+      };
+
+      // get the job for the session
+      Error error = job_launcher::launcherClient()->getSessionJob(
+         sessionId,
+         username,
+         true,
+         false,
+         [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+         {
+            using namespace rstudio::job_launcher;
+
+             // Jobs that haven't started yet we cancel, while those that have get
+             // a SIGKILL equivalent (if requested).
+             bool jobRunning = (pJob->status == impls::Job::Status::Running);
+             if (!jobRunning || killSession)
+             {
+                LOG_DEBUG_MESSAGE("Terminating job: " + pJob->id + " for: " + pConnection->request().debugInfo());
+
+                job_launcher::launcherClient()->commandJob(pJob->id,
+                                             username,
+                                             jobRunning
+                                                 ? client::JobOperationKill
+                                                 : client::JobOperationCancel,
+                                             onJobComplete,
+                                             onSessionRequestError);
+                return;
+             }
+
+             // Otherwise we gracefully shut down the session. For RStudio Pro this
+             // means sending an "abort" RPC call; for others we use a SIGTERM
+             // equivalent.
+             if (!pJob->hasTag(kLauncherJupyterSessionTag) &&
+                 !pJob->hasTag(kLauncherVSCodeSessionTag) &&
+                 !pJob->hasTag(kLauncherPositronSessionTag))
+             {
+                // send abort session RPC
+                core::json::Array params;
+                params.push_back(json::Value(sessionId));
+                params.push_back(json::Value(username));
+
+                // TODO: ideally we'd use quit_session here, wait a few seconds, then try abort, wait, then sig-term the job with Stop, then Kill.
+                job_launcher::sendRpcToSession(username, sessionId, cookieHeader, csrfToken, "abort", params, onAbortComplete, onSessionRequestError);
+             }
+             else
+             {
+                LOG_DEBUG_MESSAGE("Sending stop to job launcher for job: " + pJob->id + " for: " + pConnection->request().debugInfo());
+
+                job_launcher::launcherClient()->commandJob(pJob->id,
+                                             username,
+                                             client::JobOperationStop,
+                                             onJobComplete,
+                                             onSessionRequestError);
+            }
+
+            if (!rstudio::job_launcher::impls::Job::Status::isTerminal(pJob->status))
+               job_launcher::rpc::markSessionAsShuttingDown(sessionId, username);
+
+         }, onGetJobError);
+   }
+
+   response.setStatusCode(http::status::Ok);
+   pConnection->writeResponse();
+}
+
+void handleWorkspacesSuspendSessionsRequest(const boost::shared_ptr<http::AsyncConnection>& pConnection, const std::string& username)
+{
+   json::Value body;
+
+   const core::http::Request& request = pConnection->request();
+   core::http::Response& response = pConnection->response();
+
+   auto onSuspendComplete = [](const http::Response &response)
+   {
+      LOG_DEBUG_MESSAGE("Suspend session complete with response status: " + response.statusCode());
+   };
+
+   http::ErrorHandler onSessionRequestError = [=](const core::Error& error)
+   {
+      LOG_DEBUG_MESSAGE("Request to suspend session failed: " + error.asString());
+      LOG_ERROR(error);
+   };
+
+   std::string sessionIds = request.queryParamValue("sessionIds");
+   std::string cookieHeader = request.headerValue("Cookie");
+   std::string csrfToken = request.cookieValue(kCSRFTokenCookie);
+
+   if (sessionIds.empty())
+   {
+      // if there are no sessions to be suspended - return an error
+      response.setError(http::status::BadRequest, "No sessions specified");
+      pConnection->writeResponse();
+      return;
+   }
+
+   std::vector<std::string> sessionsToSuspend;
+   boost::split(sessionsToSuspend, sessionIds, boost::is_any_of(","));
+
+   for (auto sessionId : sessionsToSuspend)
+   {
+       // update activity_state in the database before telling the session since it will update it to 'saved' via rpc once it has finishing saving the data
+       storage::recordSessionSuspending(sessionId, username);
+
+       core::json::Array params;
+       params.push_back(json::Value(true));
+
+       job_launcher::sendRpcToSession(username, sessionId, cookieHeader, csrfToken, "suspend_session", params, onSuspendComplete, onSessionRequestError);
+   }
+
+   // notify homepage
+   api::handleUserJobStatusEvent(username);
+
+   response.setStatusCode(http::status::Ok);
+   pConnection->writeResponse();
+}
+
+void handleUpdateLaunchParams(const boost::shared_ptr<http::AsyncConnection>& pConnection, const std::string& username)
+{
+   const core::http::Request& request = pConnection->request();
+   core::http::Response& response = pConnection->response();
+
+   core::system::User user;
+   Error userError = system::getUserFromUsername(username, user);
+   if (userError)
+   {
+      response.setError(userError);
+      pConnection->writeResponse();
+      return;
+   }
+
+   std::string hostPageUrl = request.headerValue("referer");
+
+   json::Value params;
+   Error error = params.parse(request.body());
+   if (error)
+   {
+      LOG_ERROR(error);
+      response.setError(error);
+      pConnection->writeResponse();
+      return;
+   }
+   if (!params.isObject())
+   {
+      Error error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
+      LOG_ERROR(error);
+      response.setError(error);
+      pConnection->writeResponse();
+      return;
+   }
+
+   std::string sessionId;
+   json::Object launchParams;
+   error = json::readObject(params.getObject(),
+            "session_id", sessionId,
+            "launch_parameters", launchParams);
+   if (error)
+   {
+      LOG_ERROR(error);
+      response.setError(error);
+      pConnection->writeResponse();
+      return;
+   }
+
+   storage::ActiveSessionRecord activeSessionRecord;
+   error = storage::getActiveSessionRecord(sessionId, &activeSessionRecord);
+   if (error)
+   {
+      LOG_ERROR(error);
+      response.setError(error);
+      pConnection->writeResponse();
+      return;
+   }
+   if (activeSessionRecord.workbench_ != kWorkbenchRStudio)
+   {
+      Error error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
+      LOG_ERROR(error);
+      response.setError(error);
+      pConnection->writeResponse();
+      return;
+   }
+
+   error = storage::recordSessionResuming(username, sessionId, launchParams.write());
+   if (error)
+   {
+      LOG_ERROR(error);
+      response.setError(error);
+      pConnection->writeResponse();
+      return;
+   }
+
+   // notify the homepage
+   api::handleUserJobStatusEvent(username);
+
+   // In the DB the project column stores the projectId
+   std::string projectId = activeSessionRecord.project_.has_value() ? activeSessionRecord.project_.get() : kProjectNoneId;
+
+   std::string sessionUrl = r_util::getSessionUrlForScope(r_util::getSessionScope(kWorkbenchRStudio, sessionId, projectId, user.getUserId()), hostPageUrl);
+
+   // For api clients, responding with the url and project_id. The homepage stores these and doesn't look
+   // at the response but since you need at least the url to join, might as well return it here in case it
+   // has changed, and to keep users from having to keep it.
+   json::Object result;
+
+   result["url"] = sessionUrl;
+   result["project_id"] = projectId;
+
+   // return the new URL and ID
+   response.setNoCacheHeaders();
+   response.setContentType("application/json");
+   std::stringstream str;
+   result.write(str);
+   response.setBody(str);
+   response.setStatusCode(http::status::Ok);
+   pConnection->writeResponse();
+}
+
+void handleCloseProject(const boost::shared_ptr<http::AsyncConnection>& pConnection, const std::string& username)
+{
+   core::system::User user;
+   Error userError = system::getUserFromUsername(username, user);
+   if (userError)
+   {
+      pConnection->response().setError(userError);
+      pConnection->writeResponse();
+      return;
+   }
+
+   const core::http::Request& request = pConnection->request();
+   core::http::Response& response = pConnection->response();
+
+   std::string projectIdStr = request.queryParamValue("projectId");
+   if (projectIdStr.empty())
+   {
+      response.setError(http::status::BadRequest, "No projectId specified");
+      pConnection->writeResponse();
+      return;
+   }
+
+   core::r_util::ProjectId projectId(projectIdStr, user.getUserId());
+
+   core::Error error = storage::updateProjectClosedState(username, projectId.asString(), true);
+
+   if (error)
+   {
+      response.setError(error);
+   }
+   else
+   {
+      response.setStatusCode(http::status::Ok);
+      // this triggers a refresh of a pending workspaces/model request so we see the project go away right away
+      api::handleUserJobStatusEvent(username);
+   }
+
+   pConnection->writeResponse();
+}
+
+// An request handler handles homepage requests from rserver instead of rworkspaces. Returns true if it handles
+// the request, false if it should go to rworkspaces.
+bool handleWorkspacesRequest(const boost::shared_ptr<const http::Request>& pRequest,
+                             const boost::shared_ptr<http::AsyncConnection>& pConnection,
+                             const std::string& username)
+{
+   auto neo = boost::algorithm::starts_with(pRequest->virtualPath(), "/s");
+   std::string uri = pRequest->uri();
+   std::size_t pos = uri.find("?");
+   if (pos != std::string::npos)
+      uri.erase(pos);
+   const char * const kIndexFile = neo ? "index.html" :  "index.htm";
+   if (uri == kWorkspacesHome)
+      uri += kIndexFile;
+
+   core::FilePath wwwPath = getServerPathOption(kWorkspacesWwwPath);
+
+   auto filepath = neo ? wwwPath.completePath("../homepage/dist") : wwwPath;
+
+   std::string mainPage = std::string(kWorkspacesHome) + kIndexFile;
+
+   if (uri.find(kWorkspacesHomeModel) != std::string::npos)
+   {
+      api::handleWorkspacesModelRequest(pConnection, username);
+      return true;
+   }
+   else if (uri == kWorkspacesHomeNewSessionUrl)
+   {
+      handleWorkspacesNewSessionUrlRequest(pConnection, username);
+      return true;
+   }
+   else if (uri == kWorkspacesHomeShutdownSessions)
+   {
+      handleWorkspacesShutdownSessionsRequest(pConnection, username, false);
+      return true;
+   }
+   else if (uri == kWorkspacesHomeKillSessions)
+   {
+      handleWorkspacesShutdownSessionsRequest(pConnection, username, true);
+      return true;
+   }
+   else if (uri == kWorkspacesHomeSuspendSessions)
+   {
+      handleWorkspacesSuspendSessionsRequest(pConnection, username);
+      return true;
+   }
+   else if (uri == kWorkspacesHomeCloseProject)
+   {
+      handleCloseProject(pConnection, username);
+      return true;
+   }
+   else if (uri == kWorkspacesHomeUpdateLaunchParams)
+   {
+      handleUpdateLaunchParams(pConnection, username);
+   }
+   else if (uri == mainPage || uri == (kWorkspacesHome "debug.htm"))
+   {
+      // this is the main page, so run it through a filter
+      std::map<std::string, std::string> vars;
+
+      // read existing CSRF token
+      std::string csrfToken = core::http::getCSRFTokenCookie(*pRequest);
+      vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
+      vars["csrf_token_meta"] = kCSRFTokenCookie;
+
+      // pass admin legacy homepage setting to client
+      vars["admin_use_legacy_homepage"] = getServerBoolOption(kServerUseLegacyHomepage) ? "true" : "false";
+
+      // disable caching so the CSRF token isn't cached
+      pConnection->response().setNoCacheHeaders();
+
+      // return the index page with the token
+      pConnection->response().setFile(filepath.completePath(
+            uri.substr(uri.rfind('/') + 1)),
+            *pRequest, text::TemplateFilter(vars));
+
+      if (pConnection->response().contentType() == "text/html")
+      {
+         // add additional headers for HTML files (defend against clickjacking)
+         pConnection->response().setFrameOptionHeaders(options().wwwFrameOrigin());
+      }
+      pConnection->writeResponse();
+      return true;
+   }
+   else if (boost::algorithm::starts_with(uri, kWorkspacesPath))
+   {
+      // These should be handled by nginx but for compatibility...
+      LOG_DEBUG_MESSAGE("Handling workspaces file request in rserver: " + pRequest->debugInfo());
+
+      http::util::fileRequestHandler(
+                     filepath.getAbsolutePath(),
+                     kWorkspacesHome,
+                     *pRequest, &(pConnection->response()));
+      return true;
+   }
+   else
+      LOG_DEBUG_MESSAGE("Starting rworkspaces with file storage disabled to handle request: " + pRequest->debugInfo());
+
+   // go and start rworkspaces to handle the request
+   return false;
+}
 
 bool proxyRequest(
       int requestType,
@@ -1758,10 +2352,19 @@ bool proxyRequest(
       const http::ErrorHandler& errorHandler,
       const ClientHandler& clientHandler)
 {
-   if (!job_launcher::launcherSessionsEnabled() ||
-       pRequest->uri().find("workspaces") != std::string::npos)
+   bool isWorkspaces = context.scope.isWorkspaces();
+
+   // If we are not using rworkspaces, handle workspaces requests here
+   if (isWorkspaces && !options().sessionUseFileStorage())
    {
-      // not proxying the request
+      if (handleWorkspacesRequest(pRequest, ptrConnection, context.username))
+         return true;
+    }
+
+
+   if (!job_launcher::launcherSessionsEnabled() || isWorkspaces)
+   {
+      // not proxying the request in the overlay for legacy sessions or when using rworkspaces
       return false;
    }
 

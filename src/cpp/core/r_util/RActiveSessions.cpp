@@ -63,6 +63,7 @@ const std::string ActiveSession::kInitial = "initial";
 const std::string ActiveSession::kLastUsed = "last_used";
 const std::string ActiveSession::kLabel = "label";
 const std::string ActiveSession::kProject = "project";
+const std::string ActiveSession::kProjectId = "project_id";
 const std::string ActiveSession::kSavePromptRequired = "save_prompt_required";
 const std::string ActiveSession::kRunning = "running";
 const std::string ActiveSession::kRVersion = "r_version";

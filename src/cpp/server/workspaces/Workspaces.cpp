@@ -393,6 +393,11 @@ void sendMethodToWorkspaces(
 }
 
 
+int getUserLimitStatus()
+{
+   return userLimitStatus();
+}
+
 
 } // namespace workspaces
 } // namespace server

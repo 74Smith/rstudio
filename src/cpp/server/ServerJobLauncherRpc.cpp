@@ -53,6 +53,7 @@
 #include "./audited_jobs/JobJsonBuilder.hpp"
 #include "./audited_jobs/ServerAuditedJobs.hpp"
 #include "./job_launcher/ConfigConstants.hpp"
+#include "./job_launcher/Job.hpp"
 #include "./runtimes/Runtime.hpp"
 #include "./runtimes/RuntimeJson.hpp"
 #include "./runtimes/RuntimeStore.hpp"
@@ -845,6 +846,8 @@ void handleSessionRpcRequest(
       return;
    }
 
+   LOG_DEBUG_MESSAGE("Forwarding rpcMethod: " + rpcMethod + " to " + requestUsername + ":" + sessionId);
+
    forwardRpcToSession(pConnection,
                        sessionId,
                        rpcMethod,
@@ -1149,21 +1152,7 @@ void stopSession(bool killSession,
    LOG_DEBUG_MESSAGE("Stopping session from rpc request for: " + username +
                      " id: " + sessionId);
 
-   size_t numRowsUpdated = 0;
-   // Move the session from one of the states: launching, pending, starting, running to "shutting down"
-   std::vector<std::string> prevStates = { core::r_util::kActivityStateLaunching, core::r_util::kActivityStatePending,
-                                           core::r_util::kActivityStateStarting, core::r_util::kActivityStateRunning };
-
-   error = storage::setSessionActivityState(sessionId, username, core::r_util::kActivityStateShuttingDown,
-                                            prevStates, &numRowsUpdated);
-   if (error)
-      LOG_ERROR(error);
-
-   if (numRowsUpdated == 0)
-   {
-      LOG_DEBUG_MESSAGE("Not updating session state to shutting down for session: " + sessionId + ":" + username +
-                        " it is in state:" + storage::getSessionActivityState(sessionId, username));
-   }
+   markSessionAsShuttingDown(sessionId, username);
 
    auto onComplete = [=]()
    {
@@ -4175,6 +4164,25 @@ int doDeleteStaleStreams(HttpConnMap& httpConnMap,
 
 } // anonymous namespace
 
+void markSessionAsShuttingDown(const std::string& sessionId, const std::string& username)
+{
+   size_t numRowsUpdated = 0;
+   // Move the session from one of the states: launching, pending, starting, running to "shutting down"
+   std::vector<std::string> prevStates = { core::r_util::kActivityStateLaunching, core::r_util::kActivityStatePending,
+                                           core::r_util::kActivityStateStarting, core::r_util::kActivityStateRunning };
+
+   Error error = storage::setSessionActivityState(sessionId, username, core::r_util::kActivityStateShuttingDown,
+                                                  prevStates, &numRowsUpdated);
+   if (error)
+      LOG_ERROR(error);
+
+   if (numRowsUpdated == 0)
+   {
+      LOG_DEBUG_MESSAGE("Not updating session state to shutting down for session: " + sessionId + ":" + username +
+                        " it is in state:" + storage::getSessionActivityState(sessionId, username));
+   }
+}
+
 void submitJobFromApi(
     const std::string& username,
     boost::shared_ptr<core::http::AsyncConnection> pConnection,
@@ -4432,6 +4440,10 @@ void sendLaunchSession(
             json::setJsonRpcError(error, &pConnection->response(), true);
          }
          LOG_ERROR(error);
+         bool rowDeleted = false;
+         Error dbError = storage::recordSessionTerminated(context.scope.id(), context.username, std::string(), rstudio::job_launcher::impls::Job::Status::Failed, -1, &rowDeleted);
+         if (dbError)
+            LOG_ERROR(dbError);
          pConnection->writeResponse();
       }
    };
@@ -4439,6 +4451,10 @@ void sendLaunchSession(
    auto onError = [=](const Error& error)
    {
       LOG_ERROR(error);
+      bool rowDeleted = false;
+      Error dbError = storage::recordSessionTerminated(context.scope.id(), context.username, std::string(), rstudio::job_launcher::impls::Job::Status::Failed, -1, &rowDeleted);
+      if (dbError)
+         LOG_ERROR(dbError);
 
       // propagate error to client
       if (!handleLicenseError(pConnection, error))

@@ -82,12 +82,47 @@ Error FileActiveSessionStorage::readProperty(const std::string& name, std::strin
    return Success();
 }
 
+uintmax_t FileActiveSessionStorage::getSuspendSize()
+{
+   FilePath suspendPath = scratchPath_.completePath("suspended-session-data");
+   if (!suspendPath.exists())
+      return 0;
+
+   return suspendPath.getSizeRecursive();
+}
+
 Error FileActiveSessionStorage::readProperties(const std::set<std::string>& names, std::map<std::string, std::string>* pValues)
 {
    std::vector<FilePath> failedFiles;
    pValues->clear();
    for (const std::string& name : names)
    {
+      // Convert project filename to projectId since we don't store project-id as a file in properites
+      if (name == ActiveSession::kProjectId)
+      {
+         FilePath projPathFile = getPropertyFile(ActiveSession::kProject);
+         std::string projPath;
+         Error error = core::readStringFromFile(projPathFile, &projPath);
+         if (error)
+            failedFiles.push_back(projPathFile);
+         boost::algorithm::trim(projPath);
+         if (!projectToIdFunction_.empty())
+         {
+            ProjectId projId = projectToIdFunction_(projPath);
+            pValues->insert(std::pair<std::string, std::string>{name,  projId.asString()});
+         }
+         else
+            LOG_DEBUG_MESSAGE("Unable to read projectId from active session");
+         continue;
+      }
+
+      // This is a computed property, though maybe we should just compute it after it suspend and save it to avoid this special case?
+      if (name == ActiveSession::kSuspendSize)
+      {
+         pValues->insert(std::pair<std::string, std::string>{name, std::to_string(getSuspendSize())});
+         continue;
+      }
+
       FilePath readPath = getPropertyFile(name);
       std::string value = "";
 

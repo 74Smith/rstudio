@@ -107,6 +107,29 @@ public:
    }
 
    /*
+   * @brief Use when you want to conditionally pass a value or NULL based on a boolean flag
+   * @param val The value to pass (will be ignored if isNull is true, but needed for type deduction)
+   * @param isNull If true, NULL will be passed to the database; if false, val will be used
+   * @param varName The named parameter in the SQL statement
+   */
+   template <typename T>
+   Query& withInputOrNull(const T& val, bool isNull, const std::string& varName)
+   {
+      if (isNull)
+      {
+         static T dummyValueWithLifetime = T();
+         static soci::indicator nullWithLifetime = soci::i_null;
+
+         statement_.exchange(soci::use(dummyValueWithLifetime, nullWithLifetime, varName));
+      }
+      else
+      {
+         statement_.exchange(soci::use(val, varName));
+      }
+      return *this;
+   }
+
+   /*
    * @brief Use when the value in a database statement may be NULL
    */
    template <typename T>

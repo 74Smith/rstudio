@@ -97,6 +97,8 @@ void handleGetUsersRequest(boost::shared_ptr<core::http::AsyncConnection> pConne
 void handleResumeSessionRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 void handleCloseProjectRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
+void handleWorkspacesModelRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, const std::string& username);
+
 core::Error getJsonString(const core::json::Object &obj, const std::string& key, bool optional, std::string* pRes);
 
 void writeErrorResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, const core::Error& error);

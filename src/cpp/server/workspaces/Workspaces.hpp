@@ -42,6 +42,8 @@ void sendMethodToWorkspaces(
    core::http::ChunkHandler chunkHandler = core::http::ChunkHandler(),
    core::http::ConnectionRetryProfile retryProfile = core::http::ConnectionRetryProfile());
 
+int getUserLimitStatus();
+
 } // namespace workspaces
 } // namespace server
 } // namespace rstudio

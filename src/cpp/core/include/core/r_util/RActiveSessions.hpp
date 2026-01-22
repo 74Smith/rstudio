@@ -124,6 +124,7 @@ public:
    static const std::string kLastUsed;
    static const std::string kLabel;
    static const std::string kProject;
+   static const std::string kProjectId;
    static const std::string kSavePromptRequired;
    static const std::string kRunning;
    static const std::string kRVersion;
@@ -221,6 +222,7 @@ public:
                kLabel,
                kLastUsed,
                kProject,
+               kProjectId,
                kSavePromptRequired,
                kRunning,
                kRVersion,
@@ -269,6 +271,11 @@ public:
       return readProperty(kProject);
    }
 
+   std::string projectId() const
+   {
+      return readProperty(kProjectId);
+   }
+
    std::string projectWithRetry() const
    {
       std::string res = project();
@@ -302,6 +309,11 @@ public:
       if (newProject == project())
          return;
       writeProperty(kProject, newProject);
+   }
+
+   void setProjectId(const std::string& projectId)
+   {
+      writeProperty(kProjectId, projectId);
    }
 
    std::string workingDir() const
@@ -557,11 +569,12 @@ public:
 
    uintmax_t suspendSize() const
    {
-      FilePath suspendPath = scratchPath_.completePath("suspended-session-data");
-      if (!suspendPath.exists())
-         return 0;
+      std::string sizeStr = readProperty(kSuspendSize);
 
-      return suspendPath.getSizeRecursive();
+      if (!sizeStr.empty())
+         return safe_convert::stringTo<uintmax_t>(sizeStr, 0);
+      else
+         return 0;
    }
 
    core::Error destroy()
@@ -575,11 +588,13 @@ public:
          return Success();
    }
 
+   // This method is called before the logging system is available when starting a session so
+   // errors are logged to the system log
    bool validate() const
    {
       if (empty())
       {
-         LOG_DEBUG_MESSAGE("ActiveSession validation failed on empty session");
+         core::system::safeLogToSyslog("rsession", log::LogLevel::ERR, "ActiveSession validation failed on empty session");
          return false;
       }
 
@@ -587,9 +602,10 @@ public:
       Error storageError = storage_->isValid(&validStorage);
       if (storageError || !validStorage)
       {
-         LOG_DEBUG_MESSAGE("ActiveSession validation failed - no session metadata for: " + id());
-         if(storageError)
-            LOG_ERROR(storageError);
+         if (storageError)
+            core::system::safeLogToSyslog("rsession", log::LogLevel::ERR, "ActiveSession no session metadata - session id: " + id() + " storage error: " + storageError.asString());
+         else
+            core::system::safeLogToSyslog("rsession", log::LogLevel::ERR, "ActiveSession no session metadata - invalid storage for id: " + id());
          return false;
       }
 
@@ -603,7 +619,7 @@ public:
       std::string projectVal = projectWithRetry();
       if (projectVal.empty())
       {
-         LOG_DEBUG_MESSAGE("ActiveSession validation failed - project is empty");
+         core::system::safeLogToSyslog("rsession", log::LogLevel::ERR, "ActiveSession metadata - project is empty: " + id());
          return false;
       }
 

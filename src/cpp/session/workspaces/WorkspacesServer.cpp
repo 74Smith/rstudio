@@ -59,7 +59,7 @@ std::shared_ptr<r_util::IActiveSessionsStorage> activeSessionsStorage()
    FilePath scratchPath = options().userScratchPath();
 
    if (options().sessionUseFileStorage())
-      storage.reset(new FileActiveSessionsStorage(scratchPath));
+      storage.reset(new FileActiveSessionsStorage(scratchPath, session::filePathToProjectId(options().userScratchPath(), options().sharedStoragePath())));
    else
    {
       User user;
@@ -272,7 +272,6 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
    }
    else
    {
-
       http::util::fileRequestHandler(
                      filepath.getAbsolutePath(),
                      kWorkspacesHome,

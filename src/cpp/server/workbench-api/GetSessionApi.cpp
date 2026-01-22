@@ -20,13 +20,30 @@
 #include <boost/asio/system_timer.hpp>
 
 #include <core/r_util/RSessionContext.hpp>
+#include <core/system/User.hpp>
 
 #include <server/auth/api/AuthToken.hpp>
 #include <server/auth/api/AuthTokenStore.hpp>
 
+#include <server/DBSessionStoragePolicy.hpp>
+
 #include <session/SessionWorkspaces.hpp>
 
+#include <server/positron/PositronOptions.hpp>
+#include <server/vscode/VSCodeOptions.hpp>
+#include <server/jupyter/JupyterOptions.hpp>
+#include <server/ServerOptions.hpp>
+#include <server/ServerOptionsOverlay.hpp>
+
+#include "../job_launcher/Job.hpp"
+#include "../ServerUserProfiles.hpp"
+#include "../ServerJobLauncher.hpp"
+#include "../workspaces/Workspaces.hpp"
+#include "server-config.h"
+
+using namespace rstudio;
 using namespace rstudio::core;
+using namespace rstudio::server;
 using namespace boost::placeholders;
 
 namespace {
@@ -98,6 +115,9 @@ boost::shared_ptr<boost::asio::system_timer> s_modelTimer; // One timer responds
 static boost::posix_time::milliseconds s_pollInterval(250); // Don't want too many to accumulate since it will batch up traffic to job launcher
 
 static std::chrono::seconds s_waitSeconds(29); // Max wait time for a model request with no changes
+
+static std::set<std::string> s_migratedUsers;
+static bool s_migrationEnabled = true;
 
 void startModelRefresh(const std::string& username, std::vector<boost::shared_ptr<UserModelRequest>>& requestsToSend,
                        boost::shared_ptr<UserModelRequest> pNewRequest, int64_t lastMostRecentTime, const std::string& reason);
@@ -317,7 +337,7 @@ void flushAllReadyResponses()
 
       for (auto usersIt = requestsToSend.begin(); usersIt != requestsToSend.end(); ++usersIt)
       {
-         // Start a separate rworkspaces request for each user's pending requests
+         // Start a separate model request for each user's pending requests
          std::string username = usersIt->first;
          startModelRefresh(username, usersIt->second, nullptr, 0, "timed out request");
       }
@@ -382,6 +402,260 @@ std::string getSessionId(json::Object& session)
    return id;
 }
 
+
+std::string getStatusDetail(const std::string& sessionId, const std::string& activityState, const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
+{
+   for (auto job : jobs)
+   {
+      for (auto tag : job->tags)
+      {
+         if (tag == sessionId)
+             return job->statusMessage;
+      }
+   }
+   return std::string();
+}
+
+boost::posix_time::ptime getOptionalJsonMillisTime(const json::Object& json, const std::string& propName)
+{
+   double millisValue;
+   core::Error error = json::getOptionalParam(json, propName, 0.0, &millisValue);
+   if (error || millisValue == 0.0)
+      return boost::posix_time::not_a_date_time;
+   return date_time::timeFromMillisecondsSinceEpoch(millisValue);
+}
+
+core::Error jsonToProject(const json::Object& jsonProj, const std::string& username, storage::ProjectMetadata* pProject)
+{
+   core::Error error = json::readObject(jsonProj,
+                                        "id", pProject->projectId, "name", pProject->name, "display_name", pProject->displayName,
+                                        "path", pProject->displayPath, "canonical_path", pProject->canonicalPath);
+   if (error)
+   {
+      error.addProperty("description", "error reading first set of project properties");
+      return error;
+   }
+
+   error = json::getOptionalParam(jsonProj, "launch_parameters", json::Object(), &(pProject->launchParams));
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(jsonProj, "project_paths", json::Array(), &(pProject->projectPaths));
+   if (error)
+      return error;
+
+   pProject->created = getOptionalJsonMillisTime(jsonProj, "created");
+   pProject->lastUsed = getOptionalJsonMillisTime(jsonProj, "last_used");
+
+   error = json::getOptionalParam(jsonProj, "editors", json::Array(), &(pProject->editors));
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(jsonProj, "last_r_version", std::string(), &(pProject->lastRVersion));
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(jsonProj, "last_python_version", std::string(), &(pProject->lastPythonVersion));
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(jsonProj, "last_session_id", std::string(), &(pProject->lastSessionId));
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(jsonProj, "is_closed", false, &(pProject->isClosed));
+   if (error)
+      return error;
+
+   std::string ownerUsername;
+
+   error = json::getOptionalParam(jsonProj, "owner", std::string(), &ownerUsername);
+   if (error)
+      return error;
+
+   if (ownerUsername.empty())
+      ownerUsername = username;
+
+   int licensedUserFK;
+   error = storage::getLicensedUserKeyForUsername(ownerUsername, licensedUserFK);
+   if (error)
+      return error;
+
+   pProject->ownerId = licensedUserFK;
+
+   if (username == ownerUsername)
+      pProject->userId = licensedUserFK;
+   else
+   {
+      error = storage::getLicensedUserKeyForUsername(username, licensedUserFK);
+      if (error)
+         return error;
+
+      pProject->userId = licensedUserFK;
+   }
+   return core::Success();
+}
+
+
+json::Object projectToJson(const rstudio::server::storage::ProjectMetadata& project, const std::string& username)
+{
+   json::Object res;
+
+   res["id"] = project.projectId;
+   res["name"] = project.name;
+   res["display_name"] = project.displayName;
+   res["path"] = project.displayPath;
+   res["canonical_path"] = project.canonicalPath;
+   res["launch_parameters"] = project.launchParams;
+   res["project_paths"] = project.projectPaths;
+   res["created"] = (int64_t) date_time::millisecondsSinceEpoch(project.created);
+   res["last_used"] = (int64_t) date_time::millisecondsSinceEpoch(project.lastUsed);
+   res["editors"] = project.editors;
+   res["last_r_version"] = project.lastRVersion;
+   res["last_python_version"] = project.lastPythonVersion;
+   res["last_session_id"] = project.lastSessionId;
+   res["is_closed"] = project.isClosed;
+   // TODO: Need to add this to the schema
+   res["workspaces"] = json::Value();
+   // TODO: Need to add this to the schema
+   res["rstudioProject"] = true;
+   res["not_found"] = false;
+   res["owner"] = username;
+
+   return res;
+}
+
+json::Array projectsToJson(const std::vector<rstudio::server::storage::ProjectMetadata>& projects, const std::string& username)
+{
+   json::Array results;
+
+   for (auto project : projects)
+      results.push_back(projectToJson(project, username));
+   return results;
+}
+
+std::string expandTilde(const core::system::User& user, const std::string& inputPath)
+{
+   std::string resPath = inputPath;
+   if (boost::algorithm::starts_with(resPath, "~"))
+      resPath = user.getHomePath().getAbsolutePath() + resPath.substr(1);
+   return resPath;
+}
+
+json::Object sessionRecordToJson(const rstudio::server::storage::ActiveSessionRecord& record,
+                                 const std::string& hostPageUrl,
+                                 const core::system::User& user,
+                                 const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
+{
+   json::Object res;
+
+   std::string project, projectId;
+
+   if (record.workingDirectory_.has_value() && record.project_.has_value())
+      LOG_DEBUG_MESSAGE("sessionRecordToJson - project: " + record.project_.get() + " workingDir: " + record.workingDirectory_.get().getAbsolutePath());
+   else
+      LOG_DEBUG_MESSAGE("sessionRecordToJson - no working directory");
+
+   if (record.project_ == boost::none || record.project_.get().empty())
+      projectId = kProjectNoneId;
+   else
+   {
+      project = record.project_.get();
+      if (project.size() > 8)
+         projectId = project.substr(project.size() - 8);
+      else
+         projectId = project;
+
+      if (projectId == kProjectNoneId)
+         project = "";
+      else if (record.workingDirectory_ != boost::none)
+         project = record.workingDirectory_.get().getAbsolutePath();
+      else
+         project = "";
+   }
+
+   res["id"] = record.sessionId_;
+   std::string sessionUrl = r_util::getSessionUrlForScope(r_util::getSessionScope(record.workbench_, record.sessionId_, projectId, user.getUserId()), hostPageUrl);
+   if (!project.empty() && (record.workbench_ == kWorkbenchVSCode || record.workbench_ == kWorkbenchPositron))
+   {
+      project = expandTilde(user, project);
+      if (project != user.getHomePath().getAbsolutePath())
+      {
+         if (boost::algorithm::ends_with(project, ".code-workspace"))
+            sessionUrl = sessionUrl + "?workspace=" + project;
+         else
+            sessionUrl = sessionUrl + "?folder=" + project;
+      }
+   }
+
+   res["url"] = sessionUrl;
+   res["launch_parameters"] = record.launchParamsJson_;
+   res["created"] = (int64_t) date_time::millisecondsSinceEpoch(record.createdTimestampUTC_);
+   res["activity_state"] =  record.activityState_;
+   res["label"] = record.displayLabel_;
+   res["display_name"] = record.displayLabel_;
+
+   if (record.lastStateUpdatedTimestampUTC_ != boost::none)
+      res["last_state_updated"] = (int64_t) date_time::millisecondsSinceEpoch(record.lastStateUpdatedTimestampUTC_.get());
+   else
+      res["last_state_updated"] = json::Value();
+   res["project"] = project;
+   res["status_detail"] = getStatusDetail(record.sessionId_, record.activityState_, jobs);
+   res["last_used"] = (int64_t) date_time::millisecondsSinceEpoch(record.lastUsedTimestampUTC_);
+   res["r_version"] = record.rVersion_.value_or("");
+   if (record.workingDirectory_ != boost::none)
+      res["working_dir"] = record.workingDirectory_.get().getAbsolutePath();
+   else
+      res["working_dir"] = "";
+   res["project_id"] = projectId;
+
+   if (record.workbench_ == kWorkbenchRStudio && project.empty())
+   {
+      res["project"] = json::Value();
+      res["project_id"] = kProjectNone;
+   }
+   res["running"] = record.isRunning_.value_or(false);
+   res["workbench"] = record.workbench_;
+   if (record.workbench_ == kWorkbenchRStudio)
+   {
+      res["r_version_label"] = record.rVersionLabel_.value_or("");
+      res["r_version_home"] = record.rVersionHome_.value_or("");
+      res["save_prompt_required"] = record.isSavePromptRequired_;
+      res["executing"] = record.isExecuting_.value_or(false);
+      // TODO - need this in the DB and an api for RStudio to set it
+      res["suspend_size"] = 0;
+   }
+
+   return res;
+}
+
+json::Array getSessionRecordsAsJson(const std::vector<rstudio::server::storage::ActiveSessionRecord>& sessions,
+                                    const std::string& hostPageUrl,
+                                    const core::system::User& user,
+                                    const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
+{
+   json::Array result;
+
+   for (auto session : sessions)
+      result.push_back(sessionRecordToJson(session, hostPageUrl, user, jobs));
+
+   return result;
+}
+
+json::Object getSpecificSessionFromRecords(const std::vector<rstudio::server::storage::ActiveSessionRecord>& sessions,
+                                           const std::string& sessionId,
+                                           const std::string& hostPageUrl,
+                                           const core::system::User& user,
+                                           const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
+{
+   for (auto session : sessions)
+   {
+      if (session.sessionId_ == sessionId)
+         return sessionRecordToJson(session, hostPageUrl, user, jobs);
+   }
+   return json::Object();
+}
+
 json::Object getSpecificSession(json::Array& sessions, const std::string& sessionId)
 {
    for (json::Array::Iterator it =
@@ -394,6 +668,40 @@ json::Object getSpecificSession(json::Array& sessions, const std::string& sessio
    }
 
    return json::Object();
+}
+
+int64_t getMostRecentSessionRecordTime(const std::vector<rstudio::server::storage::ActiveSessionRecord>& sessions, std::string *pMostRecentThing)
+{
+   int64_t mostRecentSessionTime = -1;
+
+   for (auto session : sessions)
+   {
+      if (session.lastUsedTimestampUTC_ != boost::posix_time::not_a_date_time)
+      {
+         int64_t nextLastTime = static_cast<int64_t>(date_time::millisecondsSinceEpoch(session.lastUsedTimestampUTC_));
+         if (nextLastTime > 0)
+         {
+            if (mostRecentSessionTime == -1 || mostRecentSessionTime < nextLastTime)
+            {
+               *pMostRecentThing = "session: " + session.sessionId_ + std::string(" in use");
+               mostRecentSessionTime = nextLastTime;
+            }
+         }
+      }
+      if (session.lastStateUpdatedTimestampUTC_ != boost::none && session.lastStateUpdatedTimestampUTC_.get() != boost::posix_time::not_a_date_time)
+      {
+         int64_t nextLastTime = static_cast<int64_t>(date_time::millisecondsSinceEpoch(session.lastStateUpdatedTimestampUTC_.get()));
+         if (nextLastTime > 0)
+         {
+            if (mostRecentSessionTime == -1 || mostRecentSessionTime < nextLastTime)
+            {
+               *pMostRecentThing = "session: " + session.sessionId_ + " state: " + session.activityState_;
+               mostRecentSessionTime = nextLastTime;
+            }
+         }
+      }
+   }
+   return mostRecentSessionTime;
 }
 
 int64_t getMostRecentSessionTime(json::Array& sessions, std::string *pMostRecentThing)
@@ -538,12 +846,408 @@ void sendErrorResponses(std::vector<boost::shared_ptr<UserModelRequest>> pReques
       pNewRequest->pConnection->writeResponse();
 
       if (!removeUserModelRequest(pNewRequest))
-         LOG_ERROR_MESSAGE("Unable to find user model request to remove");
+         LOG_DEBUG_MESSAGE("Did not find a new user model request to remove in sendErrorResponses");
+   }
+}
+
+json::Array convertJobsToJson(const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
+{
+   json::Array result;
+   for (auto job : jobs)
+      result.push_back(job->toJson(false));
+   return result;
+}
+
+json::Array getWorkbenchesEnabled()
+{
+   json::Array workbenches;
+
+   if (rstudio::server::jupyter::options().labsEnabled())
+      workbenches.push_back(json::Value(kWorkbenchJupyterLab));
+
+   if (rstudio::server::jupyter::options().notebooksEnabled())
+      workbenches.push_back(json::Value(kWorkbenchJupyterNotebook));
+
+   if (rstudio::server::options().getOverlayOption(kRStudioProSessionsEnabled) == "1")
+      workbenches.push_back(json::Value(kWorkbenchRStudio));
+
+   if (rstudio::server::vscode::options().enabled())
+      workbenches.push_back(json::Value(kWorkbenchVSCode));
+
+   if (rstudio::server::positron::options().enabled())
+      workbenches.push_back(json::Value(kWorkbenchPositron));
+
+   return workbenches;
+}
+
+json::Object getWorkbenchTimeouts()
+{
+   json::Object workbenchTimeouts;
+
+   if (rstudio::server::vscode::options().enabled())
+      workbenchTimeouts[kWorkbenchVSCode] = rstudio::server::vscode::options().sessionTimeoutKillHours();
+
+   if (rstudio::server::positron::options().enabled())
+      workbenchTimeouts[kWorkbenchPositron] = rstudio::server::positron::options().sessionTimeoutKillHours();
+
+   return workbenchTimeouts;
+}
+
+void cullAbandonedSessions(const std::string& username, std::vector<rstudio::server::storage::ActiveSessionRecord> *pSessions, const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
+{
+   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
+   for (auto sit = pSessions->begin(); sit != pSessions->end(); sit++)
+   {
+      bool found = false;
+      const storage::ActiveSessionRecord& session = *sit;
+      std::string sessionId = session.sessionId_;
+      for (auto jit = jobs.begin(); jit != jobs.end(); jit++) 
+      {
+         rstudio::job_launcher::impls::JobPtr job = *jit;
+         bool isSession = false;
+         found = false;
+         for (auto tag : job->tags)
+         {
+            if (tag.size() == 8 && tag == sessionId)
+               found = true;
+            else if (tag == "rstudio-r-session")
+               isSession = true;
+         }
+         if (isSession && found)
+            break;
+      }
+      // No job for a session that was created 24 hours ago - we'll just remove it
+      if (!found && (now - session.createdTimestampUTC_) > boost::posix_time::time_duration(1, 0, 0))
+      {
+         size_t numRowsRemoved = 0;
+         Error error = storage::deleteActiveSessionRecord(sessionId, &numRowsRemoved);
+         if (error)
+         {
+            error.addProperty("description", "Error deleting session with no job: " + sessionId);
+            LOG_ERROR(error);
+         }
+         else if (numRowsRemoved == 1)
+            LOG_DEBUG_MESSAGE("Removed session with no job: " + username + ": " + sessionId + " in state: " + session.activityState_);
+         else
+            LOG_DEBUG_MESSAGE("Failed to remove session with no job: " + username + ": " + sessionId + " in state: " + session.activityState_);
+      }
+   }
+}
+
+void removeClosedProjects(std::vector<rstudio::server::storage::ProjectMetadata>* pProjects)
+{
+   for (auto it = pProjects->begin(); it != pProjects->end(); it++)
+   {
+      const storage::ProjectMetadata& proj = *it;
+      if (proj.isClosed)
+      {
+         it = pProjects->erase(it);
+      }
+   }
+}
+
+bool needsProjects(std::vector<boost::shared_ptr<UserModelRequest>> pRequestsToSend, boost::shared_ptr<UserModelRequest> pNewRequest)
+{
+   if (pNewRequest && pNewRequest->includeProjects)
+      return true;
+
+   for (auto modelRequest : pRequestsToSend)
+      if (modelRequest->includeProjects)
+         return true;
+   return false;
+}
+
+// Called once we have the list of jobs to get the sessions + projects from the DB
+// and send the response to all pending model requests.
+void handleWorkspaceModelFromDB(boost::shared_ptr<http::AsyncConnection> pConnection,
+                                const std::string& username,
+                                std::vector<boost::shared_ptr<UserModelRequest>> pRequestsToSend,
+                                boost::shared_ptr<UserModelRequest> pNewRequest,
+                                int64_t lastMostRecentTime,
+                                const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs,
+                                const core::Error& jobsError)
+{
+   std::vector<rstudio::server::storage::ProjectMetadata> projects;
+   std::vector<rstudio::server::storage::ActiveSessionRecord> sessionRecords;
+
+   int numProjects = 0;
+
+   if (needsProjects(pRequestsToSend, pNewRequest))
+   {
+      Error error = rstudio::server::storage::getProjectMetadata(username, &projects);
+      if (error)
+      {
+         error.addProperty("description", "Failed to read projects from database");
+         LOG_ERROR(error);
+      }
+      else
+      {
+         removeClosedProjects(&projects);
+         numProjects = projects.size();
+      }
+   }
+
+   Error error = rstudio::server::storage::getActiveSessionRecords(username, &sessionRecords);
+   if (error)
+   {
+      LOG_ERROR(error);
+      sendErrorResponses(pRequestsToSend, pNewRequest, error);
+      return;
+   }
+
+   // Any sessions with no jobs that are not recent should just be removed from the DB
+   cullAbandonedSessions(username, &sessionRecords, jobs);
+
+   boost::shared_ptr<UserModelRequest> pModelRequest;
+   if (pNewRequest)
+      pModelRequest = pNewRequest;
+   else
+      pModelRequest = pRequestsToSend[0];
+
+   std::string mostRecentThing;
+
+   int64_t mostRecentTime = getMostRecentSessionRecordTime(sessionRecords, &mostRecentThing);
+
+   std::vector<rstudio::job_launcher::impls::JobPtr> filteredJobs;
+   int numJobs = 0;
+
+   for (auto job : jobs)
+   {
+      bool skip = false;
+      for (const std::string& tag : job->tags)
+      {
+         if (tag == "rstudio-r-session")
+         {
+            skip = true;
+            break;
+         }
+      }
+      if (!skip)
+         filteredJobs.push_back(job);
+      int64_t lastUpdateMillis = date_time::millisecondsSinceEpoch(job->lastUpdateTime);
+      if (lastUpdateMillis > 0 && lastUpdateMillis > mostRecentTime)
+      {
+         mostRecentTime = lastUpdateMillis;
+         mostRecentThing = "job: " + job->id + " with status: " + job->status;
+      }
+      numJobs++;
+   }
+
+   for (auto proj : projects)
+   {
+      int64_t createdMillis = date_time::millisecondsSinceEpoch(proj.created);
+      if (createdMillis > 0 && createdMillis > mostRecentTime)
+      {
+         mostRecentTime = createdMillis;
+         mostRecentThing = "project: " + proj.name + ": " + proj.projectId;
+      }
+   }
+
+   if (mostRecentTime == -1)
+   {
+      mostRecentTime = 1;
+      mostRecentThing = "No sessions, projects, or jobs";
+   }
+
+   if (mostRecentTime > lastMostRecentTime)
+   {
+      if (lastMostRecentTime > 0)
+         LOG_DEBUG_MESSAGE("User model request - not waiting as: " + mostRecentThing + " has a more recent time: " + std::to_string(mostRecentTime) + " than last time: " + std::to_string(lastMostRecentTime) + " for: " + pModelRequest->pConnection->request().debugInfo());
+      lastMostRecentTime = 0; // Force a refresh if anything is newer than the last request
+   }
+
+   // Now that we have an updated model, figure out which responses to send this to that are pending.  If this new request
+   // is not ready for a response, it gets marked as 'waiting' and won't be returned in the list even if other requests are ready.
+   std::vector<boost::shared_ptr<UserModelRequest>> newRequestsToSend = getUserRequestsToSend(username, pNewRequest, lastMostRecentTime);
+   if (newRequestsToSend.size() == 0 && pRequestsToSend.size() == 0)
+   {
+      if (pNewRequest)
+         LOG_DEBUG_MESSAGE("Waiting for changes for model request: " + pNewRequest->pConnection->request().debugInfo());
+      else
+         LOG_DEBUG_MESSAGE("Unexpected case in get session");
+      return;
+   }
+
+   // Merge any previous and new requests that can use this response
+   std::vector<boost::shared_ptr<UserModelRequest>> allRequestsToSend = combineRequestsToSend(pRequestsToSend, newRequestsToSend);
+
+   if (allRequestsToSend.size() > 1)
+      LOG_DEBUG_MESSAGE("Sending model response to: " + std::to_string(allRequestsToSend.size()) + " outstanding responses");
+
+   std::string userDisplayName = username;
+   core::system::User user;
+   Error userError = system::getUserFromUsername(username, user);
+   if (!userError)
+      userDisplayName = user.getRealName();
+
+   user_profiles::UserProfile profile = user_profiles::profileForUser(username);
+   int sessionLimit = profile.sessionLimit != boost::none ? profile.sessionLimit.get() : 0;
+
+   // In case there are multiple pending responses for the same user - reply to them all with the same model
+   // filtered by their input parameters.
+   for (boost::shared_ptr<UserModelRequest> pNextRequest : allRequestsToSend)
+   {
+      json::Array activeSessions;
+
+      std::string sessionId = pNextRequest->sessionId;
+      bool includeProjects = pNextRequest->includeProjects;
+      bool includeJobs = pNextRequest->includeJobs;
+      bool includeAllJobs = pNextRequest->includeAllJobs;
+      bool skipResults = pNextRequest->skipResults;
+      json::Array fields = pNextRequest->fields;
+      boost::shared_ptr<http::AsyncConnection> pConnection = pNextRequest->pConnection;
+
+      std::string hostPageUrl = pConnection->request().headerValue("referer");
+
+      if (!sessionId.empty())
+      {
+         json::Object session = getSpecificSessionFromRecords(sessionRecords, sessionId, hostPageUrl, user, jobs);
+         if (!session.isEmpty())
+            activeSessions.push_back(session);
+      }
+      else
+         activeSessions = getSessionRecordsAsJson(sessionRecords, hostPageUrl, user, jobs);
+
+      json::Array sessionsJson = fetchSessionInfo(activeSessions, fields);
+
+      json::Object resultObj;
+      resultObj["sessions"] = sessionsJson;
+
+      // rworkspaces timestamp is the time right before the response, used by rworkspaces to lower the 30s timeout if things back up.
+      // but since get_session never uses the timestamp param to rworkspaces we can repurpose this field to the "most recent time" so that
+      // the homepage code doesn't have to juggle two values.
+      resultObj["timestamp"] = mostRecentTime;
+
+      resultObj["username"] = username;
+      // For rworkspaces, this used to be the effective-id of rworkspaces -> username but since we now
+      // have already canonicalized the username in the server, this should always match.
+      resultObj["systemUsername"] = username;
+      resultObj["userDisplayName"] = userDisplayName;
+
+      if (includeProjects)
+      {
+         resultObj["launcher_sessions"] = server::job_launcher::launcherSessionsEnabled() ? true : false;
+         if (jobsError)
+            resultObj["jobs_error"] = jobsError.getSummary();
+         else
+            resultObj["jobs_error"] = json::Value();
+#ifdef NDEBUG
+         resultObj["debug_build"] = false;
+#else
+         resultObj["debug_build"] = true;
+#endif
+         resultObj["workbenches"] = getWorkbenchesEnabled();
+         resultObj["workbench_session_timeout_kill_hours"] = getWorkbenchTimeouts();
+
+         if (rstudio::server::positron::options().enabled() && rstudio::server::positron::options().clearBrowserState())
+            resultObj["clear_positron_db_on_logout"] = false;
+
+         if (rstudio::server::vscode::options().enabled() && rstudio::server::vscode::options().clearBrowserState())
+            resultObj["clear_vscode_db_on_logout"] = false;
+
+         resultObj["version"] = RSTUDIO_VERSION;
+         resultObj["commit"] = RSTUDIO_GIT_COMMIT;
+         resultObj["build"] = RSTUDIO_BUILD_ID;
+         resultObj["release_name"] = RSTUDIO_RELEASE_NAME;
+         resultObj["copyright_year"] = RSTUDIO_COPYRIGHT_YEAR;
+
+         resultObj["empty_project_id"] = kProjectNoneId;
+         resultObj["workspaces_project_id"] = kWorkspacesId;
+
+         // Using relative URLs here - rworkspaces bases it on the 'referer' page which should be /s/<special-workspaces-id>/workspaces so trying
+         // relative URLs here rather than using referer like in rworkspaces as the prefix (but basing it on referer would probably work too..?)
+         resultObj["new_session_url"] = "new_session";
+         resultObj["new_project_url"] = "new_session?action=new_project";
+         resultObj["open_project_url"] = "new_session?action=open_project";
+
+         resultObj["user_limit_status"] = workspaces::getUserLimitStatus();
+
+         resultObj["remaining_sessions"] = sessionLimit - sessionRecords.size();
+
+         resultObj["projects"] = projectsToJson(projects, username);
+
+         // TODO: get these from the database
+         resultObj["recently_published"] = json::Array();
+         resultObj["notebooks"] = json::Array();
+         resultObj["shared_projects"] = json::Array();
+      }
+
+      if (includeJobs)
+         resultObj["jobs"] = convertJobsToJson(filteredJobs);
+      if (includeAllJobs)
+         resultObj["jobs"] = convertJobsToJson(jobs);
+
+      json::JsonRpcResponse rpcResponse;
+      if (!skipResults)
+      {
+         // wraps response in a results object ala json rpc spec
+         rpcResponse.setResult(resultObj);
+      }
+      else // old homepage workspaces/model format
+      {
+         // Use our object with sessions, projects, jobs, etc. at the top level of the response
+         rpcResponse.setResponse(resultObj);
+      }
+
+      json::setJsonRpcResponse(rpcResponse, &(pConnection->response()));
+
+      LOG_DEBUG_MESSAGE("Sending reply to user model: " + std::to_string(sessionsJson.getSize()) + " sessions, " + std::to_string(numJobs) +
+                        " jobs, " + std::to_string(numProjects) + " projects, and new most recent time: " + std::to_string(mostRecentTime) +
+                        " from: " + mostRecentThing + " for: " + pConnection->request().debugInfoFinal());
+
+      pConnection->writeResponse();
+   }
+}
+
+void migrateProjects(const json::Array& jsonProjects, const std::string& username)
+{
+   std::vector<storage::ProjectMetadata> dbProjects;
+
+   Error error = rstudio::server::storage::getProjectMetadata(username, &dbProjects);
+   if (error)
+   {
+      error.addProperty("description", "Trying to load current db projects for migration from file-system ");
+      LOG_ERROR(error);
+      return;
+   }
+
+   std::set<std::string> projectIndex;
+   for (auto dbProject : dbProjects)
+       projectIndex.insert(dbProject.projectId);
+
+   LOG_DEBUG_MESSAGE("Migrating file system projects to the db for user: " + username + " with: " + std::to_string(dbProjects.size()) + " existing db and " + std::to_string(jsonProjects.getSize()) + " found from rworkspaces in the homedir");
+
+   for (auto jsonProjectVal : jsonProjects) 
+   {
+      if (!jsonProjectVal.isObject())
+         continue;
+      const json::Object& jsonProject = jsonProjectVal.getObject();
+         
+      std::string jsonProjectId;
+      error = json::readObject(jsonProject, "id", jsonProjectId);
+      if (error)
+         continue;
+      // For now, only adding new projects...
+      if (projectIndex.find(jsonProjectId) == projectIndex.end())
+      {
+         storage::ProjectMetadata newProject; 
+         core::Error jsonProjError = jsonToProject(jsonProject, username, &newProject);
+         if (jsonProjError)
+            LOG_ERROR(jsonProjError);
+         else
+         {
+            core::Error projError = storage::insertProjectMetadata(newProject, username);
+            if (!projError)
+               LOG_DEBUG_MESSAGE("Migrated project: " + newProject.name + " with id: " + newProject.projectId + " and path: " + newProject.displayPath);
+            else
+               LOG_ERROR_MESSAGE("Error adding db project for existing workspaces project: " + newProject.name + " with id: " + newProject.projectId + " and path: " + newProject.displayPath + ": " + projError.asString());
+         }
+      }
    }
 }
 
 void handleSessionRpcResponse(const std::string& username, std::vector<boost::shared_ptr<UserModelRequest>> pRequestsToSend,
-                              boost::shared_ptr<UserModelRequest> pNewRequest, int64_t lastMostRecentTime, const http::Response& response)
+                              boost::shared_ptr<UserModelRequest> pNewRequest, int64_t lastMostRecentTime, bool migrateUser, const http::Response& response)
 {
    std::string responseBody = response.body();
    json::Value responseVal;
@@ -578,7 +1282,7 @@ void handleSessionRpcResponse(const std::string& username, std::vector<boost::sh
    }
 
    json::Array filteredJobs;
-   json::Array allJobs; 
+   json::Array allJobs;
    int numJobs = 0;
    if (model.hasMember("jobs"))
    {
@@ -653,10 +1357,13 @@ void handleSessionRpcResponse(const std::string& username, std::vector<boost::sh
             mostRecentTime = mostRecentProjectTime;
             mostRecentThing = "project";
          }
+
+         if (migrateUser)
+            migrateProjects(projects, username);
       }
    }
 
-   if (mostRecentTime == -1) 
+   if (mostRecentTime == -1)
    {
       mostRecentTime = 1;
       mostRecentThing = "No sessions, projects, or jobs";
@@ -783,6 +1490,41 @@ void handleSessionRpcResponse(const std::string& username, std::vector<boost::sh
    }
 }
 
+void sendGetJobsForWorkspacesModel(const std::string& username,
+                                   rstudio::job_launcher::client::GetJobsCompletionHandler responseHandler,
+                                   core::http::ErrorHandler errorHandler)
+{
+   std::vector<std::string> fields = {
+     "host",
+     "resourceProfile",
+     "queue",
+     "container",
+     "lastUpdateTime",
+     "name",
+     "user",
+     "status",
+     "statusMessage",
+     "submissionTime",
+     "tags",
+     "workingDirectory",
+     "exitCode"
+   };
+
+   auto onComplete = [=](const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
+   {
+      responseHandler(jobs);
+   };
+
+   auto onError = [=](const core::Error& error)
+   {
+      errorHandler(error);
+   };
+
+   LOG_DEBUG_MESSAGE("- Start getJobs for workspace/model for: " + username);
+   server::job_launcher::launcherClient()->getJobs(fields, {}, {},
+                                                   username, onComplete, onError);
+}
+
 // Takes an old list of requests to respond to along with a new one to handle the case where a single user has issue multiple requests at the same time.
 // If lastMostRecentTime <= 0, the response is sent immediately to the new connection. Otherwise, the response will wait until the 30s timeout, or will return as soon as a job status event
 // comes in for this user. For efficiency, we'll respond to more than one request with the same result in some cases.
@@ -812,12 +1554,26 @@ void startModelRefresh(const std::string& username,
 
    using namespace rstudio::server::api;
 
-   // Using the workspaces/model request here because it processes the job launcher response to update the sessions if
-   // necessary. The result is filtered in the handler
-   sendGetRequestToWorkspaces(pModelRequest->pConnection, kWorkspacesHomeModel "?timestamp=0", pModelRequest->username,
-                              boost::bind(handleSessionRpcResponse, username, requestsToSend, pNewRequest, lastMostRecentTime, _1),
-                              boost::bind(sendErrorResponses, requestsToSend, pNewRequest, _1));
+   bool migrateUser = s_migrationEnabled && s_migratedUsers.find(username) == s_migratedUsers.end();
 
+   if (!options().sessionUseFileStorage() && !migrateUser)
+   {
+      sendGetJobsForWorkspacesModel(username,
+           boost::bind(handleWorkspaceModelFromDB, pModelRequest->pConnection, username, requestsToSend,
+                       pNewRequest, lastMostRecentTime, _1, Success()),
+           boost::bind(handleWorkspaceModelFromDB, pModelRequest->pConnection, username, requestsToSend,
+                       pNewRequest, lastMostRecentTime, std::vector<rstudio::job_launcher::impls::JobPtr>(), _1));
+   }
+   else
+   {
+      if (migrateUser)
+         s_migratedUsers.insert(username);
+      // Using the workspaces/model request here because it processes the job launcher response to update the sessions if
+      // necessary. The result is filtered in the handler
+      sendGetRequestToWorkspaces(pModelRequest->pConnection, kWorkspacesHomeModel "?timestamp=0", pModelRequest->username,
+                                 boost::bind(handleSessionRpcResponse, username, requestsToSend, pNewRequest, lastMostRecentTime, migrateUser, _1),
+                                 boost::bind(sendErrorResponses, requestsToSend, pNewRequest, _1));
+   }
 }
 
 }
@@ -839,6 +1595,34 @@ void handleUserJobStatusEvent(const std::string& username)
    flushUserResponses(username);
 }
 
+// The handler for the workspaces/model request
+void handleWorkspacesModelRequest(boost::shared_ptr<http::AsyncConnection> pConnection, const std::string& username)
+{
+   json::Array fields;
+
+   if (pConnection->request().method() != "GET")
+   {
+      Error error = core::Error(boost::system::errc::invalid_argument,
+                                "Invalid request method: " + pConnection->request().method(), ERROR_LOCATION);
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+
+   std::string timestampStr = pConnection->request().queryParamValue("timestamp");
+   int64_t lastMostRecentTime;
+
+   if (!timestampStr.empty())
+      lastMostRecentTime = safe_convert::stringTo<int64_t>(timestampStr, 0);
+   else
+      lastMostRecentTime = 0;
+
+   std::vector<boost::shared_ptr<UserModelRequest>> requestsToSend;
+   boost::shared_ptr<UserModelRequest> pNewRequest = createUserModelRequest(pConnection, username, std::string(), fields,
+                                                                            true, true, true, true, lastMostRecentTime);
+   startModelRefresh(username, requestsToSend, pNewRequest, lastMostRecentTime, "initial refresh with timestamp: " + std::to_string(lastMostRecentTime));
+}
+
+// The handler for the /api/get_session request
 void handleGetSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
    json::JsonRpcRequest request;

@@ -83,6 +83,8 @@ void startJobOutputStreamFromApi(const std::string& username,
                                  boost::shared_ptr<core::http::AsyncConnection> pConnection,
                                  std::string jobId);
 
+void markSessionAsShuttingDown(const std::string& sessionId, const std::string& username);
+
 } // namespace rpc
 } // namespace launcher
 } // namespace server

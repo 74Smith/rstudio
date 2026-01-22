@@ -339,10 +339,15 @@ int main(int argc, char * const argv[])
             }
 
             // check the session's last update time
-            double lastUsedMillis = activeSession->lastUsed();
+            int64_t lastUsedMillis = (int64_t) activeSession->lastUsed();
+            if (lastUsedMillis == 0)
+            {
+               LOG_DEBUG_MESSAGE("Skipping session with no last used timestamp: " + sessionId);
+               continue;
+            }
 
             // convert the last used millis since epoch into posix time
-            ptime lastUsedTime = date_time::timeFromMillisecondsSinceEpoch((int64_t)lastUsedMillis);
+            ptime lastUsedTime = date_time::timeFromMillisecondsSinceEpoch(lastUsedMillis);
             ptime killTime = lastUsedTime + hours(sessionTimeoutKillHours);
             ptime now = microsec_clock::universal_time();
 

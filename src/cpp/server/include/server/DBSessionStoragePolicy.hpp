@@ -74,6 +74,27 @@ struct ActiveSessionRecord
    boost::optional<boost::posix_time::ptime> suspendTimestampUTC_;             // When the session was suspended
 };
 
+struct ProjectMetadata
+{
+   std::string projectId;
+   std::string name;
+   int ownerId, userId;        // licensed_users id for the owner of the project and current user accessing it
+   std::string canonicalPath;
+   std::string displayPath;
+   core::json::Array projectPaths;
+   std::string displayName;
+   core::json::Array editors;
+   std::string lastRVersion;
+   std::string lastPythonVersion;
+   core::json::Object launchParams;
+   boost::posix_time::ptime created;
+   boost::posix_time::ptime shareTime;
+   std::string lastSessionId;
+   boost::posix_time::ptime lastUsed;
+   std::string lastEditor;
+   bool isClosed;
+};
+
 /*
 * @brief Records a new session launch in the internal database
 * @param sessionId - Uniquely identifies the session. Eight hexadecimal chars, not the long session id that is a concatenation of multiple ids
@@ -166,6 +187,7 @@ core::Error getLicensedUserKeyForUsername(const std::string& username, int& lice
 * @return If the operation was successful, returns core::Success(). Otherwise, returns an error.
 */
 core::Error getAllLicensedUserKeys(std::unordered_map<int, std::string>& userKeyToUsernameMap);
+
 
 
 //-------------- Audit DB ---------------------
@@ -323,6 +345,22 @@ core::Error setSessionActivityState(const std::string& sessionId,
 * Returns the current activity state for the given sessionId and owner.
 */
 std::string getSessionActivityState(const std::string& sessionId, const std::string& username);
+
+core::Error getActiveSessionRecords(const std::string& username, std::vector<ActiveSessionRecord> *pResults);
+
+core::Error getProjectMetadata(const std::string& username, std::vector<ProjectMetadata> *pResults);
+
+core::Error insertProjectMetadata(const ProjectMetadata& project, const std::string& username);
+
+core::Error updateProjectClosedState(const std::string& username, const std::string& projectId, bool isClosed);
+
+core::Error recordSessionResuming(const std::string& username, const std::string& sessionId, const std::string& launchParams);
+
+void recordSessionSuspending(const std::string& sessionId, const std::string& username);
+
+std::string allocateSessionId();
+
+
 
 } // namespace storage
 } // namespace server

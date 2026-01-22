@@ -492,8 +492,8 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    {
       size_t numStartingRows = 0;
 
-      // Advance activity state from launching/pending -> starting
-      std::vector<std::string> prevStates = { core::r_util::kActivityStateLaunching, core::r_util::kActivityStatePending };
+      // Advance activity state from launching/pending/resuming -> starting
+      std::vector<std::string> prevStates = { core::r_util::kActivityStateLaunching, core::r_util::kActivityStatePending, core::r_util::kActivityStateResuming };
 
       error = storage::recordSessionStateChange(sessionId, username,
                                                 core::r_util::kActivityStateStarting,
@@ -504,7 +504,7 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
          LOG_DEBUG_MESSAGE("Error updating activity_state to starting for running job: " + sessionId + ":" + username + " " + error.getMessage());
       }
       else if (!numStartingRows)
-         LOG_DEBUG_MESSAGE("No rows updated for session activity_state starting: " + sessionId + ":" + username);
+         LOG_DEBUG_MESSAGE("Job running but launching/pending/resuming state not found for session: " + username + ":" + sessionId + " current state: " + storage::getSessionActivityState(sessionId, username));
       else
       {
          // Only do this on the node that updated the state so we avoid redundant calls to the job launcher for the output stream

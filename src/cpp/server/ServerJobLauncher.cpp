@@ -3093,6 +3093,84 @@ void initializeClusterCache(const std::string& username)
    launcherClient()->getInfo(username, onComplete, onError);
 }
 
+Error sendRpcRequestToEndpoints(const session_proxy::overlay::SessionJobInfo& jobInfo,
+                                const std::string& username,
+                                const std::string& sessionId,
+                                const std::string& cookieHeader,
+                                const std::string& csrfToken,
+                                const std::string& method,
+                                const json::Array& params,
+                                const http::ResponseHandler& onResponse,
+                                const http::ErrorHandler& onError)
+{
+   boost::shared_ptr<http::Request> pRequest(new http::Request());
+
+   // build rpc call
+   core::json::Object rpcJson;
+   rpcJson["method"] = method;
+
+   // deduce parameter format based on json type
+   if (params.isArray())
+      rpcJson["params"] = params;
+   else if (params.isObject())
+      rpcJson["kwparams"] = params;
+
+   pRequest->setContentType("application/json");
+   pRequest->setUri("/rpc/" + method);
+   pRequest->setBody(rpcJson.write());
+   pRequest->setHeader("Connection", "close");
+   if (!cookieHeader.empty())
+      pRequest->setHeader("Cookie", cookieHeader);
+   pRequest->setHeader(kRStudioUserIdentityDisplay, username);
+   if (!csrfToken.empty())
+      pRequest->setHeader(kCSRFTokenHeader, csrfToken);
+   pRequest->setMethod("POST");
+
+   signRequest(*pRequest);
+
+   LOG_DEBUG_MESSAGE("Sending request: " + pRequest->uri());
+
+   boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints>
+       pEndpoints(new rstudio::job_launcher::client::SessionEndpoints(jobInfo.endpoints));
+
+   launcherClient()->sendRequestToEndpoints(
+       pEndpoints,
+       pRequest,
+       sessionId,
+       jobInfo.sessionSslCert,
+       getServerBoolOption(kSessionSslVerifyCerts),
+       getSessionSslVerifyAddress(),
+       getServerIntOption(kLauncherSessionsConnectionTimeoutSeconds, 0),
+       onResponse,
+       onError);
+
+   return Success();
+}
+
+void sendRpcToSession(const std::string& username,
+                      const std::string& sessionId,
+                      const std::string& cookieHeader,
+                      const std::string& csrfToken,
+                      const std::string& method,
+                      const json::Array& params,
+                      const http::ResponseHandler& onResponse,
+                      const http::ErrorHandler& onError)
+{
+   session_proxy::overlay::getLauncherSessionJobInfo(sessionId, username,
+         [=](const session_proxy::overlay::SessionJobInfo& jobInfo, const bool cachedJobInfo)
+         {
+            sendRpcRequestToEndpoints(jobInfo, username, sessionId, cookieHeader, csrfToken, method, params, onResponse, onError);
+         },
+         [=](const core::Error& error)
+         {
+            Error lookupErr = error;
+            lookupErr.addProperty("description", "Error in job lookup for uncached sessionJobInfo for session: " + sessionId);
+            LOG_ERROR(lookupErr);
+
+            onError(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+         }, "sending  " + method + " to session id: " + sessionId);
+}
+
 Error sendJobSessionRequest(const http::Request& request,
                             const rstudio::job_launcher::impls::JobPtr& pJob,
                             const http::ResponseHandler& onResponse,

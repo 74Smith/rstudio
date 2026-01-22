@@ -135,6 +135,9 @@ Error getDatabaseError(const soci::soci_error& sociError, const ErrorLocation& i
 // Database errors =================================================================================================
 
 namespace {
+
+bool s_dbDebug = false;
+
 std::string pgEncode(const std::string& str, bool isUrl = true)
 {
    // ensure we first decode from URL string format
@@ -729,7 +732,7 @@ core::Error Rowset::getMillisecondSinceEpochStrValue(RowsetIterator &row, const 
 
    // Could not convert the DB value to a valid timestamp
    return core::Error(boost::system::errc::invalid_argument, 
-      "Could not convert field " + columnName + " from milliseconds since epoc string to ptime", ERROR_LOCATION);
+      "Could not convert field " + columnName + " from milliseconds since epoc string to ptime - value is: " + timestampAsOptionalString.value(), ERROR_LOCATION);
 }
 
 core::Error Rowset::getMillisecondSinceEpochStrValue(RowsetIterator & row, const std::string& columnName, boost::posix_time::ptime * result)
@@ -773,13 +776,13 @@ core::Error Rowset::getISO8601StrValue(RowsetIterator & row, const std::string& 
    catch(const std::bad_cast & e)
    {
       return core::Error(boost::system::errc::invalid_argument,
-         "Could not convert field " + columnName + " from ISO 8601 string to ptime", ERROR_LOCATION);
+         "Could not convert field " + columnName + " from ISO 8601 string to ptime - value: " + timestampAsOptionalString.value(), ERROR_LOCATION);
    }
 
    if( result->value().is_not_a_date_time() )
    {
       return core::Error(boost::system::errc::invalid_argument,
-         "Could not convert field " + columnName + " from ISO 8601 string to ptime", ERROR_LOCATION);
+         "Could not convert field " + columnName + " from ISO 8601 string to ptime - invalid result", ERROR_LOCATION);
    }
 
    return core::Success();
@@ -819,9 +822,9 @@ core::Error Rowset::getFilepathStrValue(RowsetIterator & row, const std::string&
       return core::Success();
    }
 
-   // TODO - There is currently no validation that the string is a valid filepath.
-   //        It is only checked when the exists method is called, and we don't necessarily want to check whether it exists on this node.
+   // There is currently no validation that the string is a valid filepath cause it may only exist on the session node
    core::FilePath filepath(filepathAsOptionalString.value());
+   *result = filepath;
    return core::Success();
 }
 
@@ -1039,6 +1042,8 @@ PooledConnection::~PooledConnection()
 
 Query PooledConnection::query(const std::string& sqlStatement)
 {
+   if (s_dbDebug)
+      LOG_DEBUG_MESSAGE("Creating db query: " + sqlStatement);
    return connection_->query(sqlStatement);
 }
 
@@ -1056,6 +1061,8 @@ Error PooledConnection::execute(Query& query,
 
 Error PooledConnection::executeStr(const std::string& queryStr)
 {
+   if (s_dbDebug)
+      LOG_DEBUG_MESSAGE("Executing db query: " + queryStr);
    return connection_->executeStr(queryStr);
 }
 

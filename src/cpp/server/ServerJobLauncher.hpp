@@ -234,6 +234,10 @@ std::string getSessionJobStatus(const std::string& sessionId);
 
 core::Error initialize();
 
+void sendRpcToSession(const std::string& username, const std::string& sessionId, const std::string& cookieHeader, const std::string& csrfToken,
+                      const std::string& method, const core::json::Array& params, const core::http::ResponseHandler& onResponse,
+                      const core::http::ErrorHandler& onError);
+
 } // namespace job_launcher
 } // namespace server
 } // namespace rstudio

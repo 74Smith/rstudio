@@ -258,7 +258,16 @@ void sessionContextRequestFilter(
       }
       else
       {
-         redirectToLastProjectOpened(ioContext, *pRequest, continuation);
+         // This makes the /workspaces/default_session_scope request to rworkspaces to see if we should go
+         // go right into the session but this logic seems limited to legacy sessions
+         if (options().sessionUseFileStorage())
+            redirectToLastProjectOpened(ioContext, *pRequest, continuation);
+         else
+         {
+            boost::shared_ptr<http::Response> pResponse =
+                                       boost::make_shared<http::Response>();
+            redirectToHomePage(*pRequest, pResponse, continuation);
+         }
       }
    }
    else if (path == kServerHomepagePath || path == kServerHomepagePath "/")
