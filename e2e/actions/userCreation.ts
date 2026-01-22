@@ -1,7 +1,7 @@
-import { execSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
+import { execCommand } from '../utils/shellExec';
 
   interface User {
     username: string;
@@ -61,18 +61,6 @@ import * as os from 'os';
         } catch {}
       }
     }
-  }
-
-  // Execute command either directly or inside Workbench container
-  function execCommand(command: string): Buffer {
-    const containerName = process.env.WORKBENCH_CONTAINER || 'workbench-jammy-arm64';
-    const useContainer = process.env.USE_WORKBENCH_CONTAINER !== 'false';
-
-    if (useContainer) {
-      const escapedCommand = command.replace(/"/g, '\\"').replace(/\$/g, '\\$');
-      return execSync(`docker exec ${containerName} bash -c "${escapedCommand}"`);
-    }
-    return execSync(command);
   }
 
   // Helper functions for string generation

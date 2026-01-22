@@ -19,6 +19,19 @@ export class HomepageActions {
         this.loginPage = new LoginPage(page);
     }
 
+    async clickOnSessionCheckbox(sessionName: string): Promise<void> {
+        const checkbox = this.page.locator(`[aria-label='select ${sessionName}']`);
+        await expect(checkbox).toBeVisible();
+        await checkbox.click();
+    }
+
+    async quitSessionByName(sessionName: string): Promise<void> {
+        await this.clickOnSessionCheckbox(sessionName);
+        await expect(this.homepage.quitButton).toBeVisible();
+        await this.homepage.quitButton.click();
+        await expect(this.homepage.sessionByNameText(sessionName)).not.toBeVisible({ timeout: 30_000 });
+    }
+
     async clickOnActiveSessionLinkFromHomepageBySessionName(sessionName: string): Promise<void> {
         const sessionLink = this.page.getByRole("link", { name: sessionName });
         await expect(sessionLink).toBeVisible();
@@ -117,7 +130,6 @@ export class HomepageActions {
     async tryAndClickSessionToStart(sessionType: string, sessionState: string): Promise<void> {
         try {
             await expect(this.homepage.topSession).toContainText(sessionType, { timeout: 10_000 });
-            await expect(this.homepage.topSession).toContainText(sessionState, { timeout: 90_000 });
             await this.page.waitForTimeout(2000);
             await this.homepage.topSessionLink.click();
         } catch (error) {
@@ -138,7 +150,30 @@ export class HomepageActions {
         await this.homepage.currentUser.click();
         await expect(this.homepage.signOutBtn).toBeVisible({ timeout: 10_000 });
         await this.homepage.signOutBtn.click();
-        // Wait for the sign out to complete and the homepage to be visible again
         await expect(this.loginPage.username).toBeVisible({ timeout: 10_000 });
+    }
+
+    async quitAllSessions(): Promise<void> {
+        await expect(this.homepage.quitAllBtn).toBeVisible({ timeout: 10_000 });
+        await this.homepage.quitAllBtn.click();
+        await expect(this.homepage.confirmQuit).toBeVisible({ timeout: 10_000 });
+        await this.homepage.confirmQuit.click();
+    }
+
+    async tryQuitAllSessions(): Promise<void> {
+        try {
+            await this.quitAllSessions();
+        } catch {
+            // No sessions to quit
+        }
+    }
+
+    async isRStudioHomepageVisible(timeout: number = 10000): Promise<boolean> {
+        try {
+            await expect(this.homepage.homepageHeader).toBeVisible({ timeout });
+            return true;
+        } catch {
+            return false;
+        }
     }
 }

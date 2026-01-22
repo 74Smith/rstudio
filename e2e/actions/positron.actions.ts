@@ -1,5 +1,6 @@
-import { Page, expect } from '@playwright/test';
+import { Page, expect, BrowserContext } from '@playwright/test';
 import { Positron } from '../pages/positron_session.page';
+import { HomepageActions } from './homepage.actions';
 
 export class PositronActions {
   readonly page: Page;
@@ -10,7 +11,22 @@ export class PositronActions {
     this.positron = new Positron(page);
   }
 
-  async waitForPageToLoad(retry: boolean = true, waitForExtensions: boolean = true): Promise<void> {
+  async goHomeViaPositWorkbenchBtn(): Promise<void> {
+    await this.positron.positWorkbenchBtn.click();
+  }
+
+  async createPositronSession(
+    autoJoin: boolean = false,
+    sessionName?: string
+  ): Promise<void> {
+    const homepageActions = new HomepageActions(this.page);
+    await homepageActions.waitForPageToLoad();
+    await homepageActions.startNewSession({ sessionType: 'Positron', autoJoin, sessionName });
+    await expect(homepageActions.homepage.sessionStatusBySessionName(sessionName || 'Positron Session'))
+      .toContainText('Active', { timeout: 90_000 });
+  }
+
+  async waitForPageToLoad(retry: boolean = true): Promise<void> {
     try {
       await expect(this.positron.statusProblems).toBeVisible({ timeout: 120_000 });
       await this.trustAuthorsModalDialogIfVisible(2);
@@ -87,5 +103,94 @@ export class PositronActions {
     } catch {
       // Dialog not visible, continue
     }
+  }
+
+  async signoutInNewTab(context: BrowserContext): Promise<void> {
+    const pageCountBefore = context.pages().length;
+    const newPagePromise = context.waitForEvent('page', { timeout: 10_000 });
+    await this.goHomeViaPositWorkbenchBtn();
+
+    let homepagePage: Page;
+    try {
+      homepagePage = await newPagePromise;
+      await homepagePage.waitForLoadState('load');
+    } catch (error) {
+      // If no new page was created, check if we navigated in the same tab
+      const pages = context.pages();
+      if (pages.length === pageCountBefore) {
+        // Same tab navigation
+        homepagePage = this.page;
+        await this.page.waitForLoadState('load');
+      } else {
+        throw error;
+      }
+    }
+
+    const homepageActions = new HomepageActions(homepagePage);
+    await homepageActions.waitForPageToLoad();
+    await homepageActions.signOut();
+
+    // Switch back to the first tab (Positron session)
+    const pages = context.pages();
+    await pages[0].bringToFront();
+  }
+
+  async quitSessionsInNewTab(context: BrowserContext): Promise<void> {
+    const pageCountBefore = context.pages().length;
+    const newPagePromise = context.waitForEvent('page', { timeout: 10_000 });
+    await this.goHomeViaPositWorkbenchBtn();
+
+    let homepagePage: Page;
+    try {
+      homepagePage = await newPagePromise;
+      await homepagePage.waitForLoadState('load');
+    } catch (error) {
+      // If no new page was created, check if we navigated in the same tab
+      const pages = context.pages();
+      if (pages.length === pageCountBefore) {
+        // Same tab navigation
+        homepagePage = this.page;
+        await this.page.waitForLoadState('load');
+      } else {
+        throw error;
+      }
+    }
+
+    const homepageActions = new HomepageActions(homepagePage);
+    await homepageActions.waitForPageToLoad();
+    await expect(homepageActions.homepage.homepageHeader).toBeVisible({ timeout: 10_000 });
+    await homepageActions.quitSessionByName("Positron Pro Session");
+
+    // Switch back to the first tab (Positron session)
+    const pages = context.pages();
+    await pages[0].bringToFront();
+  }
+
+  async verifyCannotOpenFile(): Promise<void> {
+    await this.page.keyboard.press('Control+o');
+    await this.page.waitForTimeout(3000);
+    await expect(this.positron.openFileOrFolderInput).not.toBeVisible();
+  }
+
+  async verifyCannotOpenFolder(): Promise<void> {
+    // The dialog blocks interaction, so we verify by checking that keyboard shortcuts don't work
+    await this.page.keyboard.press('Control+Shift+e');
+    await this.page.waitForTimeout(1000);
+
+    // The open folder button might be visible but the dialog prevents clicking it
+    // Try the keyboard shortcut to open folder and verify the input doesn't appear
+    await this.page.keyboard.press('Control+k');
+    await this.page.keyboard.press('Control+o');
+    await this.page.waitForTimeout(3000);
+    await expect(this.positron.openFileOrFolderInput).not.toBeVisible();
+  }
+
+  async verifySessionPopupVisible(
+    popupText: string,
+    actionText: string
+  ): Promise<void> {
+    await expect(this.positron.sessionDialogPopup).toBeVisible({ timeout: 10_000 });
+    await expect(this.positron.sessionDialogPopup).toContainText(popupText);
+    await expect(this.positron.sessionDialogActionButton).toContainText(actionText);
   }
 }

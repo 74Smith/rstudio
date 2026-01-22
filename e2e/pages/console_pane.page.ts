@@ -52,4 +52,8 @@ export class ConsolePane extends PageObject {
     this.consoleRestoreBtn = page.locator("[aria-label='Restore Console']");
   }
 
+  rVersion(): Locator {
+    return this.rVersionConsoleTabbed.or(this.rVersionConsoleNotTabbed).first();
+  }
+
 }

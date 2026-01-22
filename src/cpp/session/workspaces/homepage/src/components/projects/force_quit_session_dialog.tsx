@@ -29,7 +29,7 @@ export function ForceQuitSessionDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="secondary" disabled={isPending} className="mt-4">
+        <Button variant="secondary" disabled={isPending} className="mt-4" data-testid="force-quit-session-button">
           Force quit
         </Button>
       </DialogTrigger>
@@ -43,7 +43,7 @@ export function ForceQuitSessionDialog({
         This operation is destructive and may result in an unpredictable state. Use with caution.
         <DialogFooter>
           <DialogClose asChild>
-            <Button>Cancel</Button>
+            <Button data-testid="cancel-force-quit-button">Cancel</Button>
           </DialogClose>
           <Button
             variant="secondary"

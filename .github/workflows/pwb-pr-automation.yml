@@ -125,6 +125,11 @@ jobs:
           done
           echo "Workbench is ready!"
 
+      - name: Install R dependencies for E2E tests
+        run: |
+          echo "Installing shiny package..."
+          docker exec workbench-pr-workbench-1 R -e "install.packages('shiny', repos='https://cloud.r-project.org/')"
+
       - name: Transform tags to Playwright grep pattern
         id: transform-tags
         run: |

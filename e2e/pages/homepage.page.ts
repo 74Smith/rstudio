@@ -60,6 +60,7 @@ export class Homepage extends PageObject {
   readonly checkbox: Locator;
   readonly newSessionDialog: NewSessionDialog;
   readonly deleteProjBtn: Locator;
+  public homepageHeader: Locator;
   public managedCredentialsBtn: Locator;
   public signOutBtn: Locator;
   public switchToLegacyHomepageBtn: Locator;
@@ -122,12 +123,18 @@ export class Homepage extends PageObject {
   public selectAWSCredBtn: Locator;
   public selectDatabricksCredBtn: Locator;
   public editCredentials: Locator;
+  public quitAllBtn: Locator;
+  public sessionDetailsDialogHeader: Locator;
+  public sessionDetailsDialog: Locator;
+  public editSessionNameField: Locator;
+
 
   constructor(page: Page) {
     super(page);
     this.ide = new IDE(page);
 
     this.positWorkbenchLogo = this.page.locator("#posit-logo");
+    this.homepageHeader = page.locator('[aria-label="Workbench projects"]');
     this.currentUser = page.locator('#current-user');
     this.noProjects = this.page.getByText("No projects");
     this.managedCredentialsBtn = this.page.getByRole('link', { name: 'Managed Credentials' });
@@ -150,17 +157,17 @@ export class Homepage extends PageObject {
     this.checkbox = this.page.getByRole("checkbox");
     this.publishedSection = page.locator('#publishedList');
     this.newProjectButton = page.locator('#projectIcon');
-    this.newSessionBtn = page.locator('(//*[button]/*[text()="New Session"])[1]');
+    this.newSessionBtn = page.getByRole('button', { name: 'New Session' }).first();
     this.newSessionButton = this.page.getByRole("button", { name: "New Session" }).first();
     this.newSessionButtonOnEmptyState = this.page.getByRole("button", { name: "New Session" }).nth(1);
     this.suspendAll = page.locator('#suspendAllBtn');
     this.quitButton = this.page.getByRole("button", { name: "Quit" });
     this.suspendButton = this.page.getByRole("button", { name: "Suspend" });
     this.quitLatestSession = page.locator('//*[@id="sessionsList"]/div[2]/div[1]/div[2]/div[1]/div/button[4]/span');
-    this.forceQuit = page.locator('#force-quit-session');
+    this.forceQuit = page.getByTestId('force-quit-session-button');
     this.sessionInfoTable = page.locator('table[class="session-details"]');
     this.confirmQuit = page.locator('#modalOkBtn');
-    this.confirmForceQuit = page.locator('#modalCancelBtn');
+    this.confirmForceQuit = page.getByTestId('confirm-force-quit-button');
     this.quitVSCSessionButton = page.locator('//*[@aria-label="Quit VS Code Session"]');
     this.sessionInfoBtn = page.locator('[aria-label*="Info"]');
     this.renameBtn = page.locator('[aria-label*="Rename"]');
@@ -172,6 +179,7 @@ export class Homepage extends PageObject {
     this.tabContent = page.locator('.tab-content');
     this.openSessionDesktopLink = page.locator('[href*="download_session/"]');
     this.sessionNameField = page.locator('[id*="label_session_name"]');
+    this.editSessionNameField = page.locator('[data-testid*=sessionName] input');
     this.footerPositLink = this.page.getByRole("link", { name: "Posit Workbench" });
     this.deleteProjBtn = page.getByRole('button', { name: 'Remove' });
     this.newSessionModal = page.locator('.rstudio-modal');
@@ -201,6 +209,9 @@ export class Homepage extends PageObject {
     this.selectAWSCredBtn = page.locator('#aws-credential-selection');
     this.selectDatabricksCredBtn = page.locator('#databricks-credential-selection');
     this.editCredentials = page.locator('#rstudio_label_session_credentials > button');
+    this.quitAllBtn = page.getByRole('button', { name: 'Quit All' });
+    this.sessionDetailsDialogHeader = page.locator("[data-slot='dialog-title']");
+    this.sessionDetailsDialog = page.locator("[class*='modal-dialog']");
     this.newSessionDialog = new NewSessionDialog(this.page.getByRole("dialog"));
   }
 
@@ -219,6 +230,26 @@ export class Homepage extends PageObject {
   getIDEForNewSessionElement(sessionType: string): Locator {
     const selector = `[id*='trigger-${sessionType}']`;
     return this.page.locator(selector);
+  }
+
+  sessionByNameText(sessionName: string): Locator {
+    return this.page.getByText(sessionName, { exact: true });
+  }
+
+  sessionByNameLink(sessionName: string): Locator {
+    return this.page.getByRole('link', { name: sessionName, exact: true });
+  }
+
+  checkboxBySessionName(sessionName: string): Locator {
+    return this.page.locator(`//td[contains(text(),'${sessionName}')]/preceding-sibling::td//input[@type='checkbox']`);
+  }
+
+  sessionDetailsBtnBySessionName(sessionName: string): Locator {
+    return this.page.locator(`//a[contains(text(), '${sessionName}')]//..//..//..//..//td[contains(@data-testid, "cell-actions")]/button`);
+  }
+
+  sessionNameEditBtn(sessionName: string): Locator {
+    return this.page.locator(`[aria-label*='${sessionName}'] button[aria-label='Rename session']`);
   }
 }
 

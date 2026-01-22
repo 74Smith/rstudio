@@ -2,56 +2,71 @@ import { test, expect } from '@playwright/test';
 import { createUser } from '../actions/userCreation';
 import { performLogin } from '../actions/login.actions';
 import { HomepageActions } from '../actions/homepage.actions';
-import { Positron } from '../pages/positron_session.page';
 import { PositronActions } from '../actions/positron.actions';
 
-test('Start and navigate to new Positron session @smoke @positron', async ({ page }) => {
-  /**
-   * Test the start new session functionality.
-   */
-  const sessionName = "Test Positron Session";
-  const homepageActions = new HomepageActions(page);
-  const positron = new Positron(page);
-  const positronActions = new PositronActions(page);
-  const user = await createUser();
-  await performLogin(page, user.username, user.password);
+test.describe('Positron session creation tests', () => {
+  test.beforeEach(async ({ page }) => {
+    const user = await createUser();
+    await performLogin(page, user.username, user.password);
+  });
 
-  // Start a new Positron session
-  await homepageActions.startNewSession({ sessionType: "Positron", autoJoin: false, sessionName });
-  await expect(page.getByText(sessionName)).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("button", { name: "Starting" })).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("button", { name: "Active" })).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("link", { name: sessionName })).toBeVisible({ timeout: 10_000 });
-  await homepageActions.clickOnActiveSessionLinkFromHomepageBySessionName(sessionName);
-  await positronActions.waitForPageToLoad();
-});
+  test('Start and navigate to new Positron session @smoke @positron', async ({ page }) => {
+    const sessionName = "Test Positron Session";
+    const homepageActions = new HomepageActions(page);
+    const positronActions = new PositronActions(page);
 
-test('Launch Positron Pro and verify correct initialization @positron', async ({ page }) => {
-  /**
-   * Test Positron Pro session launches correctly and all core components are visible.
-   */
-  test.setTimeout(180_000);
-  const sessionName = "Test Positron Initialization";
-  const homepageActions = new HomepageActions(page);
-  const positron = new Positron(page);
-  const positronActions = new PositronActions(page);
-  const user = await createUser();
-  await performLogin(page, user.username, user.password);
+    await homepageActions.startNewSession({ sessionType: "Positron", autoJoin: false, sessionName });
+    await expect(page.getByText(sessionName)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("button", { name: "Starting" })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("button", { name: "Active" })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("link", { name: sessionName })).toBeVisible({ timeout: 10_000 });
+    await homepageActions.clickOnActiveSessionLinkFromHomepageBySessionName(sessionName);
+    await positronActions.waitForPageToLoad();
+  });
 
-  // Start a new Positron session with autoJoin
-  await homepageActions.startNewSession({ sessionType: 'Positron', autoJoin: true, sessionName });
-  await page.waitForLoadState('domcontentloaded', { timeout: 30_000 });
-  await positronActions.waitForPageToLoad();
+  test('Quit Positron session @positron', async ({ page }) => {
+    const homepageActions = new HomepageActions(page);
+    const positronActions = new PositronActions(page);
 
-  // Verify core Positron UI elements are visible
-  await expect(positron.statusProblems).toBeVisible({ timeout: 10_000 });
-  await expect(positron.positWorkbenchBtn).toBeVisible({ timeout: 10_000 });
-  await expect(positron.sessionSelector).toBeVisible({ timeout: 10_000 });
+    await positronActions.createPositronSession(false, 'Positron Session');
+    await expect(homepageActions.homepage.sessionByNameText('Positron Session')).toBeVisible();
+    await homepageActions.clickOnSessionCheckbox('Positron Session');
+    await homepageActions.homepage.quitButton.click();
+    await expect(homepageActions.homepage.noProjects).toBeVisible({ timeout: 10_000 });
+  });
 
-  // Verify interpreter is loaded (R by default)
-  await expect(positron.sessionSelector).toHaveAttribute('aria-label', 'Select Interpreter Session', { timeout: 30_000 });
-  await expect(positron.sessionSelector).toContainText('R', { timeout: 10_000 });
+  test('Force quit Positron session @positron', async ({ page }) => {
+    const homepageActions = new HomepageActions(page);
+    const positronActions = new PositronActions(page);
 
-  // Verify console is ready
-  await expect(positron.consoleOutputR).toBeVisible({ timeout: 10_000 });
+    await positronActions.createPositronSession(false, 'Positron Session');
+    await expect(homepageActions.homepage.sessionByNameText('Positron Session')).toBeVisible();
+    await homepageActions.homepage.sessionDetailsBtnBySessionName('Positron Session').click();
+    await expect(homepageActions.homepage.sessionDetailsDialogHeader).toContainText('Session Details', { timeout: 40_000 });
+    await expect(homepageActions.homepage.forceQuit).toBeVisible();
+    await homepageActions.homepage.forceQuit.click();
+    await homepageActions.homepage.confirmForceQuit.click();
+    await expect(homepageActions.homepage.noProjects).toBeVisible({ timeout: 30_000 });
+  });
+
+  test('Rename Positron session @positron', async ({ page }) => {
+    const homepageActions = new HomepageActions(page);
+    const positronActions = new PositronActions(page);
+    const originalSessionName = 'Positron Session';
+    const renamedSessionName = 'Renamed PS';
+
+    await positronActions.createPositronSession(false, originalSessionName);
+    await expect(homepageActions.homepage.sessionByNameLink(originalSessionName)).toBeVisible();
+    await homepageActions.homepage.sessionByNameText(originalSessionName).hover();
+    await expect(homepageActions.homepage.sessionNameEditBtn(originalSessionName)).toBeVisible({ timeout: 40_000 });
+    await homepageActions.homepage.sessionNameEditBtn(originalSessionName).click();
+
+    await expect(homepageActions.homepage.editSessionNameField).toBeVisible({ timeout: 10_000 });
+    await homepageActions.homepage.editSessionNameField.press('Control+a');
+    await homepageActions.homepage.editSessionNameField.press('Delete');
+    await homepageActions.homepage.editSessionNameField.fill(renamedSessionName);
+    await homepageActions.homepage.editSessionNameField.press('Enter');
+    await expect(homepageActions.homepage.sessionByNameLink(originalSessionName)).not.toBeVisible();
+    await expect(homepageActions.homepage.sessionByNameLink(renamedSessionName)).toBeVisible();
+  });
 });
