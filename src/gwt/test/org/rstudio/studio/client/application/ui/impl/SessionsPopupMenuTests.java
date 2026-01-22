@@ -33,7 +33,7 @@ public class SessionsPopupMenuTests extends GWTTestCase
     {
         DummyFireEvents eventBus = new DummyFireEvents();
         DummyGlobalDisplay globalDisplay = new DummyGlobalDisplay();
-        MockDummyCommands commands = new MockDummyCommands();
+        DummyCommands commands = GWT.create(DummyCommands.class);
         JsArray<ActiveSession> responseArray = JsArrayUtils.readOnlyJsArray(new ActiveSession[]
         {getRStudioSession(), getVSCodeSession()});
 
@@ -165,20 +165,6 @@ public class SessionsPopupMenuTests extends GWTTestCase
         {
 
             return false;
-        }
-
-    }
-
-    private class MockDummyCommands extends DummyCommands
-    {
-
-        @Override
-        public AppCommand quitSession()
-        {
-            DummyImageResource res = new DummyImageResource();
-            AppCommand dummyCommand = new AppCommand();
-            dummyCommand.setImageResource(res);
-            return dummyCommand;
         }
 
     }
