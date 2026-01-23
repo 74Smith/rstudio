@@ -138,10 +138,23 @@ bool isPaiEnabled()
    return options().allowPositAssistant() && options().positAssistantEnabled();
 }
 
-// Returns true if the user has selected Posit AI as their assistant
+// Returns true if the user has selected Posit AI as their assistant (for code completions)
 bool isPaiSelected()
 {
    return prefs::userPrefs().assistant() == kAssistantPosit;
+}
+
+// Returns true if the user has selected Posit AI as their chat provider (for Chat pane)
+bool isChatProviderPosit()
+{
+   return prefs::userPrefs().chatProvider() == kChatProviderPosit;
+}
+
+// Returns true if the user wants Posit AI for either chat or completions
+// Used to determine if install/update operations should be allowed
+bool isPositAiWanted()
+{
+   return isChatProviderPosit() || isPaiSelected();
 }
 
 // Selective imports from chat modules to avoid namespace pollution
@@ -2946,14 +2959,74 @@ Error installPackage(const FilePath& packagePath)
    return Success();
 }
 
+// Performs the actual update check logic (must be called with mutex NOT held)
+// This populates s_updateState with current version info and available updates
+void doUpdateCheck()
+{
+   DLOG("Performing update check");
+
+   // Get installed version
+   std::string installedVersion = getInstalledVersion();
+   if (installedVersion.empty())
+   {
+      DLOG("No installation found, checking for initial install");
+      installedVersion = "0.0.0";
+   }
+
+   {
+      boost::mutex::scoped_lock lock(s_updateStateMutex);
+      s_updateState.currentVersion = installedVersion;
+   }
+
+   // Download manifest (silent failure)
+   json::Object manifest;
+   Error error = downloadManifest(&manifest);
+   if (error)
+   {
+      WLOG("Failed to download manifest: {}", error.getMessage());
+      return;
+   }
+
+   // Get package info for our protocol version
+   std::string packageVersion;
+   std::string downloadUrl;
+   error = getPackageInfoFromManifest(manifest, kProtocolVersion, &packageVersion, &downloadUrl);
+   if (error)
+   {
+      WLOG("Failed to get package info from manifest: {}", error.getMessage());
+
+      // Check if this is specifically a "protocol not found" error
+      if (error.getCode() == boost::system::errc::protocol_not_supported)
+      {
+         boost::mutex::scoped_lock lock(s_updateStateMutex);
+         s_updateState.noCompatibleVersion = true;
+         s_updateState.updateAvailable = false;
+      }
+      return;
+   }
+
+   // Compare versions - offer install if versions differ (upgrade or downgrade)
+   boost::mutex::scoped_lock lock(s_updateStateMutex);
+   if (shouldInstallVersion(installedVersion, packageVersion))
+   {
+      DLOG("Update available: {} -> {}", installedVersion, packageVersion);
+      s_updateState.updateAvailable = true;
+      s_updateState.newVersion = packageVersion;
+      s_updateState.downloadUrl = downloadUrl;
+   }
+   else
+   {
+      DLOG("No update needed (installed: {}, available: {})", installedVersion, packageVersion);
+      s_updateState.updateAvailable = false;
+   }
+}
+
 // Called during session initialization to check for updates
 Error checkForUpdatesOnStartup()
 {
-   boost::mutex::scoped_lock lock(s_updateStateMutex);
-
-   if (!isPaiSelected())
+   if (!isPositAiWanted())
    {
-      DLOG("Update check skipped: posit assistant not selected");
+      DLOG("Update check skipped: posit not selected for chat or assistant");
       return Success();
    }
 
@@ -3482,6 +3555,83 @@ Error chatStartBackend(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error chatStopBackend(const json::JsonRpcRequest& request,
+                      json::JsonRpcResponse* pResponse)
+{
+   json::Object result;
+
+   // Check if backend is running
+   if (s_chatBackendPid == -1)
+   {
+      result["success"] = true;
+      result["message"] = "Backend not running";
+      pResponse->setResult(result);
+      return Success();
+   }
+
+   // Capture shared_ptr atomically to avoid race conditions
+   auto backendOps = s_chatBackendOps;
+
+   // Request graceful shutdown if we have ProcessOperations
+   if (backendOps)
+   {
+      const int SHUTDOWN_GRACE_PERIOD_MS = 1000;
+
+      // Mark this as an expected shutdown to prevent crash notification
+      s_expectedShutdown = true;
+
+      requestBackendShutdown(*backendOps, "preference_change", SHUTDOWN_GRACE_PERIOD_MS);
+      DLOG("Sent graceful shutdown request for preference change, waiting up to {}ms", SHUTDOWN_GRACE_PERIOD_MS);
+
+      // Poll for backend exit with short intervals
+      const int POLL_INTERVAL_MS = 50;
+      int elapsed = 0;
+
+      while (s_chatBackendPid != -1 && elapsed < SHUTDOWN_GRACE_PERIOD_MS)
+      {
+         module_context::onBackgroundProcessing(false);
+         r::session::event_loop::processEvents();
+         boost::this_thread::sleep(boost::posix_time::milliseconds(POLL_INTERVAL_MS));
+         elapsed += POLL_INTERVAL_MS;
+      }
+
+      if (s_chatBackendPid != -1)
+      {
+         DLOG("Backend did not exit within grace period, force terminating");
+      }
+      else
+      {
+         DLOG("Backend exited gracefully after {}ms", elapsed);
+      }
+   }
+
+   // Release ProcessOperations reference before force termination
+   s_chatBackendOps.reset();
+
+   // Force terminate if still running after grace period
+   if (s_chatBackendPid != -1)
+   {
+      Error error = core::system::terminateProcess(s_chatBackendPid);
+      if (error)
+         LOG_ERROR(error);
+   }
+
+   s_chatBackendPid = -1;
+
+   // Clear port and URL
+   s_chatBackendPort = -1;
+   s_chatBackendUrl.clear();
+
+   // Clear busy state
+   s_chatBusy = false;
+   s_backendOutputBuffer.clear();
+
+   result["success"] = true;
+   result["message"] = "Backend stopped";
+   pResponse->setResult(result);
+   return Success();
+}
+
 Error chatGetBackendUrl(const json::JsonRpcRequest& request,
                         json::JsonRpcResponse* pResponse)
 {
@@ -3536,19 +3686,23 @@ Error chatGetVersion(const json::JsonRpcRequest& request,
 Error chatCheckForUpdates(const json::JsonRpcRequest& request,
                           json::JsonRpcResponse* pResponse)
 {
-   boost::mutex::scoped_lock lock(s_updateStateMutex);
-
-   if (!isPaiSelected())
+   // Perform on-demand update check if state hasn't been populated yet.
+   // This happens when user selects Posit AI in Preferences before the pref is saved.
+   // We allow the check regardless of isPositAiWanted() since checking for available
+   // updates doesn't require the preference - only actual installation does.
    {
-      // Return empty/negative response - feature not selected
-      json::Object result;
-      result["updateAvailable"] = false;
-      result["noCompatibleVersion"] = false;
-      pResponse->setResult(result);
-      return Success();
+      boost::mutex::scoped_lock lock(s_updateStateMutex);
+      if (s_updateState.currentVersion.empty())
+      {
+         DLOG("Update state not populated, performing on-demand check");
+         lock.unlock();
+         doUpdateCheck();
+      }
    }
 
-   // Return cached startup check result
+   boost::mutex::scoped_lock lock(s_updateStateMutex);
+
+   // Return cached/computed check result
    json::Object result;
    result["updateAvailable"] = s_updateState.updateAvailable;
    result["noCompatibleVersion"] = s_updateState.noCompatibleVersion;
@@ -3567,14 +3721,26 @@ Error chatCheckForUpdates(const json::JsonRpcRequest& request,
 Error chatInstallUpdate(const json::JsonRpcRequest& request,
                         json::JsonRpcResponse* pResponse)
 {
-   boost::mutex::scoped_lock lock(s_updateStateMutex);
-
-   if (!isPaiSelected())
+   if (!isPositAiWanted())
    {
       return systemError(boost::system::errc::operation_not_permitted,
-                        "Feature not selected",
+                        "Posit AI not selected for chat or assistant",
                         ERROR_LOCATION);
    }
+
+   // Check if we need to perform an update check first
+   // This happens when the user selects Posit AI after session startup
+   {
+      boost::mutex::scoped_lock lock(s_updateStateMutex);
+      if (s_updateState.currentVersion.empty())
+      {
+         DLOG("Update state not populated, performing on-demand check");
+         lock.unlock();
+         doUpdateCheck();
+      }
+   }
+
+   boost::mutex::scoped_lock lock(s_updateStateMutex);
 
    // Check if update is available
    if (!s_updateState.updateAvailable)
@@ -3702,9 +3868,9 @@ Error chatGetUpdateStatus(const json::JsonRpcRequest& request,
 {
    boost::mutex::scoped_lock lock(s_updateStateMutex);
 
-   if (!isPaiSelected())
+   if (!isPositAiWanted())
    {
-      // Return idle status - feature not selected
+      // Return idle status - posit not selected for chat or assistant
       json::Object result;
       result["status"] = "idle";
       pResponse->setResult(result);
@@ -3977,6 +4143,13 @@ Error initialize()
       prefs::userPrefs().setAssistant(kAssistantNone);
    }
 
+   // Validate chat provider preference consistency
+   // If user has Posit selected as chat provider but PAI is no longer available, reset to "none"
+   if (isChatProviderPosit() && !isPaiEnabled())
+   {
+      prefs::userPrefs().setChatProvider(kChatProviderNone);
+   }
+
    RS_REGISTER_CALL_METHOD(rs_chatSetLogLevel);
 
    // Register JSON-RPC notification handlers
@@ -4006,6 +4179,7 @@ Error initialize()
    initBlock.addFunctions()
       (bind(registerRpcMethod, "chat_verify_installed", chatVerifyInstalled))
       (bind(registerRpcMethod, "chat_start_backend", chatStartBackend))
+      (bind(registerRpcMethod, "chat_stop_backend", chatStopBackend))
       (bind(registerRpcMethod, "chat_get_backend_url", chatGetBackendUrl))
       (bind(registerRpcMethod, "chat_get_backend_status", chatGetBackendStatus))
       (bind(registerRpcMethod, "chat_get_version", chatGetVersion))

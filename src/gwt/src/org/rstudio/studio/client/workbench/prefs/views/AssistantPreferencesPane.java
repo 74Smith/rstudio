@@ -20,14 +20,18 @@ import java.util.List;
 import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.DialogOptions;
+import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.JSON;
 import org.rstudio.core.client.SingleShotTimer;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.prefs.PreferencesDialogBaseResources;
 import org.rstudio.core.client.prefs.RestartRequirement;
 import org.rstudio.core.client.resources.ImageResource2x;
+import org.rstudio.core.client.theme.DialogTabLayoutPanel;
+import org.rstudio.core.client.theme.VerticalTabPanel;
 import org.rstudio.core.client.widget.DialogBuilder;
 import org.rstudio.core.client.widget.NumericValueWidget;
+import org.rstudio.core.client.widget.Operation;
 import org.rstudio.core.client.widget.ProgressIndicator;
 import org.rstudio.core.client.widget.SelectWidget;
 import org.rstudio.core.client.widget.SmallButton;
@@ -39,6 +43,7 @@ import org.rstudio.studio.client.common.dialog.WebDialogBuilderFactory;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.model.RProjectConfig;
 import org.rstudio.studio.client.projects.model.RProjectOptions;
+import org.rstudio.studio.client.projects.ui.prefs.events.ProjectOptionsChangedEvent;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.assistant.Assistant;
@@ -54,6 +59,8 @@ import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefsAccessor;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefsAccessorConstants;
 import org.rstudio.studio.client.workbench.views.chat.PaiUtil;
+import org.rstudio.studio.client.workbench.views.chat.PositAiInstallManager;
+import org.rstudio.studio.client.workbench.views.chat.server.ChatServerOperations;
 
 import com.google.gwt.aria.client.Roles;
 import com.google.gwt.core.client.GWT;
@@ -90,6 +97,7 @@ public class AssistantPreferencesPane extends PreferencesPane
 
       prefs.copilotTabKeyBehavior().setGlobalValue(selAssistantTabKeyBehavior_.getValue());
       prefs.copilotCompletionsTrigger().setGlobalValue(selAssistantCompletionsTrigger_.getValue());
+      prefs.chatProvider().setGlobalValue(selChatProvider_.getValue());
 
       RestartRequirement requirement = super.onApply(prefs);
       if (initialCopilotWorkspaceEnabled_ != prefs.copilotProjectWorkspace().getGlobalValue())
@@ -106,7 +114,9 @@ public class AssistantPreferencesPane extends PreferencesPane
                                  AriaLiveService ariaLive,
                                  Assistant assistant,
                                  AssistantServerOperations server,
-                                 ProjectsServerOperations projectServer)
+                                 ProjectsServerOperations projectServer,
+                                 GlobalDisplay globalDisplay,
+                                 ChatServerOperations chatServer)
    {
       events_ = events;
       session_ = session;
@@ -115,6 +125,8 @@ public class AssistantPreferencesPane extends PreferencesPane
       assistant_ = assistant;
       server_ = server;
       projectServer_ = projectServer;
+      globalDisplay_ = globalDisplay;
+      installManager_ = new PositAiInstallManager(chatServer);
 
       // Create assistant selector - conditionally include Posit AI option
       boolean paiEnabled = PaiUtil.isPaiEnabled(session_.getSessionInfo(), prefs_);
@@ -190,7 +202,11 @@ public class AssistantPreferencesPane extends PreferencesPane
       btnProjectOptions_ = new SmallButton(constants_.assistantProjectOptionsLabel());
       btnProjectOptions_.addStyleName(RES.styles().button());
       statusButtons_.add(btnProjectOptions_);
-      
+
+      // Label for when project has overridden the assistant selection
+      lblProjectOverride_ = new Label();
+      lblProjectOverride_.getElement().getStyle().setFontStyle(FontStyle.ITALIC);
+
       cbAssistantShowMessages_ = checkboxPref(prefs_.assistantShowMessages(), true);
       selAssistantTabKeyBehavior_ = new SelectWidget(
             prefsConstants_.assistantTabKeyBehaviorTitle(),
@@ -233,6 +249,38 @@ public class AssistantPreferencesPane extends PreferencesPane
       cbAssistantNesEnabled_ = checkboxPref(prefs_.assistantNesEnabled(), true);
       cbAssistantNesAutoshow_ = checkboxPref(prefs_.assistantNesAutoshow(), true);
 
+      // Create chat provider selector - conditionally include Posit AI option
+      String[] chatProviderLabels;
+      String[] chatProviderValues;
+      if (paiEnabled)
+      {
+         chatProviderLabels = new String[] {
+               prefsConstants_.chatProviderEnum_none(),
+               prefsConstants_.chatProviderEnum_posit()
+         };
+         chatProviderValues = new String[] {
+               UserPrefsAccessor.CHAT_PROVIDER_NONE,
+               UserPrefsAccessor.CHAT_PROVIDER_POSIT
+         };
+      }
+      else
+      {
+         chatProviderLabels = new String[] {
+               prefsConstants_.chatProviderEnum_none()
+         };
+         chatProviderValues = new String[] {
+               UserPrefsAccessor.CHAT_PROVIDER_NONE
+         };
+      }
+      selChatProvider_ = new SelectWidget(
+            constants_.assistantChatProviderLabel(),
+            chatProviderLabels,
+            chatProviderValues,
+            false,
+            true,
+            false);
+      selChatProvider_.setValue(prefs_.chatProvider().getGlobalValue());
+
       linkCopilotTos_ = new HelpLink(
             constants_.copilotTermsOfServiceLinkLabel(),
             "github-copilot-terms-of-service",
@@ -245,8 +293,13 @@ public class AssistantPreferencesPane extends PreferencesPane
       {
          assistantStarted_ = event.getStatus() == AssistantRuntimeStatusChangedEvent.RUNNING;
       });
+
+      projectOptionsChangedHandler_ = events_.addHandler(ProjectOptionsChangedEvent.TYPE, (event) ->
+      {
+         onProjectOptionsChanged(event.getData());
+      });
    }
-   
+
    @Override
    public void onUnload()
    {
@@ -255,15 +308,33 @@ public class AssistantPreferencesPane extends PreferencesPane
          assistantRuntimeStatusHandler_.removeHandler();
          assistantRuntimeStatusHandler_ = null;
       }
+      if (projectOptionsChangedHandler_ != null)
+      {
+         projectOptionsChangedHandler_.removeHandler();
+         projectOptionsChangedHandler_ = null;
+      }
       super.onUnload();
    }
    
    private void initDisplay()
    {
-      add(headerLabel(constants_.assistantDisplayName()));
+      // Create Completions tab panel
+      VerticalTabPanel completionsPanel = new VerticalTabPanel(ElementIds.ASSISTANT_COMPLETIONS_PREFS);
+
+      completionsPanel.add(headerLabel(constants_.assistantDisplayName()));
 
       // Add assistant selector
-      add(selAssistant_);
+      completionsPanel.add(selAssistant_);
+
+      // Create project override panel (shown when project has a specific assistant configured)
+      projectOverridePanel_ = new HorizontalPanel();
+      projectOverridePanel_.setVerticalAlignment(HorizontalPanel.ALIGN_MIDDLE);
+      projectOverridePanel_.add(lblProjectOverride_);
+      SmallButton btnOpenProjectOptions = new SmallButton(constants_.assistantProjectOptionsLabel());
+      btnOpenProjectOptions.addClickHandler((event) -> commands_.projectOptions().execute());
+      btnOpenProjectOptions.getElement().getStyle().setMarginLeft(8, Unit.PX);
+      projectOverridePanel_.add(btnOpenProjectOptions);
+      projectOverridePanel_.setVisible(false);
 
       // Create the status panel (shared between Copilot and Posit AI)
       statusPanel_ = createStatusPanel();
@@ -280,15 +351,15 @@ public class AssistantPreferencesPane extends PreferencesPane
       copilotPanel_ = createCopilotPanel();
 
       // Add container for dynamic content
-      add(assistantDetailsPanel_);
+      completionsPanel.add(assistantDetailsPanel_);
 
-      // Add Copilot Terms of Service panel at the bottom (absolute positioning)
+      // Create Copilot Terms of Service panel (will be added to pane after tab panel)
       copilotTosPanel_ = new VerticalPanel();
       copilotTosPanel_.getElement().getStyle().setBottom(0, Unit.PX);
       copilotTosPanel_.getElement().getStyle().setPosition(Position.ABSOLUTE);
+      copilotTosPanel_.getElement().getStyle().setPaddingLeft(14, Unit.PX);
       copilotTosPanel_.add(spaced(lblCopilotTos_));
       copilotTosPanel_.add(spaced(linkCopilotTos_));
-      add(copilotTosPanel_);
 
       // Set up panel swapping based on assistant selection
       ChangeHandler assistantChangedHandler = new ChangeHandler()
@@ -306,8 +377,9 @@ public class AssistantPreferencesPane extends PreferencesPane
             }
             else if (value.equals(UserPrefsAccessor.ASSISTANT_POSIT))
             {
-               // Move status panel and common settings panel to Posit AI panel
+               // Move status panel, project override panel, and common settings panel to Posit AI panel
                positAiPanel_.insert(spaced(statusPanel_), 0);
+               positAiPanel_.insert(spaced(projectOverridePanel_), 1);
                positAiPanel_.add(commonSettingsPanel_);
                assistantDetailsPanel_.setWidget(positAiPanel_);
                copilotTosPanel_.setVisible(false);
@@ -332,7 +404,8 @@ public class AssistantPreferencesPane extends PreferencesPane
                            }
                            else
                            {
-                              lblAssistantStatus_.setText(constants_.assistantAgentNotEnabled());
+                              // Offer to install Posit AI
+                              checkPositAiInstallation(/* forAssistant= */ true);
                            }
                         }
 
@@ -347,10 +420,15 @@ public class AssistantPreferencesPane extends PreferencesPane
             }
             else if (value.equals(UserPrefsAccessor.ASSISTANT_COPILOT))
             {
-               // Move status panel, common settings panel and Copilot-specific "Other" panel to Copilot panel
+               // Move status panel, project override panel, common settings panel and Copilot-specific "Other" panel to Copilot panel
                if (session_.getSessionInfo().getCopilotEnabled())
                {
                   copilotPanel_.insert(spaced(statusPanel_), 0);
+                  copilotPanel_.insert(spaced(projectOverridePanel_), 1);
+               }
+               else
+               {
+                  copilotPanel_.insert(spaced(projectOverridePanel_), 0);
                }
                copilotPanel_.add(commonSettingsPanel_);
                copilotPanel_.add(copilotOtherPanel_);
@@ -398,6 +476,46 @@ public class AssistantPreferencesPane extends PreferencesPane
 
       selAssistant_.addChangeHandler(assistantChangedHandler);
       assistantChangedHandler.onChange(null); // Initialize
+
+      // Create Chat tab panel
+      VerticalTabPanel chatPanel = new VerticalTabPanel(ElementIds.ASSISTANT_CHAT_PREFS);
+      chatPanel.add(headerLabel(constants_.assistantChatTab()));
+      chatPanel.add(selChatProvider_);
+
+      // Add change handler for chat provider to check for Posit AI installation
+      selChatProvider_.addChangeHandler((event) -> {
+         String value = selChatProvider_.getValue();
+         if (value.equals(UserPrefsAccessor.CHAT_PROVIDER_POSIT))
+         {
+            checkPositAiInstallation(/* forAssistant= */ false);
+         }
+      });
+
+      // Create tab layout panel and add both tabs
+      DialogTabLayoutPanel tabPanel = new DialogTabLayoutPanel(constants_.assistantTabPanel());
+      setTabPanelSize(tabPanel);
+      tabPanel.add(completionsPanel, constants_.assistantCompletionsTab(), completionsPanel.getBasePanelId());
+      tabPanel.add(chatPanel, constants_.assistantChatTab(), chatPanel.getBasePanelId());
+      tabPanel.selectTab(0);
+      add(tabPanel);
+
+      // Add Copilot Terms of Service panel at the bottom (absolute positioning)
+      // This must be added after the tab panel so it appears at the bottom of the pane
+      add(copilotTosPanel_);
+
+      // Hide TOS panel when Chat tab is selected
+      tabPanel.addSelectionHandler((event) -> {
+         if (event.getSelectedItem() == 1) // Chat tab
+         {
+            copilotTosPanel_.setVisible(false);
+         }
+         else // Completions tab
+         {
+            // Only show TOS if Copilot is selected
+            copilotTosPanel_.setVisible(
+               selAssistant_.getValue().equals(UserPrefsAccessor.ASSISTANT_COPILOT));
+         }
+      });
    }
 
    private VerticalPanel createNonePanel()
@@ -677,6 +795,220 @@ public class AssistantPreferencesPane extends PreferencesPane
       }
    }
 
+   /**
+    * Checks if Posit AI needs to be installed and prompts the user to install it.
+    *
+    * @param forAssistant True if this check is for the assistant (completions) preference,
+    *                     false if it's for the chat provider preference.
+    */
+   private void checkPositAiInstallation(boolean forAssistant)
+   {
+      // Remember the previous value so we can revert if user declines
+      final String previousAssistantValue = forAssistant ?
+         prefs_.assistant().getGlobalValue() : null;
+      final String previousChatProviderValue = !forAssistant ?
+         prefs_.chatProvider().getGlobalValue() : null;
+
+      installManager_.checkForUpdates(new PositAiInstallManager.UpdateCheckCallback()
+      {
+         @Override
+         public void onNoUpdateAvailable()
+         {
+            // Posit AI is already installed and up-to-date
+            if (forAssistant)
+            {
+               refresh(UserPrefsAccessor.ASSISTANT_POSIT);
+            }
+         }
+
+         @Override
+         public void onUpdateAvailable(String newVersion, boolean isInitialInstall)
+         {
+            showInstallUpdatePrompt(newVersion, isInitialInstall, forAssistant,
+               previousAssistantValue, previousChatProviderValue);
+         }
+
+         @Override
+         public void onIncompatibleVersion()
+         {
+            // No compatible version available - show error and revert
+            globalDisplay_.showErrorMessage(
+               constants_.positAiIncompatibleTitle(),
+               constants_.positAiIncompatibleMessage(),
+               (Operation) () -> {
+                  revertPositAiPreference(forAssistant, previousAssistantValue, previousChatProviderValue);
+               });
+         }
+
+         @Override
+         public void onCheckFailed(String errorMessage)
+         {
+            // Check failed - this often happens when calling from Preferences pane
+            // before the preference is saved. Since we know Posit AI isn't installed
+            // (we got here because assistantVerifyInstalled returned false, or user
+            // just selected Posit AI), offer to install without version info.
+            showInstallUpdatePrompt(null, true, forAssistant,
+               previousAssistantValue, previousChatProviderValue);
+         }
+      });
+   }
+
+   /**
+    * Shows the install/update prompt dialog.
+    */
+   private void showInstallUpdatePrompt(String newVersion, boolean isInitialInstall,
+                                        boolean forAssistant,
+                                        String previousAssistantValue,
+                                        String previousChatProviderValue)
+   {
+      String title = isInitialInstall ?
+         constants_.positAiInstallTitle() :
+         constants_.positAiUpdateTitle();
+      String message = isInitialInstall ?
+         (newVersion != null ?
+            constants_.positAiInstallMessage(newVersion) :
+            constants_.positAiInstallMessageNoVersion()) :
+         constants_.positAiUpdateMessage(newVersion);
+      String yesLabel = isInitialInstall ?
+         constants_.positAiInstallButton() :
+         constants_.positAiUpdateButton();
+
+      globalDisplay_.showYesNoMessage(
+         GlobalDisplay.MSG_QUESTION,
+         title,
+         message,
+         false,  // includeCancel
+         (Operation) () -> {
+            // User chose to install/update
+            performPositAiInstall(forAssistant, previousAssistantValue, previousChatProviderValue);
+         },
+         (Operation) () -> {
+            // User declined - revert the preference
+            revertPositAiPreference(forAssistant, previousAssistantValue, previousChatProviderValue);
+         },
+         null,  // cancelOperation - not used since includeCancel is false
+         yesLabel,
+         constants_.positAiCancelButton(),
+         true);  // yesIsDefault
+   }
+
+   /**
+    * Performs the Posit AI installation with progress dialog.
+    */
+   private void performPositAiInstall(boolean forAssistant,
+                                      String previousAssistantValue,
+                                      String previousChatProviderValue)
+   {
+      // Save the appropriate preference first - the server requires either
+      // chatProvider or assistant to be set to "posit" before it will allow installation
+      if (forAssistant)
+      {
+         prefs_.assistant().setGlobalValue(UserPrefsAccessor.ASSISTANT_POSIT);
+      }
+      else
+      {
+         prefs_.chatProvider().setGlobalValue(UserPrefsAccessor.CHAT_PROVIDER_POSIT);
+      }
+
+      // Write prefs and then start installation
+      prefs_.writeUserPrefs((completed) -> {
+         doInstall(forAssistant, previousAssistantValue, previousChatProviderValue);
+      });
+   }
+
+   /**
+    * Actually performs the installation after preferences are saved.
+    */
+   private void doInstall(boolean forAssistant,
+                          String previousAssistantValue,
+                          String previousChatProviderValue)
+   {
+      final com.google.gwt.user.client.Command dismissProgress =
+         globalDisplay_.showProgress(constants_.positAiInstallingMessage());
+
+      installManager_.installUpdate(new PositAiInstallManager.InstallCallback()
+      {
+         @Override
+         public void onInstallStarted()
+         {
+            // Progress dialog is already showing
+         }
+
+         @Override
+         public void onInstallProgress(String status)
+         {
+            // Progress dialog shows a generic message; no additional status updates
+         }
+
+         @Override
+         public void onInstallComplete()
+         {
+            dismissProgress.execute();
+            globalDisplay_.showMessage(
+               GlobalDisplay.MSG_INFO,
+               constants_.positAiInstallCompleteTitle(),
+               constants_.positAiInstallCompleteMessage(),
+               (Operation) () -> {
+                  // Refresh the assistant status if this was for the completions pref
+                  if (forAssistant)
+                  {
+                     positAiRefreshed_ = false;
+                     refresh(UserPrefsAccessor.ASSISTANT_POSIT);
+                  }
+               });
+         }
+
+         @Override
+         public void onInstallFailed(String errorMessage)
+         {
+            dismissProgress.execute();
+
+            globalDisplay_.showErrorMessage(
+               constants_.positAiInstallFailedTitle(),
+               constants_.positAiInstallFailedMessage(errorMessage),
+               (Operation) () -> {
+                  // Revert the preference since installation failed
+                  revertPositAiPreference(forAssistant, previousAssistantValue, previousChatProviderValue);
+               });
+         }
+      });
+   }
+
+   /**
+    * Reverts the Posit AI preference to its previous value.
+    */
+   private void revertPositAiPreference(boolean forAssistant,
+                                        String previousAssistantValue,
+                                        String previousChatProviderValue)
+   {
+      if (forAssistant)
+      {
+         // Revert assistant preference to previous value
+         String revertTo = previousAssistantValue != null ?
+            previousAssistantValue : UserPrefsAccessor.ASSISTANT_NONE;
+         selAssistant_.setValue(revertTo);
+         prefs_.assistant().setGlobalValue(revertTo);
+         positAiRefreshed_ = false;
+
+         // Write the reverted preference
+         prefs_.writeUserPrefs((completed) -> {});
+
+         // Trigger the change handler to update the UI
+         selAssistant_.getListBox().fireEvent(new ChangeEvent() {});
+      }
+      else
+      {
+         // Revert chat provider preference to previous value
+         String revertTo = previousChatProviderValue != null ?
+            previousChatProviderValue : UserPrefsAccessor.CHAT_PROVIDER_NONE;
+         selChatProvider_.setValue(revertTo);
+         prefs_.chatProvider().setGlobalValue(revertTo);
+
+         // Write the reverted preference
+         prefs_.writeUserPrefs((completed) -> {});
+      }
+   }
+
    private void reset()
    {
       assistantStartupError_ = null;
@@ -739,14 +1071,95 @@ public class AssistantPreferencesPane extends PreferencesPane
       initDisplay();
       initModel();
 
-      // Only refresh Copilot status if Copilot is the selected assistant
-      if (selAssistant_.getValue().equals(UserPrefsAccessor.ASSISTANT_COPILOT))
+      // Check if project has a specific assistant configured (overrides global setting)
+      String projectAssistant = getProjectAssistant();
+      if (projectAssistant != null)
       {
-         refresh(selAssistant_.getValue());
-         copilotRefreshed_ = true;
+         // Project has overridden the assistant selection
+         projectAssistantOverride_ = projectAssistant;
+         String assistantName = Assistant.getDisplayName(projectAssistant);
+         lblProjectOverride_.setText(constants_.assistantConfiguredInProject(assistantName));
+         projectOverridePanel_.setVisible(true);
+
+         // Disable the selector and set it to match project's assistant
+         selAssistant_.setEnabled(false);
+         selAssistant_.setValue(projectAssistant);
+
+         // Trigger the change handler to update the displayed panel
+         selAssistant_.getListBox().fireEvent(new ChangeEvent() {});
       }
    }
-   
+
+   /**
+    * Returns the project-specific assistant if one is configured, or null if
+    * the project uses the default (global) setting.
+    */
+   private String getProjectAssistant()
+   {
+      if (projectOptions_ == null)
+         return null;
+
+      String projectAssistant = projectOptions_.getAssistantOptions().assistant;
+
+      // "default", null, or empty means use global setting
+      if (projectAssistant == null ||
+          projectAssistant.isEmpty() ||
+          projectAssistant.equals("default"))
+      {
+         return null;
+      }
+
+      return projectAssistant;
+   }
+
+   /**
+    * Called when project options are changed (e.g., from the Project Options dialog).
+    * Updates the UI to reflect any changes to the project's assistant setting.
+    */
+   private void onProjectOptionsChanged(RProjectOptions options)
+   {
+      // Update our cached project options
+      projectOptions_ = options;
+
+      // Re-check if there's a project override
+      String projectAssistant = getProjectAssistant();
+
+      if (projectAssistant != null)
+      {
+         // Project has a specific assistant configured
+         projectAssistantOverride_ = projectAssistant;
+         String assistantName = Assistant.getDisplayName(projectAssistant);
+         lblProjectOverride_.setText(constants_.assistantConfiguredInProject(assistantName));
+         projectOverridePanel_.setVisible(true);
+         selAssistant_.setEnabled(false);
+         selAssistant_.setValue(projectAssistant);
+
+         // Reset refresh flags so status gets refreshed for the new assistant
+         copilotRefreshed_ = false;
+         positAiRefreshed_ = false;
+
+         // Trigger the change handler to update the displayed panel
+         selAssistant_.getListBox().fireEvent(new ChangeEvent() {});
+      }
+      else
+      {
+         // Project is using global default
+         projectAssistantOverride_ = null;
+         projectOverridePanel_.setVisible(false);
+         selAssistant_.setEnabled(true);
+
+         // Restore selector to global preference value
+         selAssistant_.setValue(prefs_.assistant().getGlobalValue());
+
+         // Reset refresh flags
+         copilotRefreshed_ = false;
+         positAiRefreshed_ = false;
+
+         // Trigger the change handler to update the displayed panel
+         selAssistant_.getListBox().fireEvent(new ChangeEvent() {});
+      }
+   }
+
    private void hideButtons()
    {
       for (SmallButton button : statusButtons_)
@@ -788,10 +1201,12 @@ public class AssistantPreferencesPane extends PreferencesPane
    private String assistantStartupError_;
    private boolean initialCopilotWorkspaceEnabled_;
    private HandlerRegistration assistantRuntimeStatusHandler_;
+   private HandlerRegistration projectOptionsChangedHandler_;
    private boolean assistantStarted_ = false; // did Copilot get started while the dialog was open?
    private boolean copilotRefreshed_ = false; // has Copilot status been refreshed for this pane instance?
    private boolean positAiRefreshed_ = false; // has Posit AI status been refreshed for this pane instance?
    private RProjectOptions projectOptions_;
+   private String projectAssistantOverride_; // non-null when project has overridden assistant
 
    // Assistant panels (created in initDisplay)
    private VerticalPanel nonePanel_;
@@ -801,6 +1216,7 @@ public class AssistantPreferencesPane extends PreferencesPane
    private VerticalPanel commonSettingsPanel_;
    private VerticalPanel copilotOtherPanel_;
    private HorizontalPanel statusPanel_;
+   private HorizontalPanel projectOverridePanel_;
 
    // UI
    private final SelectWidget selAssistant_;
@@ -820,9 +1236,11 @@ public class AssistantPreferencesPane extends PreferencesPane
    private final NumericValueWidget nvwAssistantCompletionsDelay_;
    private final SelectWidget selAssistantTabKeyBehavior_;
    private final SelectWidget selAssistantCompletionsTrigger_;
+   private final SelectWidget selChatProvider_;
    private final HelpLink linkCopilotTos_;
    private final Label lblCopilotTos_;
-   
+   private final Label lblProjectOverride_;
+
    // Injected
    private final EventBus events_;
    private final Session session_;
@@ -831,6 +1249,8 @@ public class AssistantPreferencesPane extends PreferencesPane
    private final Assistant assistant_;
    private final AssistantServerOperations server_;
    private final ProjectsServerOperations projectServer_;
+   private final GlobalDisplay globalDisplay_;
+   private final PositAiInstallManager installManager_;
    
    private static final UserPrefsAccessorConstants prefsConstants_ = GWT.create(UserPrefsAccessorConstants.class);
    private static final PrefsConstants constants_ = GWT.create(PrefsConstants.class);
