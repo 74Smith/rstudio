@@ -1,36 +1,54 @@
-import React, { useContext, useEffect, useMemo, useState } from "react"
-import { LauncherContext } from "./launcher_context"
-import { Positron, RStudio, Workbenches } from "@/lib/workbenches"
+import React, { useMemo } from "react"
+import { workbenchName, type Workbench } from "@/lib/workbenches"
+import type { ZodGetInfoResult } from "@/lib/api/launcher_schemas"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
-export function WorkbenchError({ children }: { children?: React.ReactNode }) {
-  const launcherClient = useContext(LauncherContext)
-
-  const [workbench, setWorkbench] = useState(launcherClient.workbench)
-  const [showLangError, setShowLangError] = useState(false)
-  const [showSslError, setShowSslError] = useState(false)
-
+export function WorkbenchError({
+  launcherInfo,
+  workbench,
+  children
+}: {
+  launcherInfo: ZodGetInfoResult
+  workbench?: Workbench
+  children?: React.ReactNode
+}) {
   const lang = useMemo(() => {
     if (!workbench) {
-      return ""
+      return
     }
-    const workbenchInfo = launcherClient.info?.workbenches[workbench]
+    const workbenchInfo = launcherInfo.workbenches[workbench]
     if (!workbenchInfo) {
-      return ""
+      return
     }
 
-    return workbenchInfo.lang?.name
-  }, [launcherClient, workbench])
+    return workbenchInfo.lang
+  }, [launcherInfo, workbench])
 
-  const showError = useMemo(() => {
-    return (showLangError || showSslError) && workbench
-  }, [showLangError, showSslError, workbench])
+  const langName = lang?.name ?? ""
+  const langError = lang ? !lang.available : false
+
+  const sslError = useMemo(() => {
+    if (!workbench) {
+      return true
+    }
+    const workbenchInfo = launcherInfo.workbenches[workbench]
+    if (!workbenchInfo) {
+      return true
+    }
+
+    // default is to require secure context
+    // so if NOT allow_insecure_context, then return NOT window.isSecureContext
+    return !workbenchInfo.allow_insecure_context ? !window.isSecureContext : false
+  }, [launcherInfo, workbench])
+
+  const showError = (langError || sslError) && !!workbench
 
   const url = useMemo(() => {
-    if (!lang) {
+    if (!langName) {
       return ""
     }
 
-    switch (lang) {
+    switch (langName) {
       case "Jupyter":
         return "https://docs.posit.co/ide/server-pro/integration/jupyter-standalone.html"
       case "R":
@@ -40,94 +58,53 @@ export function WorkbenchError({ children }: { children?: React.ReactNode }) {
       default:
         return "https://docs.posit.co/ide/server-pro"
     }
-  }, [lang])
-
-  const sessionName = useMemo(() => {
-    if (!workbench) {
-      return ""
-    }
-    let sessionName = workbench
-    if ([RStudio, Positron].includes(sessionName)) {
-      sessionName += " Pro"
-    }
-    return sessionName
-  }, [workbench])
-
-  useEffect(() => {
-    const onSetWorkbench = (workbench: (typeof Workbenches)[number]) => {
-      setWorkbench(workbench)
-    }
-
-    const onCanStart = (canStart: boolean) => {
-      if (canStart) {
-        setShowLangError(false)
-        setShowSslError(false)
-        return
-      }
-
-      if (launcherClient.sessionPrereqs.lang) {
-        setShowLangError(false)
-      } else {
-        setShowLangError(true)
-      }
-
-      if (launcherClient.sessionPrereqs.allowInsecure) {
-        setShowSslError(false)
-      } else {
-        setShowSslError(true)
-      }
-    }
-
-    onCanStart(launcherClient.canStartSession())
-
-    launcherClient.on("set-workbench", onSetWorkbench)
-    launcherClient.on("can-start", onCanStart)
-
-    return () => {
-      launcherClient.off("set-workbench", onSetWorkbench)
-      launcherClient.off("can-start", onCanStart)
-    }
-  }, [launcherClient])
+  }, [langName])
 
   return !showError ? (
     <>{children}</>
   ) : (
-    <div id="launcher-lang-error" className="text-red-600">
-      {showLangError && (
-        <>
-          <p style={{ marginTop: "0.5em" }}>
-            {sessionName} Sessions cannot be started because a necessary dependency is not installed: {lang}. Please
-            contact your system administrator for assistance.
-          </p>
-          <p style={{ marginTop: "1em" }}>
-            More details about installing {lang} can be found{" "}
-            <a href={url} rel="noreferrer" target="_blank">
-              here
-            </a>
-            .
-          </p>
-        </>
-      )}
-      {showSslError && (
-        <>
-          {showLangError && <hr style={{ marginTop: "1em" }} />}
-          <p style={{ marginTop: "0.5em" }}>
-            {sessionName} Sessions require a secure (SSL-enabled) web environment in order to start and run properly.
-          </p>
-          <p style={{ marginTop: "1em" }}>
-            More details about enabling SSL for Workbench can be found{" "}
-            <a
-              className="text-blue-600 underline"
-              href={"https://docs.posit.co/ide/server-pro/hardening/set_up_ssl.html"}
-              rel="noreferrer"
-              target="_blank"
-            >
-              here
-            </a>
-            .
-          </p>
-        </>
-      )}
-    </div>
+    <Card className="gap-4 py-4" id="launcher-lang-error">
+      <CardHeader className="px-4">
+        <CardTitle>{workbenchName(workbench)} is unavailable</CardTitle>
+      </CardHeader>
+      <CardContent className="px-4">
+        {langError && (
+          <>
+            <p>
+              {workbenchName(workbench)} Sessions cannot be started because a necessary dependency is not
+              installed:&nbsp;
+              <span className="rounded-sm bg-input/30 px-2 py-1 font-mono">{langName}</span>. Please contact your system
+              administrator for assistance.
+            </p>
+            <p className="mt-4">
+              See more details about installing {langName}:&nbsp;
+              <a className="text-posit-blue hover:underline" href={url} rel="noreferrer" target="_blank">
+                {url}
+              </a>
+            </p>
+          </>
+        )}
+        {sslError && (
+          <>
+            {langError && <hr className="mt-4 mb-2" />}
+            <p>
+              {workbenchName(workbench)} Sessions require a secure (SSL-enabled) web environment in order to start and
+              run properly.
+            </p>
+            <p className="mt-4">
+              See more details about enabling SSL for Workbench:&nbsp;
+              <a
+                className="text-posit-blue hover:underline"
+                href={"https://docs.posit.co/ide/server-pro/hardening/set_up_ssl.html"}
+                rel="noreferrer"
+                target="_blank"
+              >
+                https://docs.posit.co/ide/server-pro/hardening/set_up_ssl.html
+              </a>
+            </p>
+          </>
+        )}
+      </CardContent>
+    </Card>
   )
 }

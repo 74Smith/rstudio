@@ -1,11 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { produce } from "immer"
-import { Positron, VSCode } from "../workbenches"
+import { useShallow } from "zustand/shallow"
+import { Positron, RStudio, VSCode } from "../workbenches"
 import { useApiClient } from "./api_client"
 import { clearDatabasesWithPrefix } from "./code_oss_db"
 import { canShutdownSession, canSuspendSession } from "./permissions"
 import { useModel } from "./queries"
+import type { ZodGetInfoResult } from "./launcher_schemas"
 import type { ZodModel, ZodSession } from "@/lib/api/schemas"
+import { useCanStartSession, useLauncherStore, useLaunchSpec, useWorkbench } from "@/launcher/launcher_store"
 
 function createDelayedFunction<TArgs extends unknown[], TReturn>(
   fn: (...args: TArgs) => Promise<TReturn> | TReturn,
@@ -187,6 +190,71 @@ export const useRenameSession = () => {
   })
 }
 
+export const useLaunchSession = (info: ZodGetInfoResult) => {
+  const apiClient = useApiClient()
+  const queryClient = useQueryClient()
+  const { data: model } = useModel()
+
+  const { project, session } = useLauncherStore(useShallow((state) => state))
+  const workbench = useWorkbench(info)
+  const spec = useLaunchSpec(info, workbench)
+  const canStartSession = useCanStartSession(info, workbench)
+
+  return useMutation({
+    mutationKey: ["launchSession"],
+    mutationFn: createDelayedFunction(async () => {
+      if (!workbench) {
+        throw new Error("A workbench is required")
+      }
+
+      if (!model) {
+        throw new Error("Model data is not available")
+      }
+
+      if (!canStartSession) {
+        throw new Error("Cannot start session with the current configuration")
+      }
+
+      if (session?.id) {
+        await apiClient.updateSessionLaunchParams(spec, session.id)
+      }
+
+      const projectId =
+        project?.ids.get(workbench === RStudio ? RStudio : "Extension") ?? project?.id ?? model.empty_project_id
+
+      const workingDir = project?.path ?? "~"
+      const username = model.username
+
+      const newSession = session
+        ? {
+            project_id: projectId,
+            name: spec.name,
+            ...session,
+            when: Date.now()
+          }
+        : await apiClient.newSessionUrl({
+            launch_parameters: spec,
+            workbench: workbench,
+            project_id: projectId,
+            working_directory: workingDir
+          })
+
+      if (!newSession.when) {
+        newSession.when = Date.now()
+      }
+
+      // Launch the session
+      await apiClient.launchSession(spec, newSession.url, username)
+
+      return newSession
+    }),
+    onSettled: () => {
+      // Invalidating the query will cancel any ongoing polling and refetch the data
+      queryClient.invalidateQueries({ queryKey: ["model"] })
+    }
+  })
+}
+
 export const useDownloadAuditedJobDetails = (id: string) => {
   const apiClient = useApiClient()
   return useMutation({
@@ -238,6 +306,7 @@ export const useClearCodeOssDbs = () => {
   }
 }
 
+// -------- Project Management --------
 export const useRemoveProject = (projectId: string) => {
   const apiClient = useApiClient()
   return useMutation({

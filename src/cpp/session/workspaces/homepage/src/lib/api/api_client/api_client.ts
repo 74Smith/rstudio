@@ -1,6 +1,6 @@
 import { z, type ZodType } from "zod"
 import { BadRequestError, HttpError, NotFoundError, UnauthorizedError } from "../errors"
-import type { InfoResult, LaunchSessionResult, LaunchSpec, ServerError } from "../launcher_types"
+import type { LaunchSessionResult, LaunchSpec, ServerError } from "../launcher_types"
 import {
   type AddAppRoleRequest,
   type AwsRolesResult,
@@ -11,6 +11,7 @@ import {
   type SnowflakeRefreshRolesResult,
   type SnowflakeRolesResult
 } from "../types"
+import { zodSchemaGetInfoResult, type ZodGetInfoResult } from "../launcher_schemas"
 import { env } from "@/env"
 import {
   zodSchemaCodeOssDbResult,
@@ -227,11 +228,15 @@ export class ApiClient {
   /**
    * API call to fetch launcher info
    */
-  async getLauncherInfo(): Promise<InfoResult> {
-    return this.execute(LAUNCHER("get_info"), {
-      method: "POST",
-      body: JSON.stringify({ method: "get_info" })
-    })
+  async getLauncherInfo(): Promise<ZodGetInfoResult> {
+    return this.execute<ZodGetInfoResult>(
+      LAUNCHER("get_info"),
+      {
+        method: "POST",
+        body: JSON.stringify({ method: "get_info" })
+      },
+      zodSchemaGetInfoResult
+    )
   }
 
   /**

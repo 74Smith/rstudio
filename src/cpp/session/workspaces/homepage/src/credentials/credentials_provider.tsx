@@ -24,9 +24,10 @@ export const CredentialsProvider = ({ value, children }: PropsWithChildren<{ val
   }, [apiClient, value, oAuthIntegrations])
 
   useEffect(() => {
-    for (const key in credentials) {
-      credentials[key as keyof typeof credentials].init()
-    }
+    credentials.aws.init()
+    credentials.databricks.init()
+    credentials.snowflake.init()
+    credentials.customOAuth.init()
   }, [credentials])
 
   return <CredentialsContext.Provider value={credentials}>{children}</CredentialsContext.Provider>

@@ -1,5 +1,13 @@
-import type { Cluster, InfoResult, ResourceLimit, ResourceProfile } from "@/lib/api/launcher_types"
-import { prettifyName } from "@/lib/formatter"
+import type {
+  ZodCluster,
+  ZodGetInfoResult,
+  ZodImage,
+  ZodPlacementConstraint,
+  ZodResourceLimit,
+  ZodResourceProfile
+} from "@/lib/api/launcher_schemas"
+import { ShowClusterTypes, type ShowClusterType } from "@/lib/api/launcher_types"
+import type { Workbench } from "@/lib/workbenches"
 
 export function fieldName(type: string) {
   let name = ""
@@ -43,6 +51,9 @@ export function resourceUnits(limitType: string) {
   return units
 }
 
+// there will be an asymmetry here due to (fixed 2) rounding
+// but that's fine for our purposes
+// e.g. 2000 mb (1.953125 gb) -> 1.95 gb -> 1996.8 mb
 export function formatNumber(num?: string, units?: string) {
   if (!num) return num
 
@@ -59,7 +70,9 @@ export function formatNumber(num?: string, units?: string) {
   return Number(parsed.toFixed(2)).toString()
 }
 
-export function unFormatNumber(num: string, units: string) {
+export function unFormatNumber(num?: string, units?: string) {
+  if (!num) return num
+
   const parsed = Number(num)
   if (Number.isNaN(parsed)) {
     return num
@@ -79,7 +92,7 @@ export function validateInput(type: string, value?: string, maxValue?: string, u
   // First, make sure it's a number
   const num = Number(value)
   if (Number.isNaN(num)) {
-    return "Enter a number."
+    return "Enter a number"
   }
 
   // negatives don't make any sense for any resource limit
@@ -99,99 +112,275 @@ export function validateInput(type: string, value?: string, maxValue?: string, u
   }
 
   if (num < 0) {
-    return "Enter a positive number."
+    return "Enter a positive number"
   }
 
   if (!allowZero && num == 0) {
-    return "Enter a number greater than 0."
+    return "Enter a number greater than 0"
   }
 
   // Validate the maximum value (but only if we have one)
   if (typeof maxValue === "string" && typeof units === "string") {
     const max = Number(maxValue)
     if (!Number.isNaN(max) && num > max) {
-      return `Enter a maximum of ${maxValue} ${units}.`
+      return `Enter a maximum of ${formatNumber(maxValue, units) ?? maxValue} ${units}`
     }
   }
 
   return
 }
 
-function validateProfile(cluster: Cluster, profile: ResourceProfile): string[] {
-  const errors: string[] = []
-  for (const baseLimit of cluster.resourceLimits ?? []) {
-    if (typeof baseLimit.maxValue !== "string") {
+export function getAvailableClusters(
+  info: Pick<ZodGetInfoResult, "clusters">,
+  workbench?: Workbench,
+  showType: ShowClusterType = ShowClusterTypes.Interactive
+) {
+  if (!workbench) {
+    return []
+  }
+  const result = new Set<ZodCluster>()
+
+  for (const cluster of info.clusters) {
+    const workbenchInfo = cluster.workbenches[workbench]
+    if (!workbenchInfo) {
       continue
     }
-
-    const profileLimit = profile.limits?.find((limit) => limit.type === baseLimit.type)
-    if (!profileLimit) {
-      continue
-    }
-
-    if (
-      typeof profileLimit.defaultValue === "string" &&
-      Number(profileLimit.defaultValue) > Number(baseLimit.maxValue)
-    ) {
-      errors.push(
-        `"Profile default value "${profileLimit.defaultValue}" exceeds the maximum configured value of "${baseLimit.maxValue}"`
-      )
-      break
-    }
-
-    if (typeof profileLimit.value === "string" && Number(profileLimit.value) > Number(baseLimit.maxValue)) {
-      errors.push(
-        `"${fieldName(profileLimit.type)}" value "${profileLimit.value}" exceeds the maximum configured value of "${baseLimit.maxValue}"`
-      )
-      break
+    switch (showType) {
+      case ShowClusterTypes.Interactive:
+        if (workbenchInfo.supports_interactive_sessions) {
+          result.add(cluster)
+        }
+        break
+      case ShowClusterTypes.NonInteractive:
+        if (workbenchInfo.supports_adhoc_jobs) {
+          result.add(cluster)
+        }
+        break
+      default:
+        result.add(cluster)
+        break
     }
   }
 
-  if (profile.queue && !cluster.queues?.find((queue) => queue === profile.queue)) {
-    errors.push(`Profile specifies invalid queue "${profile.queue}"`)
+  // Sort the clusters so they're always displayed in the same order
+  return Array.from(result.values()).sort((a: ZodCluster, b: ZodCluster) => a.name.localeCompare(b.name))
+}
+
+export function getAvailableImages(
+  workbench?: Workbench,
+  cluster?: Pick<ZodCluster, "images" | "workbenches">,
+  showType: ShowClusterType = ShowClusterTypes.Interactive
+) {
+  if (!workbench || !cluster) {
+    return []
+  }
+
+  const result = new Set<ZodImage>()
+  for (const image of cluster.images) {
+    const workbenchInfo = image.workbenches[workbench]
+    if (!workbenchInfo) {
+      continue
+    }
+    switch (showType) {
+      case ShowClusterTypes.Interactive:
+        if (workbenchInfo.supports_interactive_sessions) {
+          result.add(image)
+        }
+        break
+      case ShowClusterTypes.NonInteractive:
+        if (workbenchInfo.supports_adhoc_jobs) {
+          result.add(image)
+        }
+        break
+      case ShowClusterTypes.All:
+      default:
+        result.add(image)
+        break
+    }
+  }
+
+  return Array.from(result.values()).sort((a, b) => a.image.localeCompare(b.image))
+}
+
+export function getResourceLimits(
+  cluster?: Pick<ZodCluster, "resourceLimits">,
+  profile?: Pick<ZodResourceProfile, "limits">
+): ZodResourceLimit[] {
+  const combinedLimits = new Map<string, ZodResourceLimit>(
+    (cluster?.resourceLimits ?? []).map((lim) => [lim.type, lim])
+  )
+  for (const profileLimit of profile?.limits ?? []) {
+    const existingLimit = combinedLimits.get(profileLimit.type)
+
+    const existingMax = existingLimit?.maxValue ? Number(existingLimit.maxValue) : Infinity
+    const profileMax = profileLimit.maxValue ? Number(profileLimit.maxValue) : Infinity
+    const maxValue = profileMax < existingMax ? profileLimit.maxValue : existingLimit?.maxValue
+
+    combinedLimits.set(profileLimit.type, {
+      type: profileLimit.type,
+      value: profileLimit.value ?? existingLimit?.value,
+
+      // pick the profile-level default value
+      // condense the "value" key into "defaultValue"
+      // this function only ever returns resource limits before any user modifications (to value),
+      // so the `value` and `defaultValue` are the same thing
+
+      // the ultimate fallback is the maxValue if it's there
+      defaultValue:
+        profileLimit.value ??
+        profileLimit.defaultValue ??
+        existingLimit?.value ??
+        existingLimit?.defaultValue ??
+        maxValue,
+
+      // pick the lower of the max values
+      // prefer the existingLimit value
+      maxValue
+    })
+  }
+
+  // jam the default value into the value - they are the same here, but both should be populated
+  return Array.from(combinedLimits.values()).map((limit) => ({
+    ...limit,
+    value: limit.value ?? limit.defaultValue ?? limit.maxValue,
+    defaultValue: limit.value ?? limit.defaultValue ?? limit.maxValue
+  }))
+}
+
+export function getPlacementConstraints(
+  cluster?: Pick<ZodCluster, "placementConstraints">,
+  profile?: ZodResourceProfile
+): ZodPlacementConstraint[] {
+  const result = new Map<string, { options: Set<string>; defaultValue?: string }>()
+
+  for (const placementConstraint of profile?.placementConstraints ?? []) {
+    const existingConstr = result.get(placementConstraint.name)
+    const options = existingConstr?.options ?? new Set<string>()
+
+    if (typeof placementConstraint.value === "string") {
+      options.add(placementConstraint.value)
+    }
+
+    result.set(placementConstraint.name, {
+      options,
+      // prefer profile values over existing constraint default values
+      defaultValue: placementConstraint.value ?? existingConstr?.defaultValue
+    })
+  }
+
+  // add any placement constraints from the cluster that aren't in the profile
+  for (const placementConstraint of cluster?.placementConstraints ?? []) {
+    const existingConstr = result.get(placementConstraint.name)
+    const options = existingConstr?.options ?? new Set<string>()
+
+    if (typeof placementConstraint.value === "string") {
+      options.add(placementConstraint.value)
+    }
+
+    result.set(placementConstraint.name, {
+      options,
+      // try to use existing profile value, otherwise fall back to cluster value
+      defaultValue: existingConstr?.defaultValue ?? placementConstraint.value
+    })
+  }
+
+  return Array.from(result.entries()).map(([name, { options, defaultValue }]) => ({
+    name,
+    options: Array.from(options.values()),
+    value: defaultValue
+  }))
+}
+
+export function getDefaultImage(
+  info: Pick<ZodGetInfoResult, "workbenches">,
+  workbench?: Workbench,
+  cluster?: Pick<ZodCluster, "supportsContainers" | "defaultImage" | "images" | "workbenches">
+): string | undefined {
+  if (!workbench) {
+    return
+  }
+
+  // precedence for defaults: workbench default image > cluster default image > first available image in cluster images
+  if (!cluster?.supportsContainers) {
+    return
+  }
+
+  const workbenchDefaultImage = info.workbenches[workbench]?.default_image
+  if (workbenchDefaultImage) {
+    return workbenchDefaultImage
+  }
+
+  const availableImages = getAvailableImages(workbench, cluster)
+
+  if (cluster.defaultImage) {
+    return cluster.defaultImage
+  }
+
+  const firstAvailableImage = availableImages.at(0)
+  if (firstAvailableImage) {
+    return firstAvailableImage.image
+  }
+}
+
+export function getDefaultQueue(cluster?: Pick<ZodCluster, "defaultQueue" | "queues">): string | undefined {
+  // there must be at least one queue to have a default
+  // queues list is selected from slurm's queues,
+  // so any default value must be within that list to be valid
+  //
+  // this behavior is different than images, which can specify a default that
+  // isn't explicitly set in the list of images
+  // launcher's plugins do not query for image lists as a source of truth
+  if (!cluster || cluster.queues.length === 0) {
+    return
+  }
+  if (cluster.defaultQueue && cluster.queues.includes(cluster.defaultQueue)) {
+    return cluster.defaultQueue
+  }
+  return cluster.queues.at(0)
+}
+
+export function getDefaultProfile(cluster?: Pick<ZodCluster, "resourceProfiles">): ZodResourceProfile | undefined {
+  if (!cluster) {
+    return
+  }
+  return cluster.resourceProfiles.at(0)
+}
+
+export function validateResourceProfile(
+  cluster?: Pick<ZodCluster, "queues" | "resourceLimits">,
+  profile?: Pick<ZodResourceProfile, "limits" | "queue">
+): string[] {
+  const errors: string[] = []
+  if (!cluster || !profile) {
+    return errors
+  }
+
+  const clusterLimits = getResourceLimits(cluster)
+  const profileLimits = getResourceLimits(cluster, profile)
+
+  for (const limit of profileLimits) {
+    const clusterLimit = clusterLimits.find((cl) => cl.type === limit.type)
+
+    const value = limit.value ?? limit.defaultValue
+    if (typeof value === "undefined") {
+      continue
+    }
+
+    // getResourceLimits clamps the maxValue to the minimum of cluster/profile maxValues when
+    // merging profile and cluster limits
+    // so we only need to check against limit.maxValue here
+    const maxValue = limit.maxValue ?? clusterLimit?.maxValue
+    const error = validateInput(limit.type, value, maxValue, resourceUnits(limit.type))
+    if (error) {
+      const actualValue = `${formatNumber(value, resourceUnits(limit.type)) ?? value} ${resourceUnits(limit.type)}`
+      errors.push(`${fieldName(limit.type)} is ${actualValue} - ${error}`)
+    }
+  }
+
+  // force the queue in the profile to be in the list of available queues for the cluster
+  if (profile.queue && !cluster.queues.includes(profile.queue)) {
+    errors.push(`Queue "${profile.queue}" is not available on this cluster`)
   }
 
   return errors
-}
-
-export function postProcessInfo(info: InfoResult) {
-  const adjustLimit = (resourceLimit: ResourceLimit) => {
-    const units = resourceUnits(resourceLimit.type)
-    if (!units) {
-      return
-    }
-    if (typeof resourceLimit.maxValue === "string" && resourceLimit.maxValue) {
-      resourceLimit.maxValue = formatNumber(resourceLimit.maxValue, units)
-    }
-    if (typeof resourceLimit.value === "string" && resourceLimit.value) {
-      resourceLimit.value = formatNumber(resourceLimit.value, units)
-    }
-    if (typeof resourceLimit.defaultValue === "string" && resourceLimit.defaultValue) {
-      resourceLimit.defaultValue = formatNumber(resourceLimit.defaultValue, units)
-    }
-  }
-
-  for (const cluster of info.clusters) {
-    for (const resourceLimit of cluster.resourceLimits ?? []) {
-      adjustLimit(resourceLimit)
-    }
-    for (const placementConstraint of cluster.placementConstraints ?? []) {
-      // highly cursed name trimming
-      placementConstraint.name = placementConstraint.name.trim()
-    }
-    for (const resourceProfile of cluster.resourceProfiles ?? []) {
-      if (resourceProfile.displayName === resourceProfile.name) {
-        resourceProfile.displayName = prettifyName(resourceProfile.name)
-      }
-      if (resourceProfile.limits?.length) {
-        for (const resourceLimit of resourceProfile.limits) {
-          adjustLimit(resourceLimit)
-        }
-      }
-
-      resourceProfile.validationErrors = validateProfile(cluster, resourceProfile)
-    }
-  }
-
-  return info
 }

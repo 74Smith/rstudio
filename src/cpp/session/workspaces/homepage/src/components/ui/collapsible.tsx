@@ -9,7 +9,7 @@ const collapsibleVariants = cva("", {
     variant: {
       default: "",
       animated:
-        "data-[state=open]:animate-(--collapse-show) data-[state=closed]:animate-(--collapse-hide) overflow-hidden"
+        "data-[state=open]:animate-(--collapse-show) data-[state=closed]:animate-(--collapse-hide) data-[state=closed]:overflow-hidden data-[state=open]:overflow-visible"
     }
   },
   defaultVariants: {

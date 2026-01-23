@@ -4,7 +4,6 @@ import { ProjectsPage } from "./projects_page"
 import { MOCK_MODEL, MOCK_GET_INFO } from "@/test/handlers"
 import { createLauncherStore } from "@/launcher/launcher_store"
 import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
-import { LauncherProvider } from "@/launcher/launcher_provider"
 import { RStudio } from "@/lib/workbenches"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
@@ -14,11 +13,9 @@ const meta = {
   decorators: [
     (Story) => {
       return (
-        <LauncherProvider>
-          <LauncherStoreContext.Provider value={createLauncherStore()}>
-            <Story />
-          </LauncherStoreContext.Provider>
-        </LauncherProvider>
+        <LauncherStoreContext.Provider value={createLauncherStore()}>
+          <Story />
+        </LauncherStoreContext.Provider>
       )
     }
   ],
@@ -30,6 +27,7 @@ type Story = StoryObj<typeof meta>
 
 const successfulHandlers = (json = MOCK_MODEL, extraDelay = 0) => [
   http.post("/api/launcher/get_info", () => HttpResponse.json(MOCK_GET_INFO)),
+  http.post("/api/update_session_launch_params", () => HttpResponse.json({})),
   http.get("/api/model", async ({ request }) => {
     if (extraDelay > 0) {
       await delay(extraDelay)

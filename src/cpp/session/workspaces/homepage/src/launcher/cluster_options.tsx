@@ -1,250 +1,130 @@
-import { useContext, useEffect, useMemo, useState } from "react"
+import { useMemo } from "react"
+import { TooltipProvider } from "@radix-ui/react-tooltip"
 import { MessageSquareWarningIcon } from "lucide-react"
-import { ResourceLimitField } from "./resource_limit"
-import { PlacementConstraintField } from "./placement_constraint"
+import { useLauncherStore, useLaunchSpec } from "./launcher_store"
+import { getAvailableImages, getPlacementConstraints, getResourceLimits } from "./utils"
+import { PlacementConstraints } from "./placement_constraints"
+import { ResourceLimits } from "./resource_limits"
 import { ImageSelection } from "./image_selection"
 import { QueueSelection } from "./queue_selection"
-import { LauncherContext } from "./launcher_context"
-import { idName } from "./launcher_client"
-import type { Cluster, InfoResult, LaunchSpec } from "@/lib/api/launcher_types"
-import { Positron, VSCode, type Workbench } from "@/lib/workbenches"
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select"
+import { type Workbench } from "@/lib/workbenches"
+import type { ZodCluster, ZodGetInfoResult } from "@/lib/api/launcher_schemas"
 import { Label } from "@/components/ui/label"
-import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 
 export interface ClusterOptionsProps {
-  clusterName: string
+  launcherInfo: ZodGetInfoResult
+  workbench: Workbench
+  cluster: ZodCluster
+  profileName?: string
+  showAdvanced?: boolean
 }
 
-export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
-  const launcherClient = useContext(LauncherContext)
+export function ClusterOptions({
+  launcherInfo,
+  workbench,
+  cluster,
+  profileName,
+  showAdvanced = false
+}: ClusterOptionsProps) {
+  const spec = useLaunchSpec(launcherInfo, workbench)
 
-  const [cluster, setCluster] = useState<Cluster | undefined>(
-    (launcherClient.info?.clusters ?? []).find((cluster) => cluster.name === clusterName)
-  )
-  const [workbench, setWorkbench] = useState<Workbench | undefined>(launcherClient.workbench)
-  const [isCustom, setIsCustom] = useState(false)
-  const [profileName, setProfileName] = useState("")
-  const [memoryValue, setMemoryValue] = useState<string>(() => {
-    const memoryLimit = launcherClient.spec.resource_limits.find((limit) => limit.type === "memory")
-    return memoryLimit?.value ?? ""
-  })
+  const setImage = useLauncherStore((state) => state.setImage)
+  const setQueue = useLauncherStore((state) => state.setQueue)
+  const setProfile = useLauncherStore((state) => state.setProfile)
 
-  const profile = launcherClient.getProfile(profileName)
+  const profile = cluster.resourceProfiles.find((profile) => profile.name === profileName)
 
-  const hasOptions = useMemo(() => {
-    if (!cluster) {
-      return false
-    }
-    if (
-      !launcherClient
-        .getAvailableClusters()
-        .map((cluster) => cluster.name)
-        .includes(cluster.name)
-    ) {
-      return false
-    }
-    return cluster.resourceLimits?.length ?? cluster.placementConstraints?.length
-  }, [cluster, launcherClient])
+  const placementConstraints = getPlacementConstraints(cluster)
+  const resourceLimits = getResourceLimits(cluster)
 
-  const profileSelectionVisible = useMemo(() => {
-    if (!cluster) {
-      return false
-    }
-    if (!cluster.resourceProfiles?.length) {
-      return false
-    }
-    if (cluster.resourceProfiles.length === 1 && cluster.resourceProfiles[0].name === "custom") {
-      return false
-    }
-    return true
-  }, [cluster])
+  const hasOptions = placementConstraints.length + resourceLimits.length > 0
 
-  const placementConstraints = useMemo<[string, (string | undefined)[]][]>(() => {
-    if (!cluster) {
-      return []
-    }
-    const result = Array.from(launcherClient.getPlacementConstraints(cluster, profileName).entries())
-    return result
-  }, [cluster, launcherClient, profileName])
+  const profileSelectionVisible = cluster.resourceProfiles.length > 1
+  const isCustom = !profileSelectionVisible || profileName === "custom"
 
   const showImage = useMemo(() => {
-    if (!cluster) {
-      return false
-    }
-    const availableImages = launcherClient.getAvailableImages(cluster)
+    const availableImages = getAvailableImages(workbench, cluster)
     return (
-      cluster.supportsContainers && (!!availableImages.length || !!cluster.allowUnknownImages || !!cluster.defaultImage)
+      cluster.supportsContainers && (!!availableImages.length || cluster.allowUnknownImages || !!cluster.defaultImage)
     )
-  }, [cluster, launcherClient])
+  }, [cluster, workbench])
 
-  const showMemoryWarning = useMemo(() => {
-    if (!memoryValue) {
-      return false
-    }
-    const numericValue = Number(memoryValue)
-    return !Number.isNaN(numericValue) && numericValue < 2.5
-  }, [memoryValue])
+  const showQueue = cluster.queues.length > 0
 
-  useEffect(() => {
-    if (!cluster) {
-      setIsCustom(true)
-      return
-    }
-    setIsCustom(!profileSelectionVisible || profileName === "custom")
-  }, [cluster, profileName, profileSelectionVisible])
-
-  useEffect(() => {
-    const onInfoUpdated = (info: InfoResult) => {
-      setCluster(info.clusters.find((cluster) => cluster.name === clusterName))
-    }
-
-    launcherClient.on("info-updated", onInfoUpdated)
-
-    if (launcherClient.info) {
-      onInfoUpdated(launcherClient.info)
-    }
-
-    return () => {
-      launcherClient.off("info-updated", onInfoUpdated)
-    }
-  }, [launcherClient, clusterName])
-
-  useEffect(() => {
-    const onSpecUpdated = (spec: Partial<LaunchSpec>) => {
-      if (typeof spec.resource_profile === "string") {
-        setProfileName(spec.resource_profile)
-      }
-      const memoryLimit = spec.resource_limits?.find((limit) => limit.type === "memory")
-      setMemoryValue(memoryLimit?.value ?? "")
-    }
-
-    const onSetWorkbench = (workbench: Workbench) => {
-      setWorkbench(workbench)
-    }
-
-    launcherClient.on("spec-updated", onSpecUpdated)
-    launcherClient.on("set-workbench", onSetWorkbench)
-
-    onSpecUpdated(launcherClient.spec)
-
-    return () => {
-      launcherClient.off("spec-updated", onSpecUpdated)
-      launcherClient.off("set-workbench", onSetWorkbench)
-    }
-  }, [launcherClient])
-
-  return !cluster || !hasOptions ? null : (
+  return !hasOptions ? null : (
     <>
-      {!!cluster.queues?.length && (
-        <div className="col-span-full" id="rstudio_group_queue">
-          <QueueSelection
-            queue={launcherClient.spec.queues[0]}
-            defaultQueue={cluster.defaultQueue}
-            queues={cluster.queues}
-            disabled={!isCustom && !!profile?.queue}
-          />
-        </div>
-      )}
+      {showQueue && <QueueSelection queue={spec.queues[0]} onSetQueue={setQueue} cluster={cluster} />}
       {showImage && (
-        <div className="col-span-full" id="rstudio_group_image">
-          <ImageSelection cluster={cluster} workbench={workbench} />
-        </div>
+        <ImageSelection
+          image={spec.container_image}
+          onSetImage={setImage}
+          launcherInfo={launcherInfo}
+          workbench={workbench}
+          cluster={cluster}
+        />
       )}
-      {workbench === Positron && cluster.resourceLimits?.length && showMemoryWarning && (
-        <div className="mb-1">
-          When selecting a memory amount, use at least 2.5 GB. See{" "}
-          <a
-            className="text-posit-blue underline"
-            href={
-              "https://docs.posit.co/ide/server-pro/user/positron/reference/other-resources.html#allocate-sufficient-memory-for-your-positron-pro-session"
-            }
-            rel="noreferrer"
-            target="_blank"
-          >
-            Allocate sufficient memory for your Positron Pro session
-          </a>
-          .
-        </div>
-      )}
-      {workbench === VSCode && cluster.resourceLimits?.length && showMemoryWarning && (
-        <div className="mb-1 text-amber-700 dark:text-amber-600 high-c:text-amber-300">
-          When selecting a memory amount, use at least 4 GB
-        </div>
-      )}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(30ch,1fr))] gap-3">
-        {profileSelectionVisible && (
-          <div className="resource-limit full-width col-span-full">
-            <Label htmlFor="rstudio_label_resource_profile" className="mb-2">
-              Resource Profile
-            </Label>
+      {profileSelectionVisible && (
+        <>
+          <Label htmlFor="rstudio_label_resource_profile" className="mb-2">
+            Resource Profile
+          </Label>
+          <TooltipProvider>
             <Select
               onValueChange={(value) => {
-                launcherClient.setProfile(value)
+                setProfile(value)
               }}
-              value={profileName}
+              value={profileName ?? ""}
             >
-              <SelectTrigger id="rstudio_label_resource_profile" className="input w-full">
+              <SelectTrigger id="rstudio_label_resource_profile" className="mb-0 w-full">
                 <SelectValue placeholder="Select a resource profile" />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  {(cluster.resourceProfiles ?? []).map((profile) => (
-                    <SelectItem disabled={!!profile.validationErrors?.length} key={profile.name} value={profile.name}>
+                  {cluster.resourceProfiles.map((profile) => (
+                    <SelectItem disabled={!!profile.validationErrors.length} key={profile.name} value={profile.name}>
                       {profile.displayName ?? profile.name}
-                      {!!profile.validationErrors?.length && (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button variant="outline" className="pointer-events-auto size-6 rounded-full">
-                                <MessageSquareWarningIcon className="text-red-500" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <div className="flex flex-col">
-                                <div className="mb-1 font-bold">Profile is disabled due to an invalid setting</div>
-                                {profile.validationErrors.map((error, index) => (
-                                  <div key={index}>{error}</div>
-                                ))}
-                                <div className="mt-2">
-                                  Update the profile and redeploy Launcher to resolve the issue.
-                                </div>
+                      {profile.validationErrors.length > 0 && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button variant="outline" className="pointer-events-auto size-6 rounded-full">
+                              <MessageSquareWarningIcon className="text-red-500" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <div className="flex flex-col">
+                              <div className="mb-1 font-bold">Profile is disabled due to an invalid setting</div>
+                              {profile.validationErrors.map((error, index) => (
+                                <div key={index}>{error}</div>
+                              ))}
+                              <div className="mt-2">
+                                Contact your admin to update the profile and redeploy Launcher to resolve the issue.
                               </div>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
                       )}
                     </SelectItem>
                   ))}
                 </SelectGroup>
               </SelectContent>
             </Select>
+          </TooltipProvider>
+        </>
+      )}
+      <Collapsible open={showAdvanced}>
+        <CollapsibleContent variant="animated" id="workbench-cluster-advanced-options">
+          {launcherInfo.clusters.length > 1 && <Separator className="my-2" />}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(30ch,1fr))] gap-3">
+            <ResourceLimits limits={spec.resource_limits} disabled={!isCustom} />
+            <PlacementConstraints constraints={spec.placement_constraints} disabled={!isCustom} profile={profile} />
           </div>
-        )}
-        <Separator className="col-span-full" />
-        {cluster.resourceLimits
-          ?.filter((limit) => !["CPU Request", "Memory Request"].includes(limit.type))
-          .map((limit) => (
-            <div key={limit.type} className="resource-limit" id={`rstudio_group_${idName(limit.type)}`}>
-              <ResourceLimitField {...limit} {...launcherClient.getResourceLimit(limit.type)} disabled={!isCustom} />
-            </div>
-          ))}
-        {!!cluster.placementConstraints?.length &&
-          placementConstraints
-            .toSorted(([a], [b]) => a.localeCompare(b))
-            .map(([name, values]) => (
-              <div key={name} className="resource-limit" id={`rstudio_group_${idName(name)}`}>
-                <PlacementConstraintField
-                  {...launcherClient.getPlacementConstraint(name)}
-                  name={name}
-                  values={values}
-                  disabled={!isCustom && !!profile?.placementConstraints?.find((pc) => pc.name === name)}
-                />
-              </div>
-            ))}
-      </div>
+        </CollapsibleContent>
+      </Collapsible>
     </>
   )
 }

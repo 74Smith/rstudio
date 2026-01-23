@@ -91,7 +91,7 @@ export interface InfoResult {
   clusters: Cluster[]
   result: boolean
   version: Version
-  workbenches: Record<string, WorkbenchDefaults>
+  workbenches: Record<string, WorkbenchDefaults | undefined>
 }
 
 export interface InternalError {

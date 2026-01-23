@@ -33,7 +33,10 @@ export default defineConfig(({ mode }) => {
           ...coverageConfigDefaults.exclude
         ]
       },
-      setupFiles: ["src/test/setup.ts"]
+      setupFiles: ["src/test/setup.ts"],
+      chaiConfig: {
+        truncateThreshold: 100 // raise truncation limit for test.each formatting
+      }
     },
     resolve: {
       alias: {

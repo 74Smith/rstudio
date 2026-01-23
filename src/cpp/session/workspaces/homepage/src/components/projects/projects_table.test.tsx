@@ -201,8 +201,8 @@ describe("<ProjectsTable />", () => {
     // Note that 4/5 and 3/6 are in the same order as in the original array.
     const expected1 = [
       "(no project)1. Positron Pro Session/home/brice9 minutes agoActiveDetails",
-      "5. RStudio Pro Session/home/brice3 minutes ago5 minutes agoR 4.4.3SuspendedDetails",
-      "4. RStudio Pro Session/home/brice4 minutes ago6 minutes agoR 4.4.3SuspendedDetails",
+      "(no project)5. RStudio Pro Session/home/brice3 minutes ago5 minutes agoR 4.4.3SuspendedDetails",
+      "(no project)4. RStudio Pro Session/home/brice4 minutes ago6 minutes agoR 4.4.3SuspendedDetails",
       "example2. RStudio Pro Session~/example6 minutes ago8 minutes agoR 4.4.3SuspendedMeDetails",
       "6. RStudio Pro Session~/example2 minutes ago4 minutes agoR 4.4.3SuspendedMeDetails",
       "3. RStudio Pro Session~/example5 minutes ago7 minutes agoR 4.4.3SuspendedMeDetails",
@@ -229,8 +229,8 @@ describe("<ProjectsTable />", () => {
       "3. RStudio Pro Session~/example5 minutes ago7 minutes agoR 4.4.3SuspendedMeDetails",
       "2. RStudio Pro Session~/example6 minutes ago8 minutes agoR 4.4.3SuspendedMeDetails",
       "(no project)5. RStudio Pro Session/home/brice3 minutes ago5 minutes agoR 4.4.3SuspendedDetails",
-      "4. RStudio Pro Session/home/brice4 minutes ago6 minutes agoR 4.4.3SuspendedDetails",
-      "1. Positron Pro Session/home/brice9 minutes agoActiveDetails"
+      "(no project)4. RStudio Pro Session/home/brice4 minutes ago6 minutes agoR 4.4.3SuspendedDetails",
+      "(no project)1. Positron Pro Session/home/brice9 minutes agoActiveDetails"
     ]
     expect(Array.from(rows).map((row) => row.textContent)).toEqual(expected2)
 
@@ -243,8 +243,8 @@ describe("<ProjectsTable />", () => {
     // Note that this is the inverse of the previous order
     const expected3 = [
       "(no project)1. Positron Pro Session/home/brice9 minutes agoActiveDetails",
-      "4. RStudio Pro Session/home/brice4 minutes ago6 minutes agoR 4.4.3SuspendedDetails",
-      "5. RStudio Pro Session/home/brice3 minutes ago5 minutes agoR 4.4.3SuspendedDetails",
+      "(no project)4. RStudio Pro Session/home/brice4 minutes ago6 minutes agoR 4.4.3SuspendedDetails",
+      "(no project)5. RStudio Pro Session/home/brice3 minutes ago5 minutes agoR 4.4.3SuspendedDetails",
       "example2. RStudio Pro Session~/example6 minutes ago8 minutes agoR 4.4.3SuspendedMeDetails",
       "3. RStudio Pro Session~/example5 minutes ago7 minutes agoR 4.4.3SuspendedMeDetails",
       "6. RStudio Pro Session~/example2 minutes ago4 minutes agoR 4.4.3SuspendedMeDetails",

@@ -17,6 +17,7 @@ export const SettingsContext = createContext<SettingsContextProps>({
   dismissedUserLimitToast: 0,
   disableNotifications: false,
   statusUpdateVerbosity: "off",
+  launcherShowAdvanced: false,
   setAutoJoin: () => null,
   setTheme: () => null,
   setSessionNotify: () => null,
@@ -26,5 +27,6 @@ export const SettingsContext = createContext<SettingsContextProps>({
   markSessionUsed: () => null,
   setAbnormalExitsLastChecked: () => null,
   setDismissedUserLimitToast: () => void 0,
-  setStatusUpdateVerbosity: () => null
+  setStatusUpdateVerbosity: () => null,
+  setLauncherShowAdvanced: () => null
 })

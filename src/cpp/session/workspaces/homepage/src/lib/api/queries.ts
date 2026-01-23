@@ -20,7 +20,7 @@ import {
   type ZodOAuthIntegration,
   type ZodOAuthProvider
 } from "@/lib/api/schemas"
-import { postProcessInfo } from "@/launcher/utils"
+import { validateResourceProfile } from "@/launcher/utils"
 
 export const useModel = <T = ZodModel>(options?: { enabled?: boolean; select?: (data: ZodModel) => T }) => {
   const apiClient = useApiClient()
@@ -397,7 +397,12 @@ export const useLauncherGetInfo = () => {
     queryKey: ["getInfo"],
     queryFn: async () => {
       const result = await apiClient.getLauncherInfo()
-      return postProcessInfo(result)
+      for (const cluster of result.clusters) {
+        for (const resourceProfile of cluster.resourceProfiles) {
+          resourceProfile.validationErrors = validateResourceProfile(cluster, resourceProfile)
+        }
+      }
+      return result
     }
   })
 }

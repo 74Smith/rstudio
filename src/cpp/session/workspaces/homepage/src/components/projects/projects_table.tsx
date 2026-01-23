@@ -26,12 +26,13 @@ import { RemoveProjectButton } from "./remove_project"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Positron, VSCode, type Workbench } from "@/lib/workbenches"
 import { cn, groupedSort } from "@/lib/utils"
-import { useLauncherStore } from "@/launcher/launcher_store"
+import { useLauncherStore, useWorkbenches } from "@/launcher/launcher_store"
 import { useSettingsStore } from "@/lib/settings"
 import { formatDate, formatRelativeDate } from "@/lib/date_fns"
 import type { ZodLaunchParameters } from "@/lib/api/schemas"
 
 import "./projects_table.css"
+import { useLauncherGetInfo } from "@/lib/api/queries"
 
 export interface ProjectRow {
   id: string
@@ -134,7 +135,18 @@ export function ProjectsTable({
   // Launcher state
   const setLauncherProject = useLauncherStore((state) => state.setLauncherProject)
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
-  const availableWorkbenches = useLauncherStore((state) => state.availableWorkbenches)
+  const { data: launcherInfo } = useLauncherGetInfo()
+  const availableWorkbenches = useWorkbenches(
+    launcherInfo ?? {
+      workbenches: {
+        JupyterLab: undefined,
+        "Jupyter Notebook": undefined,
+        Positron: undefined,
+        RStudio: undefined,
+        "VS Code": undefined
+      }
+    }
+  )
 
   const freshSessions = useSettingsStore((state) => state.freshSessions)
 
@@ -183,8 +195,9 @@ export function ProjectsTable({
           // Only display the project name for the first row in the group
           const parentId = row.getParentRow()?.id
           const parentRow = table.getSortedRowModel().rows.find((r) => r.id === parentId)
-          const isFirstRow = parentRow?.subRows.findIndex((r) => r.id === row.id) === 0
-          const workbenches = availableWorkbenches.intersection(
+          const isFirstRow = parentRow?.subRows.at(0)?.id === row.id
+          const isLastRow = parentRow?.subRows.at(-1)?.id === row.id
+          const workbenches = new Set(availableWorkbenches).intersection(
             new Set([
               ...((row.original.type === "project" ? row.original.workbenches : row.original.projectWorkbenches) ?? []),
               // JupyterLab, TODO: put back in when JupyterLab has project support
@@ -192,15 +205,15 @@ export function ProjectsTable({
               VSCode
             ])
           )
-          if (isFirstRow) {
-            return (
-              <ProjectNameCell
-                workbenches={Array.from(workbenches)}
-                name={row.original.name}
-                notFound={row.original.type === "project" ? row.original.notFound : row.original.projectNotFound}
-              />
-            )
-          }
+          const position = isFirstRow && isLastRow ? "only" : isFirstRow ? "first" : isLastRow ? "last" : "middle"
+          return (
+            <ProjectNameCell
+              workbenches={Array.from(workbenches)}
+              name={row.original.name}
+              notFound={row.original.type === "project" ? row.original.notFound : row.original.projectNotFound}
+              position={position}
+            />
+          )
         }
       },
       {

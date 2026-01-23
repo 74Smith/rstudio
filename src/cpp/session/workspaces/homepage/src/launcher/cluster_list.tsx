@@ -1,44 +1,29 @@
-import { useContext, useEffect, useState } from "react"
-import { LauncherContext } from "./launcher_context"
-import { Workbenches } from "@/lib/workbenches"
-import type { LaunchSpec } from "@/lib/api/launcher_types"
+import { useLauncherStore } from "./launcher_store"
+import { getAvailableClusters } from "./utils"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select"
 import { Label } from "@/components/ui/label"
+import type { ZodCluster, ZodGetInfoResult } from "@/lib/api/launcher_schemas"
+import type { Workbench } from "@/lib/workbenches"
 
-export function ClusterList() {
-  const launcherClient = useContext(LauncherContext)
+export function ClusterList({
+  launcherInfo,
+  workbench,
+  cluster
+}: {
+  launcherInfo: ZodGetInfoResult
+  workbench: Workbench
+  cluster?: ZodCluster
+}) {
+  const clusters = getAvailableClusters(launcherInfo, workbench)
 
-  const [clusters, setClusters] = useState(launcherClient.getAvailableClusters())
-  const [cluster, setCluster] = useState(launcherClient.spec.cluster)
-
-  useEffect(() => {
-    const onSpecUpdated = (spec: LaunchSpec) => {
-      setCluster(spec.cluster)
-    }
-
-    const onSetWorkbench = (workbench: (typeof Workbenches)[number]) => {
-      setClusters(launcherClient.getAvailableClusters(workbench))
-    }
-
-    launcherClient.on("spec-updated", onSpecUpdated)
-    launcherClient.on("set-workbench", onSetWorkbench)
-    return () => {
-      launcherClient.off("spec-updated", onSpecUpdated)
-      launcherClient.off("set-workbench", onSetWorkbench)
-    }
-  }, [launcherClient])
+  const setCluster = useLauncherStore((state) => state.setCluster)
 
   return clusters.length <= 1 ? null : (
     <div>
-      <Label htmlFor="rstudio_label_cluster" className="mb-2">
+      <Label className="mb-2" htmlFor="rstudio_label_cluster">
         Cluster
       </Label>
-      <Select
-        value={cluster}
-        onValueChange={(value) => {
-          launcherClient.setCluster(value)
-        }}
-      >
+      <Select value={cluster?.name ?? ""} onValueChange={setCluster}>
         <SelectTrigger id="rstudio_label_cluster" className="w-full">
           <SelectValue placeholder="Select a cluster" />
         </SelectTrigger>

@@ -6,6 +6,7 @@ export type Theme = "dark" | "light" | "system" | "posit" | "high_contrast"
 export interface SettingsState {
   autoJoin: boolean
   sessionNotify: boolean
+  launcherShowAdvanced: boolean
   statusUpdateVerbosity: "off" | "polite"
   theme: Theme
 
@@ -20,6 +21,7 @@ export interface SettingsState {
 export interface SettingsActions {
   setAutoJoin: (autoJoin: boolean) => void
   setSessionNotify: (sessionNotify: boolean) => void
+  setLauncherShowAdvanced: (advanced: boolean) => void
   setStatusUpdateVerbosity: (verbosity: SettingsState["statusUpdateVerbosity"]) => void
   setTheme: (theme: Theme) => void
 
@@ -44,6 +46,7 @@ export const useSettingsStore = create<SettingsStore>()(
       theme: "system",
       autoJoin: true,
       sessionNotify: false,
+      launcherShowAdvanced: false,
       notifyForSessions: new Set<string>(),
       statusUpdateVerbosity: "off",
       freshSessions: new Set<string>(),
@@ -57,6 +60,9 @@ export const useSettingsStore = create<SettingsStore>()(
       },
       setSessionNotify: (sessionNotify) => {
         set((_state) => ({ sessionNotify }))
+      },
+      setLauncherShowAdvanced: (launcherShowAdvanced) => {
+        set((_state) => ({ launcherShowAdvanced }))
       },
       setStatusUpdateVerbosity: (statusUpdateVerbosity) => {
         set((_state) => ({ statusUpdateVerbosity }))
@@ -98,6 +104,7 @@ export const useSettingsStore = create<SettingsStore>()(
         return {
           autoJoin: state.autoJoin,
           sessionNotify: state.sessionNotify,
+          launcherShowAdvanced: state.launcherShowAdvanced,
           statusUpdateVerbosity: state.statusUpdateVerbosity,
           theme: state.theme,
           freshSessions: state.freshSessions,

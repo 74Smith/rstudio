@@ -1,15 +1,15 @@
-import React, { useContext, useEffect, useMemo, useState } from "react"
-import { resourceUnits, idName, fieldName, validateInput } from "./launcher_client"
-import { LauncherContext } from "./launcher_context"
-import type { ResourceLimit } from "@/lib/api/launcher_types"
+import React, { useEffect, useMemo, useState } from "react"
+import { useLauncherStore } from "./launcher_store"
+import { fieldName, formatNumber, idName, resourceUnits, unFormatNumber, validateInput } from "./utils"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import type { ZodResourceLimit } from "@/lib/api/launcher_schemas"
 
 function resetHint(maxValue?: string, units?: string) {
   // show hint if no error
   if (typeof maxValue === "string" && typeof units === "string") {
     // Show the maximum value as the hint if we know it
-    return `Maximum ${maxValue} ${units}`
+    return `Maximum ${formatNumber(maxValue, units) ?? maxValue} ${units}`
   } else {
     // If we don't have a max, hide the hint for now
     return ""
@@ -19,22 +19,22 @@ function resetHint(maxValue?: string, units?: string) {
 export function ResourceLimitField({
   type,
   value: propValue,
-  defaultValue,
   maxValue,
   disabled
-}: ResourceLimit & { disabled?: boolean }) {
-  const launcherClient = useContext(LauncherContext)
-
+}: ZodResourceLimit & { disabled?: boolean }) {
   const id = `rstudio_label_${idName(type)}`
 
   const units = useMemo(() => {
     return resourceUnits(type)
   }, [type])
 
+  const setResourceLimit = useLauncherStore((state) => state.setResourceLimit)
+  const clearResourceLimit = useLauncherStore((state) => state.clearResourceLimit)
+
   const [error, setError] = useState("")
   const [hint, setHint] = useState(resetHint(maxValue, units))
 
-  const [value, setValue] = useState(propValue ?? defaultValue ?? "")
+  const [value, setValue] = useState(formatNumber(propValue ?? "", units))
 
   const name = useMemo(() => {
     const formatted = fieldName(type)
@@ -45,24 +45,30 @@ export function ResourceLimitField({
   }, [type, units])
 
   useEffect(() => {
-    const error = validateInput(type, propValue ?? defaultValue, maxValue, units)
+    setValue(formatNumber(propValue ?? "", units))
+
+    const error = validateInput(type, propValue, maxValue, units)
+    setError(error ?? "")
     if (error) {
-      setError(error)
       setHint("")
       return
     }
-    setValue(propValue ?? defaultValue ?? "")
     setHint(resetHint(maxValue, units))
-  }, [type, propValue, defaultValue, maxValue, units])
+  }, [type, propValue, maxValue, units])
 
   const onInput = (evt: React.FormEvent<HTMLInputElement>) => {
     setValue(evt.currentTarget.value)
   }
 
   const onBlur = () => {
-    const error = launcherClient.setResourceLimit(type, value)
-
-    setError(error ?? "")
+    if (value) {
+      setResourceLimit({
+        type,
+        value: unFormatNumber(value, units)
+      })
+    } else {
+      clearResourceLimit(type)
+    }
 
     if (error) {
       // clear hint on error
@@ -79,13 +85,13 @@ export function ResourceLimitField({
         {name}
       </Label>
       {disabled ? (
-        <Input disabled id={id} value={value} />
+        <Input disabled id={id} value={value} readOnly />
       ) : (
         <Input
           id={id}
           value={value}
           min={units ? 0 : undefined}
-          max={maxValue}
+          max={formatNumber(maxValue, units)}
           onInput={onInput}
           onBlur={onBlur}
           type={units ? "number" : "text"}

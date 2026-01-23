@@ -1,4 +1,4 @@
-import React, { type JSX, useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
+import React, { type JSX, useCallback, useEffect, useId, useMemo, useState } from "react"
 import { ChevronDownIcon, CircleIcon, CircleAlertIcon, CircleCheckIcon } from "lucide-react"
 import { SelectIcon, SelectTrigger } from "@radix-ui/react-select"
 import { AwsControl, AwsLogo } from "./aws_control"
@@ -30,10 +30,8 @@ export function CredentialSelection({
   customOAuth: _customOAuth,
   ...props
 }: CredentialSelectionProps) {
-  const mainRef = useRef<HTMLDivElement>(null)
-
   return (
-    <div {...props} ref={mainRef} className="flex grow basis-0">
+    <div {...props} className="flex grow basis-0">
       {aws && (
         <SelectButton
           logo={AwsLogo}

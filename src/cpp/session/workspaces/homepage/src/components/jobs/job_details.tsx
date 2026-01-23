@@ -19,7 +19,7 @@ import { mapJobToStatus } from "@/lib/status"
 import { openJobDetails } from "@/lib/navigation"
 import { formatDate } from "@/lib/date_fns"
 import type { ZodJobInfo } from "@/lib/api/schemas"
-import { fieldName, formatNumber, resourceUnits } from "@/launcher/launcher_client"
+import { fieldName, formatNumber, resourceUnits } from "@/launcher/utils"
 
 export interface JobDetailsListProps {
   jobs: ZodJobInfo[]

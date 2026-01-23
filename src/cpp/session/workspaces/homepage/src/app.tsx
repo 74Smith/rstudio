@@ -11,7 +11,6 @@ import { PollingMonitor } from "./components/monitors/polling_monitor"
 import { createProjectsTableStore } from "./components/projects/projects_table_store"
 import { ProjectsTableStoreContext } from "./components/projects/projects_table_store_provider"
 import { CredentialsProvider } from "./credentials/credentials_provider"
-import { LauncherProvider } from "./launcher/launcher_provider"
 import { createLauncherStore } from "./launcher/launcher_store"
 import { LauncherStoreContext } from "./launcher/launcher_store_provider"
 import { ApiClient, ApiClientProvider, ROOT } from "./lib/api/api_client"
@@ -144,18 +143,16 @@ function App() {
             <ApiClientProvider value={apiClient}>
               <ExpirationMonitorContext.Provider value={expirationStore}>
                 <CredentialsProvider>
-                  <LauncherProvider>
-                    <LauncherStoreContext.Provider value={launcherStore}>
-                      <Monitor />
-                      <PollingMonitor />
-                      <ExpirationMonitor />
-                      <CodeOssDbManager />
-                      <StreamingJobStatusMonitor />
-                      <ProjectsTableStoreContext.Provider value={projectsTableStore}>
-                        <RouterProvider router={router} />
-                      </ProjectsTableStoreContext.Provider>
-                    </LauncherStoreContext.Provider>
-                  </LauncherProvider>
+                  <LauncherStoreContext.Provider value={launcherStore}>
+                    <Monitor />
+                    <PollingMonitor />
+                    <ExpirationMonitor />
+                    <CodeOssDbManager />
+                    <StreamingJobStatusMonitor />
+                    <ProjectsTableStoreContext.Provider value={projectsTableStore}>
+                      <RouterProvider router={router} />
+                    </ProjectsTableStoreContext.Provider>
+                  </LauncherStoreContext.Provider>
                 </CredentialsProvider>
               </ExpirationMonitorContext.Provider>
             </ApiClientProvider>

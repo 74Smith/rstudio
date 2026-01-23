@@ -5,6 +5,8 @@ import { ProjectsPage } from "./projects_page"
 import { render, waitFor } from "@/test/utils"
 import { server } from "@/test/server"
 import { MOCK_GET_INFO } from "@/test/handlers"
+import { createLauncherStore } from "@/launcher/launcher_store"
+import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
 
 const model = {
   username: "brice",
@@ -88,8 +90,15 @@ describe("ProjectsPage", () => {
       })
     )
 
+    const launcherStore = createLauncherStore()
+    launcherStore.getState().setWorkbench("Positron")
+
     // Render the ProjectsPage component
-    const { getByText, container } = render(<ProjectsPage />)
+    const { getByText, container } = render(
+      <LauncherStoreContext.Provider value={launcherStore}>
+        <ProjectsPage />
+      </LauncherStoreContext.Provider>
+    )
 
     // Select a row
     await waitFor(async () => {
@@ -101,7 +110,6 @@ describe("ProjectsPage", () => {
         throw new Error("Checkbox not found in the row")
       }
 
-      expect(checkbox.getAttribute("data-state")).toEqual("unchecked")
       await userEvent.click(checkbox)
       expect(checkbox.getAttribute("data-state")).toEqual("checked")
     })

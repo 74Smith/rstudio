@@ -2,17 +2,15 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { delay, http, HttpResponse } from "msw"
 import { Toaster } from "sonner"
-import LauncherClient from "./launcher_client"
 import { LauncherDialog } from "./launcher_dialog"
 import { createLauncherStore } from "./launcher_store"
 import { LauncherStoreContext } from "./launcher_store_provider"
-import { postProcessInfo } from "./utils"
 import { MOCK_GET_INFO, MOCK_MODEL, TEST_ACCOUNTS, TEST_INSTANCES, TEST_ROLE_ARNS, TEST_ROLES } from "@/test/handlers"
 import type { InfoResult } from "@/lib/api/launcher_types"
-import { ApiClient } from "@/lib/api/api_client"
 import { CredentialsProvider } from "@/credentials/credentials_provider"
 import { Button } from "@/components/ui/button"
-import { Workbenches } from "@/lib/workbenches"
+import { JupyterLab, JupyterNotebook, Positron, RStudio, VSCode, Workbenches, type Workbench } from "@/lib/workbenches"
+import { zodSchemaGetInfoResult, type ZodWorkbenchInfo } from "@/lib/api/launcher_schemas"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -56,7 +54,7 @@ const baseInfo = (setInfo?: (info: InfoResult) => InfoResult) => {
   result.workbenches["VS Code"].allow_insecure_context = true
   result.workbenches.Positron.allow_insecure_context = true
   setInfo?.(result)
-  return result
+  return zodSchemaGetInfoResult.parse(result)
 }
 
 const successfulHandlers = ({
@@ -89,28 +87,73 @@ const successfulHandlers = ({
       refresh_allowed: true
     })
   ),
+  http.get(
+    "/api/model",
+    async () => {
+      return HttpResponse.json(MOCK_MODEL)
+    },
+    { once: true }
+  ),
   http.get("/api/model", async () => {
-    await delay(10_000)
+    await delay(30_000)
     return HttpResponse.json(MOCK_MODEL)
   })
 ]
 
-const apiClient = new ApiClient()
-const launcherClient = (info?: InfoResult) => {
-  const client = new LauncherClient(apiClient)
-  client.info = postProcessInfo(info ?? baseInfo())
-  client.emptyProjectId = MOCK_MODEL.empty_project_id
-  return client
-}
-
 export const Default: Story = {
   args: {
     open: true,
-    launcherClient: launcherClient()
+    launcherInfo: baseInfo((info) => {
+      // add some images to the kubernetes cluster
+      const workbenches: Record<Workbench, ZodWorkbenchInfo> = {
+        [JupyterLab]: {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: false
+        },
+        [JupyterNotebook]: {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: false
+        },
+        [Positron]: {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: false
+        },
+        [RStudio]: {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: false
+        },
+        [VSCode]: {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: false
+        }
+      }
+      const kubernetesCluster = info.clusters.find((c) => c.name === "Kubernetes")
+      if (kubernetesCluster) {
+        kubernetesCluster.images = [
+          {
+            image: "rstudio/r-session:latest",
+            workbenches
+          },
+          {
+            image: "rstudio/r-session-complete:latest",
+            workbenches
+          },
+          {
+            image: "rstudio/positron-session:latest",
+            workbenches
+          }
+        ]
+      }
+      return info
+    })
   },
   parameters: {
     msw: {
-      handlers: [...successfulHandlers({ aws: true, databricks: true, snowflake: true })]
+      handlers: [
+        ...successfulHandlers({ aws: true, databricks: true, snowflake: true }),
+        http.post("/api/new_session_url", () => HttpResponse.json({})),
+        http.post("/api/launcher/launch_session", () => HttpResponse.json({}))
+      ]
     }
   }
 }
@@ -118,13 +161,17 @@ export const Default: Story = {
 export const ForbidInsecure: Story = {
   args: {
     open: true,
-    launcherClient: launcherClient(
-      baseInfo((info) => {
-        info.workbenches["VS Code"].allow_insecure_context = false
-        info.workbenches.Positron.allow_insecure_context = false
-        return info
-      })
-    )
+    launcherInfo: baseInfo((info) => {
+      let wbDefaults = info.workbenches.VSCode
+      if (wbDefaults) {
+        wbDefaults.allow_insecure_context = false
+      }
+      wbDefaults = info.workbenches.Positron
+      if (wbDefaults) {
+        wbDefaults.allow_insecure_context = false
+      }
+      return info
+    })
   },
   parameters: {
     msw: {
@@ -142,16 +189,14 @@ export const ForbidInsecure: Story = {
 export const DisabledProfiles: Story = {
   args: {
     open: true,
-    launcherClient: launcherClient(
-      baseInfo((info) => {
-        const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
-        if (lim) {
-          lim.defaultValue = "1"
-          lim.maxValue = "2"
-        }
-        return info
-      })
-    )
+    launcherInfo: baseInfo((info) => {
+      const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
+      if (lim) {
+        lim.defaultValue = "1"
+        lim.maxValue = "2"
+      }
+      return info
+    })
   },
   parameters: {
     msw: {
@@ -171,16 +216,14 @@ export const ExistingSessionWithProfile: Story = {
     open: true,
     title: "Resume Session",
     trigger: <Button>Resume Session</Button>,
-    launcherClient: launcherClient(
-      baseInfo((info) => {
-        const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
-        if (lim) {
-          lim.defaultValue = "1"
-          lim.maxValue = "2"
-        }
-        return info
-      })
-    )
+    launcherInfo: baseInfo((info) => {
+      const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
+      if (lim) {
+        lim.defaultValue = "1"
+        lim.maxValue = "2"
+      }
+      return info
+    })
   },
   decorators: [
     (Story) => {
@@ -228,16 +271,14 @@ export const ExistingSessionCustom: Story = {
     open: true,
     title: "Resume Session",
     trigger: <Button>Resume Session</Button>,
-    launcherClient: launcherClient(
-      baseInfo((info) => {
-        const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
-        if (lim) {
-          lim.defaultValue = "1"
-          lim.maxValue = "2"
-        }
-        return info
-      })
-    )
+    launcherInfo: baseInfo((info) => {
+      const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
+      if (lim) {
+        lim.defaultValue = "1"
+        lim.maxValue = "2"
+      }
+      return info
+    })
   },
   decorators: [
     (Story) => {
@@ -291,12 +332,10 @@ export const ExistingSessionCustom: Story = {
 
 export const OneCluster: Story = {
   args: {
-    launcherClient: launcherClient(
-      baseInfo((info) => {
-        info.clusters = [info.clusters[1]]
-        return info
-      })
-    )
+    launcherInfo: baseInfo((info) => {
+      info.clusters = [info.clusters[1]]
+      return info
+    })
   },
   parameters: {
     msw: {
@@ -313,14 +352,14 @@ export const OneCluster: Story = {
 
 export const StartSession: Story = {
   args: {
-    launcherClient: launcherClient()
+    launcherInfo: baseInfo()
   },
   parameters: {
     msw: {
       handlers: [
         ...successfulHandlers({ aws: true, databricks: true, snowflake: true }),
         http.post("/api/new_session_url", () => HttpResponse.json({})),
-        http.post("/api/launch_session", () => HttpResponse.json({}))
+        http.post("/api/launcher/launch_session", () => HttpResponse.json({}))
       ]
     }
   }
@@ -328,14 +367,14 @@ export const StartSession: Story = {
 
 export const StartSessionLoading: Story = {
   args: {
-    launcherClient: launcherClient()
+    launcherInfo: baseInfo()
   },
   parameters: {
     msw: {
       handlers: [
         ...successfulHandlers({ aws: true, databricks: true, snowflake: true }),
         http.post("/api/new_session_url", () => delay("infinite")),
-        http.post("/api/launch_session", () => delay("infinite"))
+        http.post("/api/launcher/launch_session", () => delay("infinite"))
       ]
     }
   }
@@ -343,14 +382,14 @@ export const StartSessionLoading: Story = {
 
 export const StartSessionFailed: Story = {
   args: {
-    launcherClient: launcherClient()
+    launcherInfo: baseInfo()
   },
   parameters: {
     msw: {
       handlers: [
         ...successfulHandlers({ aws: true, databricks: true, snowflake: true }),
         http.post("/api/new_session_url", () => HttpResponse.json({})),
-        http.post("/api/launch_session", () => HttpResponse.error())
+        http.post("/api/launcher/launch_session", () => HttpResponse.error())
       ]
     }
   }

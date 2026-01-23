@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import React from "react"
 import { createProjectsTableStore } from "@/components/projects/projects_table_store"
 import { ProjectsTableStoreContext } from "@/components/projects/projects_table_store_provider"
-import { LauncherProvider } from "@/launcher/launcher_provider"
 import { createLauncherStore } from "@/launcher/launcher_store"
 import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
 import { ApiClient, ApiClientProvider, ROOT } from "@/lib/api/api_client"
@@ -44,13 +43,11 @@ export function TestWrapper({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ApiClientProvider value={apiClient}>
         <ExpirationMonitorContext.Provider value={expirationStore}>
-          <LauncherProvider>
-            <LauncherStoreContext.Provider value={launcherStore}>
-              <ProjectsTableStoreContext.Provider value={projectsTableStore}>
-                {children}
-              </ProjectsTableStoreContext.Provider>
-            </LauncherStoreContext.Provider>
-          </LauncherProvider>
+          <LauncherStoreContext.Provider value={launcherStore}>
+            <ProjectsTableStoreContext.Provider value={projectsTableStore}>
+              {children}
+            </ProjectsTableStoreContext.Provider>
+          </LauncherStoreContext.Provider>
         </ExpirationMonitorContext.Provider>
       </ApiClientProvider>
     </QueryClientProvider>

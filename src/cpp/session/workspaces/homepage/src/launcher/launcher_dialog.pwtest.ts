@@ -22,7 +22,7 @@ test("Start the session smoke", async ({ page }) => {
   ])
   const postData = JSON.parse(request.postData() ?? "{}") as LaunchPostData
   expect(postData.launch_parameters.cluster).toBe("Local")
-  expect(postData.launch_parameters.name).toBe("VS Code Session")
+  expect(postData.launch_parameters.name).toBe("VS Code Session 2")
   expect(postData.workbench).toBe("VS Code")
   expect(postData.project_id).toMatch(/^[a-zA-Z0-9-]+$/) // Ensure project_id is a valid string
   expect(postData.project_id.length).toBeGreaterThan(0) // Ensure project_id is not empty
@@ -41,10 +41,11 @@ test("Session name is required when creating the session", async ({ page }) => {
 test("Session name is present", async ({ page }) => {
   const launcherDialogPage = new LauncherDialogPage(page)
   await page.goto("/iframe.html?path=/story/launcher-launcher-dialog--default")
+  // the model has sessions in it already, so these names require indexes
   const ideTabs = [
-    { name: "VS Code", sessionName: "VS Code Session" },
-    { name: "RStudio Pro", sessionName: "RStudio Pro Session" },
-    { name: "Positron Pro", sessionName: "Positron Pro Session" },
+    { name: "VS Code", sessionName: "VS Code Session 2" },
+    { name: "RStudio Pro", sessionName: "RStudio Pro Session 3" },
+    { name: "Positron Pro", sessionName: "Positron Pro Session 2" },
     { name: "JupyterLab", sessionName: "JupyterLab Session" }
   ]
   await launcherDialogPage.join_session_when_ready_button.isVisible()

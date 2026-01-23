@@ -1,17 +1,21 @@
-import { useContext, useEffect, useRef, useState } from "react"
+import { useContext, useEffect, useRef } from "react"
 import type { DialogProps } from "@radix-ui/react-dialog"
 import { MessageSquareWarningIcon } from "lucide-react"
 import { useShallow } from "zustand/shallow"
-import { useQueryClient } from "@tanstack/react-query"
-import LauncherClient, { fieldName } from "./launcher_client"
-import { LauncherProvider } from "./launcher_provider"
 import { WorkbenchError } from "./workbench_error"
 import WorkbenchSelection from "./workbench_selection"
-import { useLauncherStore } from "./launcher_store"
-import { LauncherStoreContext } from "./launcher_store_provider"
-import { Credentials } from "./credentials"
+import {
+  useCanStartSession,
+  useDefaultName,
+  useLauncherStore,
+  useLaunchSpec,
+  useValidateLaunchSpec,
+  useWorkbench,
+  useWorkbenches
+} from "./launcher_store"
+import { fieldName } from "./utils"
 import { Cluster } from "./cluster"
-import type { InfoResult, LaunchSpec } from "@/lib/api/launcher_types"
+import { Credentials } from "./credentials"
 import { type Workbench } from "@/lib/workbenches"
 
 import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
@@ -32,130 +36,160 @@ import { Label } from "@/components/ui/label"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { CredentialsContext } from "@/credentials/credentials_context"
 import { useSettingsStore } from "@/lib/settings"
+import { log } from "@/lib/logging"
+import type { ZodGetInfoResult } from "@/lib/api/launcher_schemas"
 import { usePollingModel } from "@/lib/api/queries"
 import { getDefaultNames } from "@/lib/utils/model"
-import { log } from "@/lib/logging"
+import { useLaunchSession } from "@/lib/api/mutations"
+import { Pencil } from "@/components/icons/pencil"
 
 export interface LauncherDialogProps extends DialogProps {
-  launcherClient: LauncherClient
-  launcherInfo?: InfoResult
+  launcherInfo: ZodGetInfoResult
   trigger?: React.ReactNode
   title?: string
 }
 
 export function LauncherDialog({
-  launcherClient,
   launcherInfo,
   trigger = <Button variant="default">New Session</Button>,
   title,
   ...props
 }: LauncherDialogProps) {
-  const client = useQueryClient()
   const autoJoin = useSettingsStore((state) => state.autoJoin)
   const sessionNotify = useSettingsStore((state) => state.sessionNotify)
   const setNotifyForSessions = useSettingsStore((state) => state.setNotifyForSessions)
   const markSessionFresh = useSettingsStore((state) => state.markSessionFresh)
 
-  const { data: model } = usePollingModel()
+  const {
+    clearUserLaunchSpec,
+    project,
+    session,
 
-  const { workbenches, workbench, project, session, setWorkbench, setAvailableWorkbenches } = useLauncherStore(
+    setLauncherOpen,
+    setWorkbench,
+    setLastUsedWorkbench,
+    setCluster,
+    setName,
+    setDefaultNames,
+    setAwsRole,
+    setDatabricksInstance,
+    setSnowflakeInfo
+  } = useLauncherStore(
     useShallow((state) => ({
-      workbenches: state.workbenches,
-      workbench: state.workbench,
+      clearUserLaunchSpec: state.clearUserLaunchSpec,
+
       project: state.project,
       session: state.session,
-      setAvailableWorkbenches: state.setAvailableWorkbenches,
-      setWorkbench: state.setWorkbench
+
+      setLauncherOpen: state.setLauncherOpen,
+      setWorkbench: state.setWorkbench,
+      setLastUsedWorkbench: state.setLastUsedWorkbench,
+      setCluster: state.setCluster,
+      setName: state.setName,
+      setDefaultNames: state.setDefaultNames,
+      setAwsRole: state.setAwsRole,
+      setDatabricksInstance: state.setDatabricksInstance,
+      setSnowflakeInfo: state.setSnowflakeInfo
     }))
   )
 
-  const [canStart, setCanStart] = useState(true)
+  const { data: model } = usePollingModel()
+  useEffect(() => {
+    if (!model) {
+      return
+    }
+    setDefaultNames(getDefaultNames(model))
+  }, [model, setDefaultNames])
 
-  const [spec, setSpec] = useState(session?.launch_parameters ?? { ...launcherClient.spec })
+  const workbenches = useWorkbenches(launcherInfo)
+  const workbench = useWorkbench(launcherInfo)
 
-  const [fatal, setFatal] = useState("")
+  const spec = useLaunchSpec(launcherInfo, workbench)
+  const { name, cluster: clusterName } = spec
+  const defaultName = useDefaultName(launcherInfo, workbench)
+
+  const cluster = launcherInfo.clusters.find((cluster) => cluster.name === clusterName)
+
+  const validationErrors = useValidateLaunchSpec(launcherInfo, workbench)
+  const canStartSession = useCanStartSession(launcherInfo, workbench)
+  const { mutateAsync: launchSession } = useLaunchSession(launcherInfo)
 
   const credentials = useContext(CredentialsContext)
 
-  const { setLauncherOpen, open: launcherOpen } = useLauncherStore((state) => state)
+  const launcherOpen = useLauncherStore((state) => state.open)
 
   useEffect(() => {
-    const onSpecUpdated = (spec: LaunchSpec) => {
-      setSpec({ ...spec })
-      setFatal("")
-    }
+    setAwsRole(credentials.aws.use ? credentials.aws.activeCredential : undefined)
+    setDatabricksInstance(credentials.databricks.use ? credentials.databricks.activeCredential : undefined)
+    const [, snowflakeRole] = credentials.snowflake.use
+      ? credentials.snowflake.getCredential(credentials.snowflake.activeCredential)
+      : []
+    setSnowflakeInfo(snowflakeRole?.account_id, snowflakeRole?.name)
 
-    const onInfoUpdated = (info: InfoResult) => {
-      const availableWorkbenches = new Set(Object.keys(info.workbenches) as Workbench[])
-      if (!availableWorkbenches.size) {
-        return
-      }
-      setAvailableWorkbenches(availableWorkbenches)
-      setFatal("")
-    }
-
-    const onSetWorkbench = (workbench: Workbench) => {
-      setWorkbench(workbench)
-      setFatal("")
-    }
-
-    const onSetProject = () => {
-      setWorkbench(undefined)
-    }
-
-    const onCanStart = (canStart: boolean) => {
-      setCanStart(canStart)
-    }
-
-    const onFatal = (err: string) => {
-      setFatal(err)
-    }
-
-    setSpec(launcherClient.spec)
-    setCanStart(launcherClient.canStartSession())
-
-    launcherClient.on("spec-updated", onSpecUpdated)
-    launcherClient.on("info-updated", onInfoUpdated)
-    launcherClient.on("set-workbench", onSetWorkbench)
-    launcherClient.on("set-project", onSetProject)
-    launcherClient.on("can-start", onCanStart)
-    launcherClient.on("fatal", onFatal)
+    const events = [
+      credentials.aws.on("set-use-credential", (use) => {
+        if (use) {
+          setAwsRole(credentials.aws.activeCredential)
+        } else {
+          setAwsRole()
+        }
+      }),
+      credentials.aws.on("set-active-credential", (credentialName) => {
+        if (credentials.aws.use) {
+          setAwsRole(credentialName)
+        }
+      }),
+      credentials.databricks.on("set-use-credential", (use) => {
+        if (use) {
+          setDatabricksInstance(credentials.databricks.activeCredential)
+        } else {
+          setDatabricksInstance()
+        }
+      }),
+      credentials.aws.on("set-active-credential", (credentialName) => {
+        if (credentials.databricks.use) {
+          setDatabricksInstance(credentialName)
+        }
+      }),
+      credentials.snowflake.on("set-use-credential", (use) => {
+        const [, role] = credentials.snowflake.getCredential(credentials.snowflake.activeCredential)
+        if (use && role) {
+          setSnowflakeInfo(role.account_id, role.name)
+        } else {
+          setSnowflakeInfo()
+        }
+      }),
+      credentials.snowflake.on("set-active-credential", (credentialName) => {
+        const [, role] = credentials.snowflake.getCredential(credentialName)
+        if (credentials.snowflake.use && role) {
+          setSnowflakeInfo(role.account_id, role.name)
+        } else {
+          setSnowflakeInfo()
+        }
+      })
+    ]
 
     return () => {
-      launcherClient.off("spec-updated", onSpecUpdated)
-      launcherClient.off("info-updated", onInfoUpdated)
-      launcherClient.off("set-workbench", onSetWorkbench)
-      launcherClient.off("set-project", onSetProject)
-      launcherClient.off("can-start", onCanStart)
-      launcherClient.off("fatal", onFatal)
+      for (const off of events) {
+        off()
+      }
     }
-  }, [launcherClient, setWorkbench, setAvailableWorkbenches])
-
-  const launcherStore = useContext(LauncherStoreContext)
+  }, [credentials, setAwsRole, setDatabricksInstance, setSnowflakeInfo])
 
   useEffect(() => {
-    launcherClient.init({
-      store: launcherStore,
-      project,
-      workbench,
-      workbenches,
-      session,
-      info: launcherInfo
-    })
-  }, [launcherClient, launcherInfo, project, workbenches, workbench, session, launcherStore])
-
-  useEffect(() => {
-    if (model && launcherOpen) {
-      const defaultNames = getDefaultNames(model)
-      launcherClient.updateDefaultNames(defaultNames)
-    }
-  }, [launcherClient, model, launcherOpen])
+    log.debug(spec)
+  }, [spec])
 
   const onSelectActiveWorkbench = (workbench: Workbench) => {
+    // pre-established (this isn't an old bug that's being forcefully preserved) behavior:
+    // this should always update the cluster to the default for the workbench
     setWorkbench(workbench)
+    const wbDefaultCluster = launcherInfo.workbenches[workbench]?.default_cluster
+    if (wbDefaultCluster) {
+      log.debug(`Setting default cluster for workbench ${workbench}: ${wbDefaultCluster}`)
+      setCluster(wbDefaultCluster)
+    }
   }
-
-  const validationErrors = launcherClient.validateLaunchSpec()
 
   const autoJoinRef = useRef<HTMLElement>(undefined)
   const sessionNotifyRef = useRef<HTMLElement>(undefined)
@@ -177,62 +211,63 @@ export function LauncherDialog({
               : `Create a new session${project ? ` in project "${project.name}"` : ""}`}
           </DialogDescription>
         </DialogHeader>
-        <LauncherProvider value={launcherClient}>
-          <div className="relative flex flex-col items-stretch gap-3 overflow-y-auto" id="launcher-ui">
-            <WorkbenchSelection
-              onSelectActiveWorkbench={onSelectActiveWorkbench}
-              workbenches={workbenches}
-              activeWorkbench={workbench}
-            />
-            <WorkbenchError>
-              {workbench && (
-                <>
-                  <div>
-                    <Label htmlFor="rstudio_label_session_name" className="mb-2">
-                      Session Name
-                    </Label>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <div>
-                            <Input
-                              id="rstudio_label_session_name"
-                              value={spec.name}
-                              required
-                              aria-describedby="session_name_required_error"
-                              aria-invalid={!spec.name.trim()}
-                              disabled={!!session}
-                              onChange={(evt) => {
-                                launcherClient.setName(evt.currentTarget.value)
-                              }}
-                            />
-                          </div>
-                        </TooltipTrigger>
-                        {!!session && <TooltipContent>Session cannot be renamed while resuming.</TooltipContent>}
-                      </Tooltip>
-                    </TooltipProvider>
-                    {!spec.name.trim() && (
-                      <div id="session_name_required_error" className="text-sm text-destructive">
-                        A name is required
-                      </div>
-                    )}
-                  </div>
-                  <Credentials workbench={workbench} credentials={credentials} />
-                  <Cluster spec={spec} />
-                  {fatal && (
-                    <div id="launcher-fatal-configuration" className="text-red-600">
-                      {fatal}
+        <div className="relative -m-[3px] flex flex-col items-stretch gap-3 overflow-y-auto p-[3px]" id="launcher-ui">
+          <WorkbenchSelection
+            onSelectActiveWorkbench={onSelectActiveWorkbench}
+            workbenches={workbenches}
+            activeWorkbench={workbench}
+          />
+          <WorkbenchError launcherInfo={launcherInfo} workbench={workbench}>
+            {workbench && (
+              <>
+                <div>
+                  <Label htmlFor="rstudio_label_session_name" className="mb-2">
+                    Session Name
+                  </Label>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="relative">
+                          <Input
+                            id="rstudio_label_session_name"
+                            value={name}
+                            required
+                            aria-describedby="session_name_required_error"
+                            aria-invalid={!name}
+                            disabled={!!session}
+                            onChange={(evt) => {
+                              // don't trim on change to allow spaces at beginning or end while typing
+                              setName(evt.currentTarget.value === defaultName ? undefined : evt.currentTarget.value)
+                            }}
+                            onBlur={(evt) => {
+                              const value = evt.currentTarget.value.trim()
+                              setName(value == defaultName ? undefined : value)
+                            }}
+                          />
+                          {name !== defaultName && (
+                            <Pencil className="pointer-events-none absolute top-1/2 right-1 -translate-y-1/2 opacity-30" />
+                          )}
+                        </div>
+                      </TooltipTrigger>
+                      {!!session && <TooltipContent>Session cannot be renamed while resuming.</TooltipContent>}
+                    </Tooltip>
+                  </TooltipProvider>
+                  {!name && (
+                    <div id="session_name_required_error" className="text-sm text-destructive">
+                      A name is required
                     </div>
                   )}
-                </>
-              )}
-            </WorkbenchError>
-          </div>
-        </LauncherProvider>
+                </div>
+                <Credentials workbench={workbench} credentials={credentials} />
+                <Cluster launcherInfo={launcherInfo} workbench={workbench} cluster={cluster} />
+              </>
+            )}
+          </WorkbenchError>
+        </div>
         <DialogFooter>
           <Button asChild variant={"outline"} size="lg" className="px-4" onClick={() => autoJoinRef.current?.click()}>
             <div>
-              <AutoJoin disabled={!canStart} comp="checkbox" ref={autoJoinRef} />
+              <AutoJoin disabled={!canStartSession} comp="checkbox" ref={autoJoinRef} />
               <span className="hidden md:block">Auto-join session</span>
               <span className="md:hidden">Auto-join</span>
             </div>
@@ -246,7 +281,7 @@ export function LauncherDialog({
             onClick={() => sessionNotifyRef.current?.click()}
           >
             <div>
-              <SessionNotify disabled={!canStart} comp="checkbox" ref={sessionNotifyRef} />
+              <SessionNotify disabled={!canStartSession} comp="checkbox" ref={sessionNotifyRef} />
               <span className="hidden md:block">Enable notifications</span>
               <span className="md:hidden">Notify me</span>
             </div>
@@ -258,14 +293,18 @@ export function LauncherDialog({
           </DialogClose>
           <Button
             variant="default"
-            disabled={!canStart}
+            disabled={!canStartSession}
             onClick={async () => {
               setLauncherOpen(false)
               try {
-                const session = await launcherClient.launchSession()
-                if (!session) {
-                  return
+                const session = await launchSession()
+
+                if (workbench) {
+                  setLastUsedWorkbench(workbench, Date.now())
                 }
+
+                // reset the userspec in the launcher store after launching
+                clearUserLaunchSpec()
 
                 // shows an indicator that the session is fresh (new / un-joined)
                 markSessionFresh(session.id)
@@ -279,8 +318,6 @@ export function LauncherDialog({
                 if (sessionNotify) {
                   setNotifyForSessions([session.id])
                 }
-
-                await client.invalidateQueries({ queryKey: ["model"] })
               } catch (error) {
                 log.error("Failed to launch session: ", error)
                 toast({
@@ -294,7 +331,7 @@ export function LauncherDialog({
           >
             Launch
           </Button>
-          {!canStart && !!validationErrors.length && (
+          {!canStartSession && !!validationErrors.length && (
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>

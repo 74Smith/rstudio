@@ -1,6 +1,7 @@
-import React, { useCallback, useContext, useEffect, useMemo, useState } from "react"
-import { LauncherContext } from "./launcher_context"
-import type { Cluster, LaunchSpec } from "@/lib/api/launcher_types"
+import React, { useCallback, useMemo, useState } from "react"
+import { CircleAlertIcon } from "lucide-react"
+import { useLauncherStore } from "./launcher_store"
+import { getAvailableImages, getDefaultImage } from "./utils"
 import {
   Select,
   SelectTrigger,
@@ -14,52 +15,66 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn, isDefined } from "@/lib/utils"
+import type { ZodCluster, ZodGetInfoResult } from "@/lib/api/launcher_schemas"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Workbench } from "@/lib/workbenches"
+import { Pencil } from "@/components/icons/pencil"
 
 export interface ImageSelectionProps {
-  cluster: Cluster
-  workbench?: Workbench
+  image: string
+  onSetImage: (image?: string) => void
+  launcherInfo: ZodGetInfoResult
+  workbench: Workbench
+  cluster: ZodCluster
   disabled?: boolean
 }
 
-export function ImageSelection({ cluster, disabled, workbench }: ImageSelectionProps) {
+export function ImageSelection({
+  image,
+  onSetImage,
+  launcherInfo: info,
+  workbench,
+  cluster,
+  disabled
+}: ImageSelectionProps) {
   const id = "rstudio_label_image"
 
-  const launcherClient = useContext(LauncherContext)
-
   /* image chosen by order of precedence */
-  const [image, setImage] = useState(launcherClient.getImage())
 
   /* user-selected images */
-  const lastUsedImage = launcherClient.getLastUsedImage(cluster.name)
-  const [sessionImage, setSessionImage] = useState(launcherClient.session?.launch_parameters?.container_image)
-  const [customImage, setCustomImage] = useState(image)
+  const lastUsedImage = useLauncherStore((state) => state.lastUsedImages)[cluster.name]
+  const sessionImage = useLauncherStore((state) => state.session?.launch_parameters?.container_image)
 
   /* api-constrained image */
-  const [defaultImage, setDefaultImage] = useState(launcherClient.getDefaultImage())
+  const defaultImage = getDefaultImage(info, workbench, cluster)
 
-  const availableImages = useMemo(() => {
-    return launcherClient.getAvailableImages(cluster, workbench ?? launcherClient.workbench)
-  }, [cluster, launcherClient, workbench])
+  const availableImageSet = useMemo(() => {
+    const availableImages = new Set(getAvailableImages(workbench, cluster).map((img) => img.image))
+    // always add the default image to the available set (if it exists)
+    if (defaultImage) {
+      availableImages.add(defaultImage)
+    }
+    return availableImages
+  }, [workbench, cluster, defaultImage])
 
-  const [showCustom, setShowCustom] = useState(!availableImages.length)
-  const [showImage, setShowImage] = useState(!!launcherClient.getImage())
+  const [showCustom, setShowCustom] = useState(!availableImageSet.size && cluster.allowUnknownImages)
+  const [customImage, setCustomImage] = useState("")
+
+  const showImage = !!image || availableImageSet.size > 0 || cluster.allowUnknownImages
 
   const images = useMemo(() => {
-    if (!cluster.supportsContainers) {
-      return []
-    }
-
     const result = new Set<string>()
 
-    const isAvailable = (image: string) => {
-      return cluster.allowUnknownImages ?? availableImages.find((img) => img.image === image)
+    if (!cluster.supportsContainers) {
+      return result
     }
+
+    const isAvailable = (image: string) => {
+      return cluster.allowUnknownImages || availableImageSet.has(image)
+    }
+
     const addImage = (image?: string) => {
-      if (!image) {
-        return
-      }
-      if (!isAvailable(image)) {
+      if (!image || !isAvailable(image)) {
         return
       }
       result.add(image)
@@ -69,16 +84,30 @@ export function ImageSelection({ cluster, disabled, workbench }: ImageSelectionP
     addImage(lastUsedImage)
     addImage(defaultImage)
 
-    for (const image of availableImages) {
-      result.add(image.image)
+    for (const image of availableImageSet.values()) {
+      result.add(image)
     }
 
-    if (customImage && !result.has(customImage)) {
-      addImage(customImage)
+    addImage(image)
+
+    return result
+  }, [image, sessionImage, lastUsedImage, defaultImage, availableImageSet, cluster])
+
+  const imagesWithCustom = useMemo(() => {
+    const result = new Set(images)
+    if (!cluster.supportsContainers) {
+      return result
+    }
+    if (!cluster.allowUnknownImages && !availableImageSet.has(customImage)) {
+      return result
+    }
+    if (!customImage) {
+      return result
     }
 
-    return Array.from(result).sort((a, b) => a.localeCompare(b))
-  }, [customImage, sessionImage, lastUsedImage, defaultImage, availableImages, cluster])
+    result.add(customImage)
+    return result
+  }, [cluster, availableImageSet, images, customImage])
 
   const imageGroups = useMemo((): [string, string[]][] => {
     const groups = new Map<string, Set<string>>()
@@ -91,7 +120,7 @@ export function ImageSelection({ cluster, disabled, workbench }: ImageSelectionP
       groups.set(prefix, existingImages)
     }
 
-    for (const image of images) {
+    for (const image of imagesWithCustom) {
       // it just works - Todd Howard
       addImage(image)
     }
@@ -110,7 +139,7 @@ export function ImageSelection({ cluster, disabled, workbench }: ImageSelectionP
     }
 
     return result
-  }, [images])
+  }, [imagesWithCustom])
 
   // create a short map of full images-names to a set of identification tags based for which
   // priority image it matches
@@ -120,10 +149,7 @@ export function ImageSelection({ cluster, disabled, workbench }: ImageSelectionP
     const typeMap = new Map<string, string[]>()
     const types = ["Session", "Last-used", "Default"]
     for (const [t, image] of [sessionImage, lastUsedImage, defaultImage].entries()) {
-      if (!image) {
-        continue
-      }
-      if (!images.includes(image)) {
+      if (!image || !images.has(image)) {
         continue
       }
       const typeSet = typeMap.get(image) ?? []
@@ -134,47 +160,15 @@ export function ImageSelection({ cluster, disabled, workbench }: ImageSelectionP
     return typeMap
   }, [sessionImage, lastUsedImage, defaultImage, images])
 
-  useEffect(() => {
-    const onSpecUpdated = (spec: Partial<LaunchSpec>) => {
-      setSessionImage(launcherClient.session?.launch_parameters?.container_image)
-      if (typeof spec.container_image === "string") {
-        setImage(launcherClient.getImage())
-      }
-      setShowImage(!!launcherClient.getImage())
-    }
-
-    launcherClient.on("spec-updated", onSpecUpdated)
-
-    return () => {
-      launcherClient.off("spec-updated", onSpecUpdated)
-    }
-  }, [launcherClient])
-
-  useEffect(() => {
-    const onWorkbenchUpdated = () => {
-      setDefaultImage(launcherClient.getDefaultImage())
-      setShowImage(!!launcherClient.getImage())
-    }
-
-    setDefaultImage(launcherClient.getDefaultImage())
-    setShowImage(!!launcherClient.getImage())
-
-    launcherClient.on("set-workbench", onWorkbenchUpdated)
-
-    return () => {
-      launcherClient.off("set-workbench", onWorkbenchUpdated)
-    }
-  }, [cluster, launcherClient])
-
   const emptyGroupTitle = imageGroups.length === 1 ? "Available images" : "Other"
 
   const onInput = (value: string) => {
-    launcherClient.setImage(value)
+    onSetImage(value)
   }
 
   const onCustomInput = (evt: React.ChangeEvent<HTMLInputElement>) => {
-    setCustomImage(evt.currentTarget.value)
-    launcherClient.setImage(evt.currentTarget.value)
+    setCustomImage(images.has(evt.currentTarget.value) ? "" : evt.currentTarget.value)
+    onSetImage(evt.currentTarget.value)
   }
 
   const onShowInput = useCallback(
@@ -188,12 +182,12 @@ export function ImageSelection({ cluster, disabled, workbench }: ImageSelectionP
   )
 
   return !showImage ? null : (
-    <>
-      <Label htmlFor={id} className="mb-2">
+    <div>
+      <Label className="mb-2" htmlFor={id}>
         Image
       </Label>
-      {!(images.length && !disabled) ? (
-        <Input disabled value={image ?? "Default"} />
+      {disabled ? (
+        <Input disabled value={image} readOnly />
       ) : (
         <div className="flex items-center">
           {showCustom ? (
@@ -208,42 +202,62 @@ export function ImageSelection({ cluster, disabled, workbench }: ImageSelectionP
               />
             </>
           ) : (
-            <Select value={image} onValueChange={onInput}>
-              <SelectTrigger id={id} className="w-0 flex-1 basis-0">
-                <SelectValue placeholder="Select image" />
-              </SelectTrigger>
-              <SelectContent>
-                {imageGroups.map(([group, images]) => (
-                  <SelectGroup key={group || emptyGroupTitle}>
-                    <SelectLabel>{group || emptyGroupTitle}</SelectLabel>
-                    {images.filter(isDefined).map((img) => (
-                      <SelectItem
-                        key={img}
-                        value={img}
-                        className="[&>span]:flex [&>span]:max-w-[calc(100vw-8rem)] [&>span]:overflow-hidden"
-                      >
-                        <p className="flex-1 truncate">{img.split("/").slice(-1)[0]}</p>
-                        {priorityImageTags.has(img) &&
-                          (priorityImageTags.get(img) ?? []).map((type) => (
-                            <div
-                              className={cn(
-                                "rounded-sm bg-posit-blue px-2 py-[0.2rem] text-xs text-white high-c:text-black",
-                                type === "Last-used" && "bg-posit-orange text-black",
-                                type === "Session" && "bg-posit-teal text-black"
-                              )}
-                              key={type}
-                            >
-                              {type}
-                            </div>
-                          ))}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                ))}
-              </SelectContent>
-            </Select>
+            <TooltipProvider>
+              <Select value={image} onValueChange={onInput}>
+                <SelectTrigger id={id} className="w-0 flex-1 basis-0">
+                  <SelectValue placeholder="Select image" />
+                </SelectTrigger>
+                <SelectContent>
+                  {imageGroups.map(([group, imgs]) => (
+                    <SelectGroup key={group || emptyGroupTitle}>
+                      <SelectLabel>{group || emptyGroupTitle}</SelectLabel>
+                      {imgs.filter(isDefined).map((img) => (
+                        <SelectItem
+                          key={img}
+                          value={img}
+                          className="[&>span]:flex [&>span]:max-w-[calc(100vw-8rem)] [&>span]:overflow-hidden"
+                        >
+                          <p className="flex-1 truncate">{img.split("/").slice(-1)[0]}</p>
+                          {!availableImageSet.has(img) &&
+                            img !== defaultImage &&
+                            img !== customImage &&
+                            cluster.allowUnknownImages && (
+                              <Tooltip>
+                                <TooltipTrigger>
+                                  <CircleAlertIcon className="size-4" />
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>
+                                    Cluster allows any image value, but this image is not in the list of cluster-defined
+                                    images.
+                                  </p>
+                                  <p>It may have been selected from another workbench or cluster.</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            )}
+                          {img === customImage && <Pencil className="size-6" />}
+                          {priorityImageTags.has(img) &&
+                            (priorityImageTags.get(img) ?? []).map((type) => (
+                              <div
+                                className={cn(
+                                  "rounded-sm bg-primary px-2 py-[0.2rem] text-xs text-primary-foreground high-c:text-black",
+                                  type === "Last-used" && "bg-posit-orange text-black",
+                                  type === "Session" && "bg-posit-teal text-black"
+                                )}
+                                key={type}
+                              >
+                                {type}
+                              </div>
+                            ))}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
+                </SelectContent>
+              </Select>
+            </TooltipProvider>
           )}
-          {cluster.allowUnknownImages && (
+          {cluster.allowUnknownImages && availableImageSet.size > 0 && (
             <Button
               className="w-min-[8ch] ml-1"
               onClick={() => {
@@ -258,6 +272,6 @@ export function ImageSelection({ cluster, disabled, workbench }: ImageSelectionP
           )}
         </div>
       )}
-    </>
+    </div>
   )
 }

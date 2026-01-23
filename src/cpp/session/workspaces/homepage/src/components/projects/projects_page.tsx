@@ -1,5 +1,5 @@
 import { PlusIcon } from "lucide-react"
-import { useEffect, useRef } from "react"
+import { useRef } from "react"
 import { useShallow } from "zustand/shallow"
 import { autoJoinToast } from "../toasts/toast"
 import { Button } from "../ui/button"
@@ -10,13 +10,12 @@ import { useLauncherGetInfo, usePollingModel } from "@/lib/api/queries"
 import { useLauncherStore } from "@/launcher/launcher_store"
 import { LauncherDialog } from "@/launcher/launcher_dialog"
 import { LoaderIcon } from "@/components/icons/loader_icon"
-import { useLauncherClient } from "@/launcher/use_launcher_client"
 import { mapSessionToStatus } from "@/lib/status"
-import type { Workbench } from "@/lib/workbenches"
 
 function ProjectsPageEmpty() {
-  const { setLauncherOpen, setWorkbenches, clearLauncherOptions, availableWorkbenches, session, project } =
-    useLauncherStore(useShallow((state) => state))
+  const { setLauncherOpen, setWorkbenches, clearLauncherOptions, session, project } = useLauncherStore(
+    useShallow((state) => state)
+  )
   return (
     <div className="text-center">
       <svg
@@ -46,7 +45,7 @@ function ProjectsPageEmpty() {
               clearLauncherOptions()
             } else {
               // only set the workbenches otherwise - don't clear other options
-              setWorkbenches(Array.from(availableWorkbenches))
+              setWorkbenches([])
             }
             setLauncherOpen(true)
           }}
@@ -80,17 +79,16 @@ export function ProjectsPage({
   projectId?: string
   onHandleResume?: () => void
 }) {
-  const launcherClient = useLauncherClient()
   // Launcher state
   const setLauncherProject = useLauncherStore((state) => state.setLauncherProject)
   const setLauncherSession = useLauncherStore((state) => state.setLauncherSession)
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
-  const setAvailableWorkbenches = useLauncherStore((state) => state.setAvailableWorkbenches)
 
   // Poll the model
   const { data: model, isPending, isError } = usePollingModel()
 
-  const { data: launcherInfo, isPending: launcherPending, isError: launcherError } = useLauncherGetInfo()
+  // Get launcher info
+  const { data: launcherInfo, isPending: launcherInfoPending } = useLauncherGetInfo()
 
   let rows: ProjectTableRow[] = []
   let projects: ProjectRow[] = []
@@ -101,44 +99,40 @@ export function ProjectsPage({
   }
 
   const handledResume = useRef(false)
+  if (!handledResume.current) {
+    handledResume.current = true
 
-  useEffect(() => {
-    if (!handledResume.current && launcherInfo && !launcherError) {
-      handledResume.current = true
-      setAvailableWorkbenches(new Set(Object.keys(launcherInfo.workbenches) as Workbench[]))
-
-      const session = model?.sessions.find((s) => s.id === resumeSession)
-      if (session) {
-        const status = mapSessionToStatus(session, model?.jobs ?? [])
-        // If the session can be resumed, open the launcher dialog
-        if (status.promptRequired) {
-          setLauncherSession(session)
-          setLauncherOpen(true)
-        }
-        // If we have a session and it cannot be resumed, start the auto-join flow.
-        else {
-          autoJoinToast(session.id)
-        }
+    const session = model?.sessions.find((s) => s.id === resumeSession)
+    if (session) {
+      const status = mapSessionToStatus(session, model?.jobs ?? [])
+      // If the session can be resumed, open the launcher dialog
+      if (status.promptRequired) {
+        setLauncherSession(session)
+        setLauncherOpen(true)
       }
-      // fall back to projectId
-      else if (projectId) {
-        const project = projects.find((proj) => [...proj.ids.values()].includes(projectId))
-        if (project) {
-          setLauncherProject({
-            id: projectId,
-            path: project.path,
-            name: project.name,
-            last_editor: project.lastEditor,
-            workbenches: project.workbenches,
-            ids: project.ids
-          })
-          setLauncherOpen(true)
-        }
+      // If we have a session and it cannot be resumed, start the auto-join flow.
+      else {
+        autoJoinToast(session.id)
       }
-
-      onHandleResume?.()
     }
-  })
+    // fall back to projectId
+    else if (projectId) {
+      const project = projects.find((proj) => [...proj.ids.values()].includes(projectId))
+      if (project) {
+        setLauncherProject({
+          id: projectId,
+          path: project.path,
+          name: project.name,
+          last_editor: project.lastEditor,
+          workbenches: project.workbenches,
+          ids: project.ids
+        })
+        setLauncherOpen(true)
+      }
+    }
+
+    onHandleResume?.()
+  }
 
   if (isError) {
     return <ProjectsPageError />
@@ -151,12 +145,12 @@ export function ProjectsPage({
         projects={projects}
         className="self-center"
         enabled={model !== undefined}
-        pending={launcherPending}
+        pending={launcherInfoPending}
       />
       <ProjectsTable data={rows} showRemoveProjects={true} />
       {isPending && <ProjectsPageLoading className="self-center" />}
       {model && rows.length === 0 && <ProjectsPageEmpty />}
-      {launcherInfo && <LauncherDialog launcherClient={launcherClient} launcherInfo={launcherInfo} trigger={null} />}
+      {launcherInfo && <LauncherDialog trigger={null} launcherInfo={launcherInfo} />}
     </div>
   )
 }

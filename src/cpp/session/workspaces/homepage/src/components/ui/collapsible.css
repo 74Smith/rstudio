@@ -4,19 +4,24 @@
 }
 
 @keyframes collapse-show {
-  from {
+  0% {
     height: 0;
+    overflow: hidden;
   }
-  to {
+  99% {
     height: var(--radix-collapsible-content-height);
+    overflow: hidden;
+  }
+  100% {
+    overflow: visible;
   }
 }
 
 @keyframes collapse-hide {
-  from {
+  0% {
     height: var(--radix-collapsible-content-height);
   }
-  to {
+  100% {
     height: 0;
   }
 }

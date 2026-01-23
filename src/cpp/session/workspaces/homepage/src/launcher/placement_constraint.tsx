@@ -1,6 +1,5 @@
-import { useContext, useEffect, useId, useState } from "react"
-import { idName } from "./launcher_client"
-import { LauncherContext } from "./launcher_context"
+import { idName } from "./utils"
+import { useLauncherStore } from "./launcher_store"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -9,28 +8,22 @@ import { isDefined } from "@/lib/utils"
 export interface PlacementConstraintFieldProps {
   name: string
   value?: string
-  values: (string | undefined)[]
+  options: string[]
   disabled?: boolean
 }
 
-export function PlacementConstraintField({ name, value: propValue, values, disabled }: PlacementConstraintFieldProps) {
+export function PlacementConstraintField({ name, value, options, disabled }: PlacementConstraintFieldProps) {
   const id = `rstudio_label_${idName(name)}`
 
-  const launcherClient = useContext(LauncherContext)
-
-  const [value, setValue] = useState(propValue ?? "")
-
-  const clearValue = useId()
-
-  useEffect(() => {
-    if (typeof propValue === "undefined") {
-      return
-    }
-    setValue(propValue === "" ? clearValue : propValue)
-  }, [propValue, clearValue])
+  const setPlacementConstraint = useLauncherStore((state) => state.setPlacementConstraint)
+  const clearPlacementConstraint = useLauncherStore((state) => state.clearPlacementConstraint)
 
   const onChange = (value: string) => {
-    launcherClient.setPlacementConstraint(name, value === clearValue ? "" : value)
+    if (value) {
+      setPlacementConstraint({ name, value, options })
+    } else {
+      clearPlacementConstraint(name)
+    }
   }
 
   return (
@@ -39,11 +32,11 @@ export function PlacementConstraintField({ name, value: propValue, values, disab
         {name}
       </Label>
       {disabled ? (
-        <Input disabled id={id} value={value} />
-      ) : !values.length ? (
+        <Input disabled id={id} value={value ?? ""} />
+      ) : !options.length ? (
         <Input
           id={id}
-          value={value}
+          value={value ?? ""}
           onChange={(evt) => {
             onChange(evt.currentTarget.value)
           }}
@@ -55,8 +48,7 @@ export function PlacementConstraintField({ name, value: propValue, values, disab
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              <SelectItem value={clearValue}>Default</SelectItem>
-              {values.filter(isDefined).map((value) => (
+              {options.filter(isDefined).map((value) => (
                 <SelectItem key={value} value={value}>
                   {value}
                 </SelectItem>
