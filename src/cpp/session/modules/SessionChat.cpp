@@ -65,9 +65,13 @@
 #include <session/SessionScopes.hpp>
 #include <session/prefs/UserPrefs.hpp>
 #include <session/prefs/UserState.hpp>
+#include <session/projects/SessionProjects.hpp>
+
+#include <r/session/RBusy.hpp>
 
 #include <boost/date_time/posix_time/posix_time.hpp>
 
+#include "../SessionConsoleInput.hpp"
 #include "../SessionDirs.hpp"
 #include "environment/EnvironmentUtils.hpp"
 
@@ -121,11 +125,25 @@ static std::string s_focusedDocumentId;
 static std::string s_positAssistantVersion;
 
 // ============================================================================
+// Project-specific assistant options (for chat provider)
+// ============================================================================
+static projects::RProjectAssistantOptions s_chatProjectOptions;
+
+// ============================================================================
 // Error Messages
 // ============================================================================
 // NOTE: This must match EXECUTION_CANCELED_ERROR constant in
 // @databot/core/errors/constants.ts: "Execution canceled by user"
 static const char* const kExecutionCanceledError = "Execution canceled by user";
+
+// ============================================================================
+// Code Execution Queue Limits
+// ============================================================================
+// Limit queued execution requests to prevent unbounded growth when R is busy
+static const size_t kMaxQueuedExecutions = 10;
+
+// Maximum time (milliseconds) an execution can wait in queue before timing out
+static const int kMaxQueueWaitMs = 60000;  // 60 seconds
 
 // ============================================================================
 // Feature availability helper
@@ -144,10 +162,25 @@ bool isPaiSelected()
    return prefs::userPrefs().assistant() == kAssistantPosit;
 }
 
-// Returns true if the user has selected Posit AI as their chat provider (for Chat pane)
+// Returns the configured chat provider, checking:
+// 1. Project-level chat provider setting (if set and not "default")
+// 2. Global user preference
+std::string getConfiguredChatProvider()
+{
+   // Check for project-level override
+   std::string projectChatProvider = s_chatProjectOptions.chatProvider;
+   if (!projectChatProvider.empty() && projectChatProvider != "default")
+      return projectChatProvider;
+
+   // Fall back to global preference
+   return prefs::userPrefs().chatProvider();
+}
+
+// Returns true if chat provider is set to Posit AI (for Chat pane)
+// Checks project-level setting first, then falls back to global preference
 bool isChatProviderPosit()
 {
-   return prefs::userPrefs().chatProvider() == kChatProviderPosit;
+   return getConfiguredChatProvider() == kChatProviderPosit;
 }
 
 // Returns true if the user wants Posit AI for either chat or completions
@@ -253,6 +286,7 @@ struct PendingExecutionRequest
    bool captureOutput;
    bool capturePlot;
    int timeout;
+   std::chrono::steady_clock::time_point queuedTime;
 
    PendingExecutionRequest(
       boost::weak_ptr<core::system::ProcessOperations> ops,
@@ -263,7 +297,8 @@ struct PendingExecutionRequest
       bool plot,
       int to)
       : weakOps(ops), requestId(reqId), code(c), trackingId(tid),
-        captureOutput(capture), capturePlot(plot), timeout(to)
+        captureOutput(capture), capturePlot(plot), timeout(to),
+        queuedTime(std::chrono::steady_clock::now())
    {
    }
 };
@@ -1017,6 +1052,39 @@ void processPendingExecution()
       s_pendingExecutionQueue.pop();
    }
 
+   // Check for timeout - if request waited too long in queue, return error
+   auto now = std::chrono::steady_clock::now();
+   auto waitTimeMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+      now - request.queuedTime).count();
+
+   if (waitTimeMs > kMaxQueueWaitMs)
+   {
+      WLOG("Execution request timed out after {}ms in queue for trackingId: {}",
+           waitTimeMs, request.trackingId);
+
+      // Send timeout error response if backend is still alive
+      boost::shared_ptr<core::system::ProcessOperations> pOps = request.weakOps.lock();
+      if (pOps)
+      {
+         sendJsonRpcError(*pOps, request.requestId, -32000,
+            "Execution timed out. The R console was busy for too long.");
+      }
+
+      // Schedule next request if queued
+      {
+         boost::mutex::scoped_lock lock(s_pendingExecutionMutex);
+         if (!s_pendingExecutionQueue.empty() && !s_executionScheduled)
+         {
+            s_executionScheduled = true;
+            module_context::scheduleDelayedWork(
+               boost::posix_time::milliseconds(1),
+               processPendingExecution,
+               true);  // idleOnly=true - wait for R to be idle
+         }
+      }
+      return;
+   }
+
    // Execute the code (may take a long time - but we're outside poll callback!)
    executeCodeImpl(request.weakOps.lock(), request.requestId, request.code,
                    request.trackingId, request.captureOutput, request.capturePlot,
@@ -1031,7 +1099,7 @@ void processPendingExecution()
          module_context::scheduleDelayedWork(
             boost::posix_time::milliseconds(1),
             processPendingExecution,
-            false);
+            true);  // idleOnly=true - wait for R to be idle
       }
    }
 }
@@ -1069,9 +1137,30 @@ void handleExecuteCode(core::system::ProcessOperations& ops,
    json::readObject(options, "capturePlot", capturePlot);
    json::readObject(options, "timeout", timeout);
 
+   // Check if R console is busy and log for debugging
+   bool rIsBusy = console_input::executing() || r::session::isBusy();
+   if (rIsBusy)
+   {
+      DLOG("R console is busy, execution will be queued until idle for trackingId: {}", trackingId);
+   }
+
    // Queue the request for deferred execution
    {
       boost::mutex::scoped_lock lock(s_pendingExecutionMutex);
+
+      // Check queue limit to prevent unbounded growth when R is busy
+      if (s_pendingExecutionQueue.size() >= kMaxQueuedExecutions)
+      {
+         WLOG("Execution queue full ({} pending), rejecting request for trackingId: {}",
+              s_pendingExecutionQueue.size(), trackingId);
+
+         // Release mutex before I/O operation
+         lock.unlock();
+         sendJsonRpcError(ops, requestId, -32000,
+            "R console is busy. Execution queue is full. Please wait for current operations to complete.");
+         return;
+      }
+
       s_pendingExecutionQueue.push(PendingExecutionRequest(
          ops.getWeakPtr(), requestId, code, trackingId,
          captureOutput, capturePlot, timeout));
@@ -1082,7 +1171,7 @@ void handleExecuteCode(core::system::ProcessOperations& ops,
          module_context::scheduleDelayedWork(
             boost::posix_time::milliseconds(1),
             processPendingExecution,
-            false);  // idleOnly=false - run immediately
+            true);  // idleOnly=true - wait for R to be idle
       }
    }
 
@@ -2362,6 +2451,17 @@ void handleSetBusyStatus(const json::Object& params)
    DLOG("Chat backend busy status: {}", busy ? "busy" : "idle");
 }
 
+void onProjectOptionsUpdated()
+{
+   // Update internal cache of project options
+   if (projects::projectContext().hasProject())
+   {
+      Error error = projects::projectContext().readAssistantOptions(&s_chatProjectOptions);
+      if (error)
+         LOG_ERROR(error);
+   }
+}
+
 void onBackgroundProcessing(bool isIdle)
 {
    std::vector<PendingNotification> toProcess;
@@ -3429,21 +3529,7 @@ Error startChatBackend(bool resumeConversation)
    args.push_back("--workspace");
    args.push_back(workspacePath.getAbsolutePath());
 
-   // Create storage base path: {XDG_DATA_HOME}/pai/
-   FilePath storagePath = xdg::userDataDir().completePath("pai");
-   error = storagePath.ensureDirectory();
-   if (error)
-      return(error);
-
-   args.push_back("--storage");
-   args.push_back(storagePath.getAbsolutePath());
-
-   // Pass config file path (config is in pai/, but working dir is pai/bin/)
-   FilePath configPath = storagePath.completePath("paconfig.json");
-   args.push_back("--config");
-   args.push_back(configPath.getAbsolutePath());
-
-   // Generate a persistent ID for this workspace directory
+   // Generate workspace ID first (needed for storage path)
    std::string workspacePathStr = workspacePath.getAbsolutePath();
    std::string workspaceId = session::projectToProjectId(
        module_context::userScratchPath(),
@@ -3453,6 +3539,26 @@ Error startChatBackend(bool resumeConversation)
 
    args.push_back("--workspace-id");
    args.push_back(workspaceId);
+
+   // Create base path for shared config: {XDG_DATA_HOME}/pai/
+   FilePath basePath = xdg::userDataDir().completePath("pai");
+   error = basePath.ensureDirectory();
+   if (error)
+      return(error);
+
+   // Pass config file path (shared across all workspaces)
+   FilePath configPath = basePath.completePath("paconfig.json");
+   args.push_back("--config");
+   args.push_back(configPath.getAbsolutePath());
+
+   // Create workspace-specific storage path: {XDG_DATA_HOME}/pai/workspaces/{workspaceId}/
+   FilePath storagePath = basePath.completePath("workspaces").completePath(workspaceId);
+   error = storagePath.ensureDirectory();
+   if (error)
+      return(error);
+
+   args.push_back("--storage");
+   args.push_back(storagePath.getAbsolutePath());
 
    // Add resume-conversation flag if resuming after suspend/restart
    if (resumeConversation)
@@ -4136,6 +4242,14 @@ Error initialize()
       }
    }
 
+   // Read project options (must be done before validation to get accurate state)
+   if (projects::projectContext().hasProject())
+   {
+      Error error = projects::projectContext().readAssistantOptions(&s_chatProjectOptions);
+      if (error)
+         LOG_ERROR(error);
+   }
+
    // Validate assistant preference consistency
    // If user has Posit AI selected but PAI is no longer available, reset to "none"
    if (isPaiSelected() && !isPaiEnabled())
@@ -4161,6 +4275,7 @@ Error initialize()
    // Register event handlers
    events().onBackgroundProcessing.connect(onBackgroundProcessing);
    events().onShutdown.connect(onShutdown);
+   events().onProjectOptionsUpdated.connect(onProjectOptionsUpdated);
 
    // Register handler to detect session close (vs suspend/restart)
    events().onQuit.connect([]() {
