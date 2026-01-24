@@ -2022,13 +2022,15 @@ void handleWorkspacesShutdownSessionsRequest(const boost::shared_ptr<http::Async
                  !pJob->hasTag(kLauncherVSCodeSessionTag) &&
                  !pJob->hasTag(kLauncherPositronSessionTag))
              {
-                // send abort session RPC
+                // send quit_session RPC for clean session stop
                 core::json::Array params;
-                params.push_back(json::Value(sessionId));
-                params.push_back(json::Value(username));
+                params.push_back(json::Value(false));
+                params.push_back(json::Value(""));
+                params.push_back(json::Value(""));
+                params.push_back(json::Value(""));
 
                 // TODO: ideally we'd use quit_session here, wait a few seconds, then try abort, wait, then sig-term the job with Stop, then Kill.
-                job_launcher::sendRpcToSession(username, sessionId, cookieHeader, csrfToken, "abort", params, onAbortComplete, onSessionRequestError);
+                job_launcher::sendRpcToSession(username, sessionId, cookieHeader, csrfToken, "quit_session", params, onAbortComplete, onSessionRequestError);
              }
              else
              {

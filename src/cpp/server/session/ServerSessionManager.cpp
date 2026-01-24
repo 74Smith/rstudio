@@ -302,11 +302,10 @@ Error SessionManager::launchSession(boost::asio::io_context& ioContext,
       LaunchMap::const_iterator pos = pendingLaunches_.find(context);
       if (pos != pendingLaunches_.end())
       {
-         // if the launch is less than one minute old then return success
-         if ( (pos->second + boost::posix_time::minutes(1))
-               > microsec_clock::universal_time() )
+         // if the launch is less than 30 secs old then return success
+         if ( (pos->second + boost::posix_time::seconds(30)) > microsec_clock::universal_time() )
          {
-            LOG_DEBUG_MESSAGE("Found existing recent launch < 1 min for: " + context.username + " id: " + context.scope.id());
+            LOG_DEBUG_MESSAGE("Found existing recent launch < 30 secs for: " + context.username + " id: " + context.scope.id());
 
             launched = false;
             return Success();

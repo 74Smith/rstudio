@@ -542,6 +542,15 @@ std::string expandTilde(const core::system::User& user, const std::string& input
    return resPath;
 }
 
+std::string replaceTilde(const std::string& inputPath, const core::system::User& user)
+{
+   std::string resPath = inputPath;
+   std::string homePath = user.getHomePath().getAbsolutePath();
+   if (boost::algorithm::starts_with(inputPath, homePath) && resPath.size() > homePath.size() + 1)
+      return resPath = "~" + inputPath.substr(homePath.size());
+   return resPath;
+}
+
 json::Object sessionRecordToJson(const rstudio::server::storage::ActiveSessionRecord& record,
                                  const std::string& hostPageUrl,
                                  const core::system::User& user,
@@ -578,13 +587,13 @@ json::Object sessionRecordToJson(const rstudio::server::storage::ActiveSessionRe
    std::string sessionUrl = r_util::getSessionUrlForScope(r_util::getSessionScope(record.workbench_, record.sessionId_, projectId, user.getUserId()), hostPageUrl);
    if (!project.empty() && (record.workbench_ == kWorkbenchVSCode || record.workbench_ == kWorkbenchPositron))
    {
-      project = expandTilde(user, project);
-      if (project != user.getHomePath().getAbsolutePath())
+      std::string urlProjPath = expandTilde(user, project);
+      if (urlProjPath != user.getHomePath().getAbsolutePath())
       {
          if (boost::algorithm::ends_with(project, ".code-workspace"))
-            sessionUrl = sessionUrl + "?workspace=" + project;
+            sessionUrl = sessionUrl + "?workspace=" + urlProjPath;
          else
-            sessionUrl = sessionUrl + "?folder=" + project;
+            sessionUrl = sessionUrl + "?folder=" + urlProjPath;
       }
    }
 
@@ -599,12 +608,12 @@ json::Object sessionRecordToJson(const rstudio::server::storage::ActiveSessionRe
       res["last_state_updated"] = (int64_t) date_time::millisecondsSinceEpoch(record.lastStateUpdatedTimestampUTC_.get());
    else
       res["last_state_updated"] = json::Value();
-   res["project"] = project;
+   res["project"] = replaceTilde(project, user);
    res["status_detail"] = getStatusDetail(record.sessionId_, record.activityState_, jobs);
    res["last_used"] = (int64_t) date_time::millisecondsSinceEpoch(record.lastUsedTimestampUTC_);
    res["r_version"] = record.rVersion_.value_or("");
    if (record.workingDirectory_ != boost::none)
-      res["working_dir"] = record.workingDirectory_.get().getAbsolutePath();
+      res["working_dir"] = replaceTilde(record.workingDirectory_.get().getAbsolutePath(), user);
    else
       res["working_dir"] = "";
    res["project_id"] = projectId;

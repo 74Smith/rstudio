@@ -769,14 +769,18 @@ core::Error Rowset::getISO8601StrValue(RowsetIterator & row, const std::string& 
       return core::Success();
    }
 
+   std::string timestampStr = timestampAsOptionalString.value();
+   if (timestampStr.empty())
+      return core::Success();
+
    try
    {
-      *result = boost::posix_time::from_iso_string(timestampAsOptionalString.value());
+      *result = boost::posix_time::from_iso_string(timestampStr);
    }
-   catch(const std::bad_cast & e)
+   catch(const std::exception & e)
    {
       return core::Error(boost::system::errc::invalid_argument,
-         "Could not convert field " + columnName + " from ISO 8601 string to ptime - value: " + timestampAsOptionalString.value(), ERROR_LOCATION);
+         "Could not convert field " + columnName + " from ISO 8601 string to ptime - value: " + timestampStr, ERROR_LOCATION);
    }
 
    if( result->value().is_not_a_date_time() )
