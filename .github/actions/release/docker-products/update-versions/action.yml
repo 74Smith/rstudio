@@ -1,0 +1,54 @@
+name: 'Update Docker Products Versions'
+description: 'Update Workbench version references in rstudio-docker-products'
+
+inputs:
+  pro-version:
+    description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+    required: true
+  license-manager-version:
+    description: 'License Manager version (e.g., 2026.01.0+764.pro1)'
+    required: true
+  repo-path:
+    description: 'Path to the rstudio-docker-products repository'
+    required: true
+  python-version:
+    description: 'Python version to use'
+    required: false
+    default: '3.11'
+
+outputs:
+  updated:
+    description: 'Whether files were updated'
+    value: ${{ steps.update.outputs.updated }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        pip install -r ${{ github.action_path }}/requirements.txt
+
+    - name: Update files
+      id: update
+      shell: bash
+      env:
+        REPO_PATH: ${{ inputs.repo-path }}
+      run: |
+        python ${{ github.action_path }}/update_versions.py \
+          --pro-version "${{ inputs.pro-version }}" \
+          --license-manager-version "${{ inputs.license-manager-version }}"
+        echo "updated=true" >> $GITHUB_OUTPUT
+
+    - name: Run tests on updated files
+      shell: bash
+      env:
+        DOCKER_PRODUCTS_REPO: ${{ inputs.repo-path }}
+      run: |
+        cd ${{ github.action_path }}
+        pytest update_versions_test.py -v

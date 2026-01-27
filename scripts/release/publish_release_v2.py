@@ -27,6 +27,7 @@ from release_common import (
     RstudioWebWorkflowRunConfig,
     DailiesWorkflowRunConfig,
     HelmChartWorkflowRunConfig,
+    DockerProductsWorkflowRunConfig,
     PRTracker,
     push_branch,
     os_tag_name,
@@ -688,6 +689,41 @@ def rstudio_helm_update_and_open_pr(
     run_workflow_and_track_pr(output_writer, env_github_token, inputs, config)
 
 
+def docker_products_update_and_open_pr(
+    output_writer: Any,
+    step_num: int,
+    release: str,
+    reviewers: Optional[str],
+    env_github_token: str,
+    pr_tracker: Any,
+    license_manager_version: Optional[str] = None,
+    dry_run: bool = False,
+    **kw: Any
+) -> None:
+    """Update docker-products via GitHub Actions workflow and track the PR.
+
+    Args:
+        license_manager_version: License Manager version (e.g., 2026.01.0+764.pro1).
+                                If not provided, defaults to the release version.
+    """
+    mode_text = "dry-run" if dry_run else "normal"
+    output_writer.begin(step_num, f"Updating docker-products via GitHub Actions ({mode_text} mode)")
+
+    # Use release version as default for license manager if not provided
+    if license_manager_version is None:
+        license_manager_version = release
+
+    inputs = {
+        "pro-version": release,
+        "license-manager-version": license_manager_version,
+        "dry-run": github_boolean(dry_run),
+        "reviewers": reviewers if reviewers else "",
+    }
+
+    config = DockerProductsWorkflowRunConfig(release, pr_tracker)
+    run_workflow_and_track_pr(output_writer, env_github_token, inputs, config)
+
+
 # RELEASE TAGGING
 
 
@@ -928,6 +964,10 @@ RSTUDIO_HELM_STEPS = [
     rstudio_helm_update_and_open_pr,
 ]
 
+DOCKER_PRODUCTS_STEPS = [
+    docker_products_update_and_open_pr,
+]
+
 ## STAGE 5: Tag repositories
 
 OS_RELEASE_TAG_STEPS = [
@@ -976,6 +1016,7 @@ STEPS = (
     + UPDATE_LINKS_STEPS
     + RSTUDIO_RELEASE_TAG_STEPS
     + RSTUDIO_HELM_STEPS
+    + DOCKER_PRODUCTS_STEPS
 )
 
 PROGRAM_HELP = """
