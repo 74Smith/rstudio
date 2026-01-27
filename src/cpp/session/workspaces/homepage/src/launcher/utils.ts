@@ -98,6 +98,7 @@ export function validateInput(type: string, value?: string, maxValue?: string, u
   // negatives don't make any sense for any resource limit
   // zero doesn't make sense for most
   let allowZero = false
+  let allowNegative = false
   switch (type) {
     case "cpuCount":
     case "cpuTime":
@@ -111,7 +112,15 @@ export function validateInput(type: string, value?: string, maxValue?: string, u
       break
   }
 
-  if (num < 0) {
+  // max value less than 0 means "the limit is disabled / not applicable"
+  // the value itself should be preconfigured to not exceed the max in that case
+  // and the users cannot change them via the UI
+  const max = Number(maxValue)
+  if (!Number.isNaN(max) && max < 0) {
+    allowNegative = true
+  }
+
+  if (!allowNegative && num < 0) {
     return "Enter a positive number"
   }
 
@@ -119,11 +128,17 @@ export function validateInput(type: string, value?: string, maxValue?: string, u
     return "Enter a number greater than 0"
   }
 
-  // Validate the maximum value (but only if we have one)
+  // Validate the maximum value
   if (typeof maxValue === "string" && typeof units === "string") {
     const max = Number(maxValue)
-    if (!Number.isNaN(max) && num > max) {
-      return `Enter a maximum of ${formatNumber(maxValue, units) ?? maxValue} ${units}`
+    if (!Number.isNaN(max)) {
+      if (max === 0) {
+        // special case: max of 0 means "no limit"
+        return
+      }
+      if (num > max) {
+        return `Enter a maximum of ${formatNumber(maxValue, units) ?? maxValue} ${units}`
+      }
     }
   }
 
@@ -202,6 +217,11 @@ export function getAvailableImages(
   return Array.from(result.values()).sort((a, b) => a.image.localeCompare(b.image))
 }
 
+export function isResourceLimitDisabled(limit?: Pick<ZodResourceLimit, "maxValue">): boolean {
+  const max = Number(limit?.maxValue)
+  return !Number.isNaN(max) && max < 0
+}
+
 export function getResourceLimits(
   cluster?: Pick<ZodCluster, "resourceLimits">,
   profile?: Pick<ZodResourceProfile, "limits">
@@ -214,7 +234,11 @@ export function getResourceLimits(
 
     const existingMax = existingLimit?.maxValue ? Number(existingLimit.maxValue) : Infinity
     const profileMax = profileLimit.maxValue ? Number(profileLimit.maxValue) : Infinity
-    const maxValue = profileMax < existingMax ? profileLimit.maxValue : existingLimit?.maxValue
+    const maxValue = Number(profileMax < existingMax ? profileLimit.maxValue : existingLimit?.maxValue)
+
+    const defaultValue = Number(
+      profileLimit.value ?? profileLimit.defaultValue ?? existingLimit?.value ?? existingLimit?.defaultValue ?? maxValue
+    )
 
     combinedLimits.set(profileLimit.type, {
       type: profileLimit.type,
@@ -226,25 +250,23 @@ export function getResourceLimits(
       // so the `value` and `defaultValue` are the same thing
 
       // the ultimate fallback is the maxValue if it's there
-      defaultValue:
-        profileLimit.value ??
-        profileLimit.defaultValue ??
-        existingLimit?.value ??
-        existingLimit?.defaultValue ??
-        maxValue,
+      defaultValue: !Number.isNaN(defaultValue) ? String(defaultValue) : undefined,
 
       // pick the lower of the max values
       // prefer the existingLimit value
-      maxValue
+      maxValue: Number.isFinite(maxValue) ? String(maxValue) : undefined
     })
   }
 
   // jam the default value into the value - they are the same here, but both should be populated
-  return Array.from(combinedLimits.values()).map((limit) => ({
-    ...limit,
-    value: limit.value ?? limit.defaultValue ?? limit.maxValue,
-    defaultValue: limit.value ?? limit.defaultValue ?? limit.maxValue
-  }))
+  return Array.from(combinedLimits.values()).map((limit) => {
+    const value = Number(limit.value ?? limit.defaultValue ?? limit.maxValue)
+    return {
+      ...limit,
+      value: !Number.isNaN(value) ? String(value) : (limit.value ?? limit.defaultValue ?? limit.maxValue),
+      defaultValue: limit.value ?? limit.defaultValue ?? limit.maxValue
+    }
+  })
 }
 
 export function getPlacementConstraints(
@@ -343,7 +365,7 @@ export function getDefaultProfile(cluster?: Pick<ZodCluster, "resourceProfiles">
   if (!cluster) {
     return
   }
-  return cluster.resourceProfiles.at(0)
+  return cluster.resourceProfiles.find((profile) => profile.validationErrors.length === 0)
 }
 
 export function validateResourceProfile(
@@ -370,10 +392,28 @@ export function validateResourceProfile(
     // merging profile and cluster limits
     // so we only need to check against limit.maxValue here
     const maxValue = limit.maxValue ?? clusterLimit?.maxValue
-    const error = validateInput(limit.type, value, maxValue, resourceUnits(limit.type))
-    if (error) {
-      const actualValue = `${formatNumber(value, resourceUnits(limit.type)) ?? value} ${resourceUnits(limit.type)}`
-      errors.push(`${fieldName(limit.type)} is ${actualValue} - ${error}`)
+    const max = Number(maxValue)
+
+    // this disables the limit
+    if (isResourceLimitDisabled({ maxValue })) {
+      const num = Number(value)
+      if (!Number.isNaN(num) && num > max) {
+        const actualValue = `${formatNumber(value, resourceUnits(limit.type)) ?? value} ${resourceUnits(limit.type)}`
+        errors.push(
+          `${fieldName(limit.type)} has a profile value (${actualValue}) but the limit is disabled (negative maximum)`
+        )
+      }
+    } else {
+      const error = validateInput(
+        limit.type,
+        value,
+        !Number.isNaN(max) ? String(max) : maxValue,
+        resourceUnits(limit.type)
+      )
+      if (error) {
+        const actualValue = `${formatNumber(value, resourceUnits(limit.type)) ?? value} ${resourceUnits(limit.type)}`
+        errors.push(`${fieldName(limit.type)} is ${actualValue} - ${error}`)
+      }
     }
   }
 

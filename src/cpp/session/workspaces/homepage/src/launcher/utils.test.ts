@@ -10,6 +10,7 @@ import {
   getPlacementConstraints,
   getResourceLimits,
   idName,
+  isResourceLimitDisabled,
   resourceUnits,
   unFormatNumber,
   validateInput,
@@ -872,6 +873,33 @@ describe("default profile", () => {
       })
     ).toMatchObject({ name: "high_memory" })
   })
+
+  test("cluster with invalid profiles -> first valid profile", () => {
+    expect(
+      getDefaultProfile({
+        resourceProfiles: [
+          {
+            name: "high_memory",
+            limits: [],
+            placementConstraints: [],
+            validationErrors: ["error"]
+          },
+          {
+            name: "other",
+            limits: [],
+            placementConstraints: [],
+            validationErrors: ["error 2"]
+          },
+          {
+            name: "standard",
+            limits: [],
+            placementConstraints: [],
+            validationErrors: []
+          }
+        ]
+      })
+    ).toMatchObject({ name: "standard" })
+  })
 })
 
 describe("validate resource profiles", () => {
@@ -891,6 +919,22 @@ describe("validate resource profiles", () => {
     resourceLimits: [
       { type: "cpuCount", maxValue: "16" },
       { type: "memory", maxValue: "4096" }
+    ],
+    queues: ["default"]
+  }
+
+  const unlimitedCluster: Parameters<typeof validateResourceProfile>[0] = {
+    resourceLimits: [
+      { type: "cpuCount", maxValue: "0" },
+      { type: "memory", maxValue: "0" }
+    ],
+    queues: ["default"]
+  }
+
+  const disabledLimits: Parameters<typeof validateResourceProfile>[0] = {
+    resourceLimits: [
+      { type: "cpuCount", maxValue: "-1" },
+      { type: "memory", maxValue: "-1" }
     ],
     queues: ["default"]
   }
@@ -962,11 +1006,31 @@ describe("validate resource profiles", () => {
       }
     },
     {
+      name: "negative value less than cluster max is allowed if cluster max is negative(disabled)",
+      cluster: {
+        resourceLimits: null,
+        queues: ["default"]
+      },
+      profile: {
+        limits: [
+          { type: "cpuCount", maxValue: "-32", value: "-33" },
+          { type: "memory", maxValue: "-1", value: "-1" }
+        ]
+      }
+    },
+    {
       name: "queue is in cluster queues",
       cluster,
       profile: {
         limits: [],
         queue: "default"
+      }
+    },
+    {
+      name: "no profile overrides (custom), unlimited, disabled limits cluster",
+      cluster: disabledLimits,
+      profile: {
+        limits: []
       }
     }
   ])("$name -> valid", ({ cluster, profile }) => {
@@ -1030,6 +1094,40 @@ describe("validate resource profiles", () => {
       errorCount: 2
     },
     {
+      name: "maxValue is negative (disabled), value is greater",
+      cluster: {
+        resourceLimits: null,
+        queues: ["default"]
+      },
+      profile: {
+        limits: [
+          { type: "cpuCount", maxValue: "-32", value: "33" },
+          { type: "memory", maxValue: "-1", value: "0" }
+        ]
+      },
+      errorCount: 2
+    },
+    {
+      name: "value of 0 is not allowed if cluster max limit is 0 (unlimited)",
+      cluster: {
+        resourceLimits: null,
+        queues: ["default"]
+      },
+      profile: {
+        limits: [
+          { type: "cpuCount", maxValue: "0", value: "0" },
+          { type: "memory", maxValue: "0", value: "0" }
+        ]
+      }
+    },
+    {
+      name: "no profile overrides (custom), unlimited cluster, non-zero values are still required",
+      cluster: unlimitedCluster,
+      profile: {
+        limits: []
+      }
+    },
+    {
       name: "queue not in cluster queues",
       cluster,
       profile: {
@@ -1043,5 +1141,21 @@ describe("validate resource profiles", () => {
       return
     }
     expect(validateResourceProfile(cluster, profile).length).toBeGreaterThan(0)
+  })
+})
+
+describe("is resource limit disabled", () => {
+  test.each<{
+    limit: ZodResourceLimit | undefined
+    expected: boolean
+  }>([
+    { limit: undefined, expected: false },
+    { limit: { type: "cpuCount" }, expected: false },
+    { limit: { type: "cpuCount", maxValue: "16" }, expected: false },
+    { limit: { type: "cpuCount", maxValue: "0" }, expected: false },
+    { limit: { type: "cpuCount", maxValue: "-1" }, expected: true },
+    { limit: { type: "cpuCount", maxValue: "-32" }, expected: true }
+  ])("limit %o -> disabled is %s", ({ limit, expected }) => {
+    expect(isResourceLimitDisabled(limit)).toBe(expected)
   })
 })

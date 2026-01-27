@@ -6,9 +6,10 @@ import { useApiClient } from "./api_client"
 import { clearDatabasesWithPrefix } from "./code_oss_db"
 import { canShutdownSession, canSuspendSession } from "./permissions"
 import { useModel } from "./queries"
-import type { ZodGetInfoResult } from "./launcher_schemas"
+import type { ZodGetInfoResult, ZodResourceLimit } from "./launcher_schemas"
 import type { ZodModel, ZodSession } from "@/lib/api/schemas"
 import { useCanStartSession, useLauncherStore, useLaunchSpec, useWorkbench } from "@/launcher/launcher_store"
+import { isResourceLimitDisabled } from "@/launcher/utils"
 
 function createDelayedFunction<TArgs extends unknown[], TReturn>(
   fn: (...args: TArgs) => Promise<TReturn> | TReturn,
@@ -214,6 +215,17 @@ export const useLaunchSession = (info: ZodGetInfoResult) => {
       if (!canStartSession) {
         throw new Error("Cannot start session with the current configuration")
       }
+
+      // clean the limits of all optinal values
+      spec.resource_limits = spec.resource_limits.map((limit) => {
+        const result: ZodResourceLimit = {
+          type: limit.type
+        }
+        if (!isResourceLimitDisabled(limit)) {
+          result.value = limit.value
+        }
+        return result
+      })
 
       if (session?.id) {
         await apiClient.updateSessionLaunchParams(spec, session.id)

@@ -412,7 +412,7 @@ function useQueue(cluster?: ZodCluster): string | undefined {
 }
 
 function useProfile(cluster?: ZodCluster): ZodResourceProfile | undefined {
-  const profiles = cluster?.resourceProfiles ?? []
+  const profiles = (cluster?.resourceProfiles ?? []).filter((prof) => prof.validationErrors.length === 0)
   const profileName = useLauncherStore((state) => state.userSpec.resource_profile)
 
   if (!cluster) {
@@ -424,7 +424,13 @@ function useProfile(cluster?: ZodCluster): ZodResourceProfile | undefined {
     return
   }
 
-  return profiles.find((prof) => profileName === prof.name)
+  const found = profiles.find((prof) => profileName === prof.name)
+  if (found) {
+    return found
+  }
+
+  // fall back to first valid profile
+  return profiles.find((prof) => prof.validationErrors.length === 0)
 }
 
 export function useResourceLimits(cluster?: ZodCluster, profile?: ZodResourceProfile): ZodResourceLimit[] {

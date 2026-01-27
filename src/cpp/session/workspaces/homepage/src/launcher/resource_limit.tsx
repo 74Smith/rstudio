@@ -1,6 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react"
 import { useLauncherStore } from "./launcher_store"
-import { fieldName, formatNumber, idName, resourceUnits, unFormatNumber, validateInput } from "./utils"
+import {
+  fieldName,
+  formatNumber,
+  idName,
+  isResourceLimitDisabled,
+  resourceUnits,
+  unFormatNumber,
+  validateInput
+} from "./utils"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { ZodResourceLimit } from "@/lib/api/launcher_schemas"
@@ -8,6 +16,17 @@ import type { ZodResourceLimit } from "@/lib/api/launcher_schemas"
 function resetHint(maxValue?: string, units?: string) {
   // show hint if no error
   if (typeof maxValue === "string" && typeof units === "string") {
+    // if maxValue is zero then just say "Unlimited"
+    const max = Number(maxValue)
+    if (max === 0) {
+      return "Unlimited"
+    }
+
+    // if maxValue is less than 0, then show nothing
+    if (max < 0) {
+      return ""
+    }
+
     // Show the maximum value as the hint if we know it
     return `Maximum ${formatNumber(maxValue, units) ?? maxValue} ${units}`
   } else {
@@ -30,6 +49,7 @@ export function ResourceLimitField({
 
   const setResourceLimit = useLauncherStore((state) => state.setResourceLimit)
   const clearResourceLimit = useLauncherStore((state) => state.clearResourceLimit)
+  const isDisabledByMax = isResourceLimitDisabled({ maxValue })
 
   const [error, setError] = useState("")
   const [hint, setHint] = useState(resetHint(maxValue, units))
@@ -84,7 +104,9 @@ export function ResourceLimitField({
       <Label htmlFor={id} className="mb-2">
         {name}
       </Label>
-      {disabled ? (
+      {isDisabledByMax ? (
+        <Input disabled id={id} placeholder="No limit" readOnly />
+      ) : disabled ? (
         <Input disabled id={id} value={value} readOnly />
       ) : (
         <Input
