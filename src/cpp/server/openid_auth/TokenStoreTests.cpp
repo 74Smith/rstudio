@@ -71,6 +71,30 @@ protected:
    }
 };
 
+std::string registerClientAndGetUuid(const std::string& issuer,
+                                      const std::string& clientId,
+                                      boost::shared_ptr<IConnection> connection)
+{
+   Error error = registerOAuthClient(issuer,
+                                     "https://example.com/token",
+                                     clientId,
+                                     "client_secret",
+                                     TokenEndpointAuthMethod::ClientSecretBasic,
+                                     connection);
+   if (error)
+   {
+      return "";
+   }
+
+   auto clientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer, clientId), connection);
+   if (!clientResult || !clientResult.value().exists)
+   {
+      return "";
+   }
+
+   return clientResult.value().integrationUuid;
+}
+
 // Test AWS Web Identity Operations using BDD style
 TEST_F(TokenStoreTestFixture, AwsWebIdentityOperations)
 {
@@ -137,7 +161,9 @@ TEST_F(TokenStoreTestFixture, OAuthTokenOperations)
    EXPECT_FALSE(oauthToken1.exists);
 
    // WHEN: An OAuth token is registered for a user
-   ASSERT_FALSE(registerOAuthToken("nobody", "issuer", "scope",
+   std::string clientUuid = registerClientAndGetUuid("issuer", "test_client_id", connection);
+   ASSERT_FALSE(clientUuid.empty());
+   ASSERT_FALSE(registerOAuthToken("nobody", clientUuid, "scope",
                                   "cf9075bca107d70217d97caa344c8db1",
                                   expiry,
                                   "d78f7c0635c66b4564d13278e5a38480",
@@ -169,7 +195,7 @@ TEST_F(TokenStoreTestFixture, OAuthTokenOperations)
    EXPECT_FALSE(oauthToken4.exists);
 
    // THEN: It can be replaced for that user
-   EXPECT_FALSE(registerOAuthToken("nobody", "issuer", "scope",
+   EXPECT_FALSE(registerOAuthToken("nobody", clientUuid, "scope",
                                  "872efb02407248b048718f952d9e9f55",
                                  expiry,
                                  "d78f7c0635c66b4564d13278e5a38480",
@@ -234,14 +260,16 @@ TEST_F(TokenStoreTestFixture, OAuthClientOperations)
 TEST_F(TokenStoreTestFixture, MultipleOAuthTokens)
 {
    // GIVEN: An initialized database connection
-   
+
    // WHEN: Multiple OAuth tokens are registered for a user and issuer
-   ASSERT_FALSE(registerOAuthToken("noboby", "issuer", "scope1",
+   std::string clientUuid = registerClientAndGetUuid("issuer", "test_client_id", connection);
+   ASSERT_FALSE(clientUuid.empty());
+   ASSERT_FALSE(registerOAuthToken("noboby", clientUuid, "scope1",
                                   "cf9075bca107d70217d97caa344c8db1",
                                   expiry,
                                   "d78f7c0635c66b4564d13278e5a38480",
                                   connection));
-   ASSERT_FALSE(registerOAuthToken("noboby", "issuer", "scope2",
+   ASSERT_FALSE(registerOAuthToken("noboby", clientUuid, "scope2",
                                   "872efb02407248b048718f952d9e9f55",
                                   expiry,
                                   "cf9075bca107d70217d97caa344c8db1",
@@ -536,11 +564,13 @@ TEST_F(TokenStoreTestFixture, MalformedResponseErrors)
 // Test retrieving valid OAuth tokens for an issuer
 TEST_F(TokenStoreTestFixture, ValidOAuthTokenForIssuer)
 {
+   std::string clientUuid = registerClientAndGetUuid("issuer", "test_client_id", connection);
+   ASSERT_FALSE(clientUuid.empty());
 
    // Register a token that is expired
    boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() -
       boost::posix_time::minutes(1);
-   ASSERT_FALSE(registerOAuthToken("nobody", "issuer", "scope1",
+   ASSERT_FALSE(registerOAuthToken("nobody", clientUuid, "scope1",
                                     "cf9075bca107d70217d97caa344c8db1",
                                     expiry,
                                     "d78f7c0635c66b4564d13278e5a38480",
@@ -556,7 +586,7 @@ TEST_F(TokenStoreTestFixture, ValidOAuthTokenForIssuer)
    // Register a valid token (not expired)
    expiry = boost::posix_time::second_clock::universal_time() +
       boost::posix_time::minutes(60);
-   ASSERT_FALSE(registerOAuthToken("nobody", "issuer", "scope2",
+   ASSERT_FALSE(registerOAuthToken("nobody", clientUuid, "scope2",
                                     "872efb02407248b048718f952d9e9f55",
                                     expiry,
                                     "cf9075bca107d70217d97caa344c8db1",
@@ -597,9 +627,11 @@ TEST_F(TokenStoreTestFixture, RegisteredOAuthTokensCanBeRetrievedViaRpc)
    ASSERT_FALSE(rpcResponse.result().getBool());
 
    // Now, register a token and it should become available.
+   std::string clientUuid = registerClientAndGetUuid("issuer", "test_client_id", connection);
+   ASSERT_FALSE(clientUuid.empty());
    boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
       boost::posix_time::minutes(60);
-   ASSERT_FALSE(registerOAuthToken("nobody", "issuer", "scope",
+   ASSERT_FALSE(registerOAuthToken("nobody", clientUuid, "scope",
                                     "cf9075bca107d70217d97caa344c8db1",
                                     expiry,
                                     "d78f7c0635c66b4564d13278e5a38480",

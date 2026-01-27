@@ -146,7 +146,8 @@ export class WorkbenchOAuthClient {
           code: code,
           code_verifier: codeVerifier,
           redirect_uri: this.serverUrl + "/oauth_redirect_callback",
-          issuer: this.issuer
+          issuer: this.issuer,
+          clientId: this.clientId
         }
       })
     })
