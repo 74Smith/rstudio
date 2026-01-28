@@ -217,6 +217,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    // resolve scope
    scope_ = r_util::SessionScope::fromProjectId(projectId_, scopeId_);
    scopeState_ = core::r_util::ScopeValid;
+   scopeValidateError_ = "";
 
    sameSite_ = static_cast<rstudio::core::http::Cookie::SameSite>(sameSite);
 
@@ -412,7 +413,8 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
          FilePath(getOverlayOption(
                   kSessionSharedStoragePath))),
          projectSharingEnabled(),
-         &initialProjectPath_);
+         &initialProjectPath_,
+         &scopeValidateError_);
    }
    else
    {
