@@ -1495,7 +1495,7 @@ class LauncherUI {
                 this.limitElements.push(control.input);
                 if (this.resuming()) {
                     for (let l of this.input.launch_spec.resource_limits) {
-                        if (l.type === limit.type) {
+                        if (l.type === limit.type && typeof l["value"] !== "undefined") {
                             control.set(l.value);
                             break;
                         }
