@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
+import { prettifyName } from "@/lib/formatter"
 
 export interface ClusterOptionsProps {
   launcherInfo: ZodGetInfoResult
@@ -87,7 +88,9 @@ export function ClusterOptions({
                 <SelectGroup>
                   {cluster.resourceProfiles.map((profile) => (
                     <SelectItem disabled={!!profile.validationErrors.length} key={profile.name} value={profile.name}>
-                      {profile.displayName ?? profile.name}
+                      {profile.displayName === profile.name
+                        ? prettifyName(profile.displayName ?? profile.name)
+                        : (profile.displayName ?? profile.name)}
                       {profile.validationErrors.length > 0 && (
                         <Tooltip>
                           <TooltipTrigger asChild>
