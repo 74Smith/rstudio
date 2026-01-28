@@ -1,0 +1,48 @@
+name: 'Update rstudio-pro NEWS files'
+description: 'Merge and rotate NEWS files for rstudio-pro release branch'
+
+inputs:
+  release-version:
+    description: 'Release version (e.g., 2026.04.0)'
+    required: true
+  branch-name:
+    description: 'Release branch name (lowercase with hyphens, e.g., globemaster-allium)'
+    required: true
+  dry-run:
+    description: 'Run in dry-run mode (tests only, no file updates)'
+    required: false
+    default: 'true'
+
+outputs:
+  updated:
+    description: 'Whether files were updated'
+    value: ${{ steps.update.outputs.updated }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        pip install -r ${{ github.action_path }}/requirements.txt
+
+    - name: Run tests
+      if: ${{ inputs.dry-run == 'true' }}
+      shell: bash
+      run: |
+        cd ${{ github.action_path }}
+        pytest update_news_test.py -v
+
+    - name: Update NEWS files
+      id: update
+      shell: bash
+      run: |
+        python ${{ github.action_path }}/update_news.py \
+          --release-version "${{ inputs.release-version }}" \
+          --branch-name "${{ inputs.branch-name }}"
+        echo "updated=true" >> $GITHUB_OUTPUT
