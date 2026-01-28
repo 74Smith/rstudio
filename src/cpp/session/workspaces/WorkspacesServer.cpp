@@ -201,6 +201,7 @@ void validatedScopeFromSession(boost::shared_ptr<ActiveSession> pSession,
    FilePath userScratchPath = options().userScratchPath();
    FilePath sharedStoragePath = options().sharedStoragePath();
    std::string projectPath;
+   std::string errorMessage;
    core::r_util::SessionScopeState scopeState =
          r_util::validateSessionScope(activeSessionsStorage(),
                                       *pScope,
@@ -210,14 +211,14 @@ void validatedScopeFromSession(boost::shared_ptr<ActiveSession> pSession,
                                          userScratchPath,
                                          sharedStoragePath),
                                       options().allowProjectSharing(),
-                                      &projectPath);
+                                      &projectPath,
+                                      &errorMessage);
 
    if (scopeState != core::r_util::ScopeValid)
    {
       TRACE("Unable to validate session scope");
 
-      LOG_ERROR_MESSAGE("Error validating session scope for id: " + pSession->id() + " user scratch path: " + userScratchPath.getAbsolutePath() +
-                           (scopeState == core::r_util::ScopeInvalidSession ? " invalid session" : " invalid project"));
+      LOG_ERROR_MESSAGE("Error validating session scope for id: " + pSession->id() + " user scratch path: " + userScratchPath.getAbsolutePath() + ": " + errorMessage);
 
       // invalid so reset scope to empty
       *pScope = r_util::SessionScope();

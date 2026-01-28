@@ -223,9 +223,10 @@ inline void rVersionsProcessConfigFilter(
    {
       // find the project file, first try the scope
       std::string projectFile;
+      std::string errorMsg;
       if (!scope.empty())
       {
-         validateSessionScope(
+         core::r_util::SessionScopeState state = validateSessionScope(
             storage,
             scope,
             userHomePath,
@@ -234,7 +235,12 @@ inline void rVersionsProcessConfigFilter(
                userScratchPath,
                FilePath(sharedStoragePath)),
             projectSharingEnabled,
-            &projectFile);
+            &projectFile,
+            &errorMsg);
+         // Since this is likely running after fork, before exec the logging system is not enabled but this
+         // important so we send it to syslog
+         if (state != core::r_util::ScopeValid)
+            core::system::safeLogToSyslog("rsession", log::LogLevel::ERR, errorMsg);
       }
 
       // otherwise we are running in single-session mode so check
