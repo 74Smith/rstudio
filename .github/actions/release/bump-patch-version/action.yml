@@ -1,0 +1,38 @@
+name: 'Bump PATCH Version'
+description: 'Increments the PATCH version for a release branch'
+
+inputs:
+  dry-run:
+    description: 'Run in dry-run mode (show changes without modifying files)'
+    required: false
+    default: 'true'
+
+outputs:
+  new-patch:
+    description: 'The new PATCH version number'
+    value: ${{ steps.bump.outputs.new-patch }}
+  old-patch:
+    description: 'The old PATCH version number'
+    value: ${{ steps.bump.outputs.old-patch }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Bump PATCH version
+      id: bump
+      shell: bash
+      working-directory: rstudio-repo
+      run: |
+        if [ "${{ inputs.dry-run }}" = "true" ]; then
+          ${{ github.action_path }}/bump-patch.sh --dry-run
+        else
+          ${{ github.action_path }}/bump-patch.sh
+        fi
+
+        # Capture version numbers for outputs
+        if [ -f version/PATCH ]; then
+          NEW_PATCH=$(cat version/PATCH | tr -d '[:space:]')
+          echo "new-patch=$NEW_PATCH" >> $GITHUB_OUTPUT
+          OLD_PATCH=$((NEW_PATCH - 1))
+          echo "old-patch=$OLD_PATCH" >> $GITHUB_OUTPUT
+        fi
