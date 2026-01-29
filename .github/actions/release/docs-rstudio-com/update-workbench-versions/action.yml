@@ -37,7 +37,7 @@ runs:
       shell: bash
       run: |
         cd ${{ github.action_path }}
-        pytest update_workbench_versions_test.py -v
+        pytest update_workbench_versions_tests.py -v
 
     - name: Update version files
       id: update
