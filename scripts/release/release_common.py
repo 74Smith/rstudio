@@ -685,6 +685,14 @@ class DockerProductsWorkflowRunConfig(WorkflowRunConfig):
             pr_tracker
         )
 
+class RstudioProWorkflowRunConfig(WorkflowRunConfig):
+    def __init__(self, pro_version: str, pr_tracker: PRTracker) -> None:
+        super().__init__(
+            "rstudio/rstudio-pro",
+            "release-update-rstudio-pro",
+            pr_tracker
+        )
+
 def run_workflow_and_track_pr(output_writer: 'OutputWriter', github_token: str, inputs: dict[str, str], config: WorkflowRunConfig) -> Optional[str]:
     """
     Run a GitHub Actions workflow, wait for completion, and optionally retrieve/track the PR it creates.

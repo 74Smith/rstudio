@@ -1,0 +1,56 @@
+name: 'Update RStudio Pro Admin Guide'
+description: 'Update admin guide files for a new release (upgrade procedures and Slurm integration)'
+
+inputs:
+  os-version:
+    description: 'RStudio version (e.g., 2026.01.0+392)'
+    required: true
+  pro-version:
+    description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+    required: true
+  current-release-branch:
+    description: 'Release branch codename (e.g., apple-blossom)'
+    required: true
+  python-version:
+    description: 'Python version to use'
+    required: false
+    default: '3.11'
+  dry-run:
+    description: 'Run in dry-run mode (tests and updates, no PR)'
+    required: false
+    default: 'true'
+
+outputs:
+  updated:
+    description: 'Whether files were updated'
+    value: ${{ steps.update.outputs.updated }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        pip install -r ${{ github.action_path }}/requirements.txt
+
+    - name: Run tests
+      if: ${{ inputs.dry-run == 'true' }}
+      shell: bash
+      run: |
+        cd ${{ github.action_path }}
+        pytest update_admin_guide_test.py -v
+
+    - name: Update admin guide files
+      id: update
+      shell: bash
+      run: |
+        python ${{ github.action_path }}/update_admin_guide.py \
+          --os-version "${{ inputs.os-version }}" \
+          --pro-version "${{ inputs.pro-version }}" \
+          --current-release-branch "${{ inputs.current-release-branch }}"
+        echo "updated=true" >> $GITHUB_OUTPUT

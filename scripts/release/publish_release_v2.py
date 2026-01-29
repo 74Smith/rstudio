@@ -28,6 +28,7 @@ from release_common import (
     DailiesWorkflowRunConfig,
     HelmChartWorkflowRunConfig,
     DockerProductsWorkflowRunConfig,
+    RstudioProWorkflowRunConfig,
     PRTracker,
     push_branch,
     os_tag_name,
@@ -551,6 +552,38 @@ def rstudio_web_update_and_open_pr(
     run_workflow_and_track_pr(output_writer, env_github_token, inputs, config)
 
 
+# RSTUDIO-PRO (Release Notes and Admin Guide Update via GitHub Actions)
+
+
+def rstudio_pro_update_and_open_pr(
+    output_writer: Any,
+    step_num: int,
+    release: str,
+    current_release_branch: str,
+    reviewers: Optional[str],
+    env_github_token: str,
+    pr_tracker: Any,
+    dry_run: bool = False,
+    **kw: Any
+) -> None:
+    """Update rstudio-pro release notes and admin guide via GitHub Actions workflow and track the PR."""
+    mode_text = "dry-run" if dry_run else "normal"
+    output_writer.begin(step_num, f"Updating rstudio-pro (release notes + admin guide) via GitHub Actions ({mode_text} mode)")
+
+    os_version = release.split('.pro')[0].replace('+', '-')
+
+    inputs = {
+        "os-version": os_version,
+        "pro-version": release,
+        "current-release-branch": current_release_branch,
+        "dry-run": github_boolean(dry_run),
+        "reviewers": reviewers if reviewers else "",
+    }
+
+    config = RstudioProWorkflowRunConfig(release, pr_tracker)
+    run_workflow_and_track_pr(output_writer, env_github_token, inputs, config)
+
+
 # RSTUDIO AWS-MAIN
 
 
@@ -906,39 +939,20 @@ RSTUDIO_DASH_COM_STEPS = [
     rstudio_dash_com_open_pr,
 ]
 
-## STAGE 3: Update release notes and docs
-
-RSTUDIO_RELEASE_NOTES_STEPS = [
-    # Update release notes on release branch
-    rstudio_clone,
-    rstudio_checkout_release_branch,
-    rstudio_checkout,
-    rstudio_update_release_notes,
-    rstudio_commit,
-    rstudio_push,
-    rstudio_open_pr
-]
 
 RSTUDIO_DOCS_STEPS = [
     # Update docs.rstudio.com via GitHub Actions workflow
     rstudio_docs_update_and_open_pr,
 ]
 
-RSTUDIO_ADMIN_GUIDE_STEPS = [
-    # Update upgrade procedures page in Admin Guide
-    rstudio_pro_clone,
-    rstudio_pro_checkout_release_branch,
-    rstudio_pro_checkout_admin_guide_branch,
-    rstudio_pro_update_admin_guide_update_procedures,
-    rstudio_pro_update_admin_guide_slurm_integration,
-    rstudio_pro_commit,
-    rstudio_pro_push,
-    rstudio_pro_open_admin_guide_pr
-]
-
 RSTUDIO_WEB_STEPS = [
     # Update version links in rstudio-web via GitHub Actions workflow
     rstudio_web_update_and_open_pr,
+]
+
+RSTUDIO_PRO_UPDATE_STEPS = [
+    # Update release notes and admin guide in rstudio-pro via GitHub Actions workflow
+    rstudio_pro_update_and_open_pr,
 ]
 
 ## STAGE 4: Update AWS redirects and add release to the dailies site
@@ -1003,7 +1017,7 @@ DEPLOY_STEPS = [
     # TODO: replace deploy_stable_build
 ]
 
-UPDATE_DOCS_STEPS = RSTUDIO_RELEASE_NOTES_STEPS + RSTUDIO_DOCS_STEPS + RSTUDIO_ADMIN_GUIDE_STEPS
+UPDATE_DOCS_STEPS = RSTUDIO_PRO_UPDATE_STEPS + RSTUDIO_DOCS_STEPS
 UPDATE_LINKS_STEPS = RSTUDIO_WEB_STEPS + RSTUDIO_AWS_MAIN_STEPS + RSTUDIO_DAILIES_STEPS
 RSTUDIO_RELEASE_TAG_STEPS = OS_RELEASE_TAG_STEPS + PRO_RELEASE_TAG_STEPS
 

@@ -102,7 +102,7 @@ jobs:
 
       - name: Create Pull Request
         id: create-pr
-        uses: peter-evans/create-pull-request@v6
+        uses: peter-evans/create-pull-request@v8.1.0
         if: inputs.dry-run == false
         with:
           token: ${{ steps.app-token.outputs.token }}
