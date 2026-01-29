@@ -13,7 +13,7 @@ Starting in Workbench version 2024.09, Posit powers VS Code Sessions with Posit 
 
 ### New Workbench installation
 
-If Workbench 2024.09 is being installed as a fresh install, the PWB Code server is configured as the default code server. Additional migration steps, shown below, aren't required. You can continue to configure PWB Code Server as described on the PWB Code Server [configuration](configuration.qmd) page.
+If Workbench is being installed as a fresh install, the PWB Code server is configured as the default code server. Additional migration steps, shown below, are not required. You can continue to configure PWB Code Server as described on the PWB Code Server [configuration](configuration.qmd) page.
 
 ### Migration
 
@@ -73,7 +73,7 @@ If users can install their own extensions, and you do not migrate user extension
 
 If you have configured a new global extensions directory or are using user extension directories and did not migrate extensions, after configuring PWB Code Server in `vscode.conf`, follow the Posit Workbench Extension [installation instructions](extension_configuration.qmd).
 
-The instructions for [Pre-installing extensions](extension_configuration.qmd#pre-configuring-vs-code-extensions) apply as well, but when using a global extensions directory, be sure to use the binary under `pwb-code-server` to run the commands with the PWB Code Server binary directly. For example:
+When running the installation commands, be sure to use the binary under `pwb-code-server` to run the commands with the PWB Code Server binary directly. For example:
 
 ``` {.bash filename="Terminal"}
 export PWB_CODE_SERVER=/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server

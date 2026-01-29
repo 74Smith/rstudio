@@ -5,48 +5,31 @@ aliases:
 ---
 {{< tier Workbench >}}
 
-## Global extensions directory
+In a default Posit Workbench installation, VS Code is preconfigured to include the following extensions for all users: 
 
-The default configuration allows users to manage their own extensions. Alternatively, you can configure your environment to use a global extensions directory containing pre-installed extensions for your users. To configure a global extensions directory, pass the `--extensions-dir` argument to the `rstudio-server configure-vs-code` command when first configuring VS Code sessions or add it as an argument to `vscode.conf`. For example, to use a global extensions directory at `/opt/code-server/extensions`:
-
-``` bash
-# likely need root privilege to install to /opt
-sudo rstudio-server configure-vs-code --extensions-dir=/opt/code-server/extensions
-```
-This will overwrite the existing configuration with the default configuration. All arguments provided to the command will be added to the `args` entry in `vscode.conf`.
-
-Once the configuration file is modified, you'll need to restart the Posit Workbench service for it to detect changes.
-
-{{< include ../_snippets/positron-vscode/extensions-dir-warning.qmd >}}
-
-## Pre-Configuring VS Code extensions
-
-### Default configuration
-
-Posit Workbench includes a configuration file `vscode.extensions.conf` which contains a list of extensions that administrators can modify. These extensions will be installed for each user when they launch their first VS Code Session. The file contains the following extensions by default:
-
-```         
+```{.ini filename="vscode.extensions.conf"}         
 quarto.quarto
 posit.shiny
 posit.publisher
 ```
+These extensions are defined in the configuration file `vscode.extensions.conf`, and can be modified by the administrator. These extensions will be installed for each user when they launch their first VS Code Session. 
 
 ::: callout-note
 Extensions are only installed at session launch when a global extensions directory has not been configured. If you are using a global extensions directory, continue reading to learn how to pre-install extensions.
 :::
 
-### Admin configuration
+You can control how extensions become available in users' environments through two primary approaches:
 
-Administrators can configure a list of extensions that will be installed for all users by creating a `vscode.extensions.conf` file. The file should contain a list of extensions with each extension on its own line. If the extension is to be installed from [Open VSX](https://www.open-vsx.org), the line should include the full extension ID, including the publisher. For example, to install the latest version of the Quarto extension and version 2.6.1 of the R extension from Open VSX, include the following lines in `vscode.extensions.conf`:
+-   [User-managed extensions (default configuration)](#default-configuration): Users can install extensions from the Open VSX Registry. You can optionally pre-configure extensions for all users.
+-   [Centralized extension management](#global-extensions-directory): You can block user access to the Open VSX Registry and manage all extensions through a shared global extensions directory.
 
-```         
-quarto.quarto
-REditorSupport.r@2.6.1
-```
 
-Alternatively, you can include paths to local extension files (`.vsix`):
+## User-managed extensions {#default-configuration}
 
-    /opt/code-server/company-extensions/company-extension-1.0.1.vsix
+By default, users can install extensions to their home directory from the Open VSX Registry. See the [Posit Workbench User Guide \> VS Code \> Extensions](https://docs.posit.co/ide/server-pro/user/vs-code/guide/extensions.html#installing-extensions) section for the installation methods available. 
+
+You can choose to pre-configure additional extensions to be installed in all users' environments by modifying the `vscode.extensions.conf` file in your configuration directory. Populate the file with a list of extensions to be installed for each user from <https://open-vsx.org/> at session launch. 
+
 
 ::: callout-note
 These extension files must exist on the node where the session is launched, which may differ from where Posit Workbench is installed in Kubernetes and Slurm environments.
@@ -54,96 +37,177 @@ These extension files must exist on the node where the session is launched, whic
 
 Each line of the file is passed directly to code-server's install extension command allowing any argument or format accepted by this command to be included. To test out your command, you can run the following (omitting `--extensions-dir` if not using a global extensions directory):
 
-    code-server --extensions-dir=/opt/code-server/extensions --install-extension <test-line>
+```{.bash}
+code-server --extensions-dir=/opt/vscode/extensions --install-extension <test-line>
+```
 
-### Installation
+When users manage their own extensions, Workbench evaluates the `vscode.extensions.conf` file at the start of every VS Code session. Users might notice a delay when launching their first VS Code session while these extensions install. In later sessions, Workbench does not reinstall extensions from Open VSX unless the `--force` argument is specified in the `vscode.extensions.conf` file.
 
-If configured with a global extensions directory, run `rstudio-server install-vs-code-ext` to install the extensions from `vscode.extensions.conf`.
+However, Workbench reinstalls extensions from local copies at every launch, which can slow down all sessions. To avoid these performance issues, consider configuring a global extension directory.
 
-If users are managing their own extensions, Posit Workbench will install the extension list when a user launches a VS Code session. Depending on the network speed and number of extensions, this could cause a noticeable increase in session load time the first time a user starts a VS Code session. 
+## Centralized extension management {#global-extensions-directory}
 
-Extensions being installed from Open VSX will not be re-installed unless they are passed the `--force` argument in `vscode.extensions.conf`. However, extensions installed from a local copy will be re-installed each time the installation is attempted. If installing a significant number of extensions this way, we recommend configuring your environment to use a global extension directory to prevent increased session start times.
+When VS Code is configured to use a global extensions directory, only users with write access to that directory can install extensions from the Open VSX marketplace. All other users will have marketplace access disabled and can only access the extensions you have installed in the global extension directory.
 
-#### Recommended extensions
+To configure VS Code extensions to be centrally managed:
+
+1. Create a directory path for the global extensions directory, e.g., `/opt/vscode/extensions`. This directory should be readable and executable by all users, but only permit write access to users that will administer the global directory for all users. 
+
+2. Add the following line to `vscode.conf`:
+
+    ```{.ini filename="vscode.conf"}
+    args=--extensions-dir=/opt/vscode/extensions
+    ```
+    If there are already existing arguments set for this value, append `--extensions-dir` to the end, (e.g., `args=--host=0.0.0.0 --extensions-dir=/opt/vscode/extensions`)
+
+3. Restart Posit Workbench so that the changes to `vscode.conf` are detected.
+
+4. Install the desired extensions in this directory using one of the options in [Manual extension installation](#manually-installing-extensions) below. 
+
+::: {.callout-important appearance="simple"}
+Copying extension files into the global extensions directory is not sufficient for installation. You must follow the instructions and commands in the next sections to properly install extensions. This process creates an `extensions.json` file in the extensions directory, which VS Code requires to load and recognize the extensions during user sessions.
+:::
+
+
+### Manual extension installation {#manually-installing-extensions}
+
+Install extensions into the global extensions directory using any of the following options. These methods require write access to the extensions directory for either the Linux user or Workbench user:
+
+###### Option 1: Install the extension from [Open VSX](https://open-vsx.org) using Code Server {#install-from-open-vsx}
+
+Use this option when the administrator has access to Open VSX. This method will ensure that the version of the extension is compatible with the version of `code-server`.
+
+1. [Start a VS Code session](../../user/vs-code/getting-started/#start-a-vs-code-session) with a Workbench user account that has write access to the global extensions directory
+
+2. Install the desired extension from Open VSX using the Extensions pane in the VS Code session UI.
+
+Alternatively, you can install the extension directly from the command line without starting a VS Code session. Run the following, replacing the `<extension-publisher>.<extension-name>` with the desired extension's values: 
+
+``` {.bash}
+/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server --extensions-dir=/opt/vscode/extensions --install-extension <extension-publisher>.<extension-name>
+```
+
+This can also be done from within a VS Code session via the UI by an administrator with write access to the global extensions directory.
+
+------------------------------------------------------------------------
+
+###### Option 2: Download an extension in VSIX format from an online marketplace and install it {#install-from-download}
+
+Use this option if the server does not have access to Open VSX. 
+
+1. Download an extension in VSIX format from an online marketplace. You will need to verify compatibility between the extension version and your version of `pwb-code-server`. See [Extension version compatibility](#extension-compatibility) below for additional guidance.
+
+2. Copy the extension to the global extensions directory.
+
+3. Install the extension using the VSIX file path as the extension name:
+
+``` {.bash}
+/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server --extensions-dir=/opt/vscode/extensions --install-extension <VSIX file path>
+```
+
+::: callout-note
+It is against VS Code’s Terms of Service to use the official Marketplace extensions with third-party tools like PWB Code Server. Posit strongly recommends using a free and open-source alternative like Open VSX.
+:::
+
+------------------------------------------------------------------------
+
+###### Option 3: Install a list of extensions from in `vscode.extensions.conf` {#install-from-list}
+
+Use this option to install multiple extensions with one command. The extensions can be installed directly from Open VSX or from downloaded VSIX files. 
+
+1. Modify the `vscode.extensions.conf` configuration file to contain a list of extensions with each extension on its own line. If the extension is to be installed from [Open VSX](https://www.open-vsx.org), the line should include the full extension ID, including the publisher. If the extension is a local VSIX file, specify the path to the local file. 
+
+    For example:
+
+    ```{.ini filename="vscode.extensions.conf"}
+    # example of extensions to be installed from Open VSX
+    quarto.quarto
+    REditorSupport.r@2.6.1
+
+    # example of local VSIX files to be installed
+    /opt/vscode/extensions/company-extension-1.0.1.vsix
+
+    ```
+2. Run the following to install the extensions listed in the `vscode.extensions.conf` file: 
+
+    ```{.bash}
+    rstudio-server install-vs-code-ext
+    ```
+
+
+------------------------------------------------------------------------
+
+###### Option 4: Build the extension from source {#build-extension}
+
+There are several extensions freely available on GitHub that can be built into a VSIX file yourself and then installed via the `--install-extension` argument.
+
+However, Posit does not provide support for external extensions, so building third-party extensions from source is outside of the scope of this document. If you have questions or issues, we encourage you to check Stack Overflow, the extension's repository, or the `vscode` repository.
+
+## Extension version compatibility {#extension-compatibility}
+
+When installing extensions directly from Open VSX, the registry will provide the extension version that is compatible with your `code-server` version. 
+
+However, when operating in an offline environment, VSIX extension files must be downloaded manually from the Open VSX registry. The registry's default download is always the latest version of the extension. This version might be incompatible with your specific `code-server` version, leading to installation failure.
+
+To ensure compatibility, you must manually find and download a compatible version:
+
+1. Identify your Code Server version. From the command line, run: 
+
+    ```{.bash}
+    /usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server --version
+    ```
+
+    The output will look like: 
+    ```{.bash}
+    2025.04-b13169 PWB with Code: 1.99.0
+    64f955d664252926aec1e1d4b76e7b622085ab3a
+    ```
+
+    The Code Server version is the string following **Code:**.
+
+2. On the extension's Open VSX page, review the extension metadata for available versions to identify the version that matches your code-server's engine version.
+
+## Recommended extensions
 
 We recommend installing the following extensions:
 
--   [Quarto](#quarto)
--   [Shiny](#shiny)
--   [Python](#python)
--   [R](#r)
+- [**ms-python.python**](https://open-vsx.org/extension/ms-python/python): The official Python extension from Microsoft providing rich language support for the Python Language. It enables creating, editing, and executing Jupyter Notebooks, with features for code refactoring, auto-completion, formatting, debugging, and unit testing tools.
 
-##### [Quarto](https://open-vsx.org/extension/quarto/quarto)
+- [**ms-pyright.pyright**](https://open-vsx.org/extension/ms-python/pyright): A fast Python static type checker and language server. It provides intelligent code completion, type checking, and helps catch errors before runtime.
 
-The Quarto extension provides language support for `.qmd` files. Learn more about Quarto at <https://quarto.org>.
+- [**posit.shiny**](https://open-vsx.org/extension/posit/shiny-python): Support for developing Shiny applications in Python and R within VS Code.
 
-To pre-install the latest version of the Quarto extension from Open VSX, include the following line in `vscode.extensions.conf`:
+- [**posit.publisher**](https://open-vsx.org/extension/posit/publisher): A publishing tool for deploying content to Posit Connect and Posit Connect Cloud. It streamlines the process of sharing data science applications, reports, and APIs with stakeholders.
 
-    quarto.quarto
+- [**quarto.quarto**](https://open-vsx.org/extension/quarto/quarto): Support for the Quarto publishing system. It enables creation of dynamic documents that combine code, visualizations, and narrative text for reproducible research and reporting.
 
-##### [Shiny](https://open-vsx.org/extension/posit/shiny-python)
+- [**REditorSupport.r**](https://open-vsx.org/extension/REditorSupport/r): Comprehensive R language support including syntax highlighting, code completion, debugging, and environment management.
 
-This is an extension to help launch [Shiny applications](https://shiny.posit.co/). Shiny is a package for [Python](https://shiny.posit.co/py/) and [R](https://shiny.posit.co/r/getstarted/shiny-basics/lesson1/index.html) that is designed to make it easy to build interactive web applications with the powerful data and scientific features of Python and R.
+- [**databricks.databricks**](https://open-vsx.org/extension/databricks/databricks): Enables remote interaction with the Databricks platform, supporting seamless integration with Databricks workspaces.
 
-##### [Python](https://open-vsx.org/extension/ms-python/python)
+### Troubleshooting
 
-The official Python extension from Microsoft provides rich language support for the [Python Language](https://www.python.org). Features include:
+#### VS Code sessions do not start correctly
 
--   The ability to create, edit, and execute Jupyter Notebooks
--   Code refactoring
--   Code auto-completion
--   Code formatting
--   Debugging tools
--   Unit testing tools
+Ensure that the global extensions directory has a valid `extensions.json` file. If this file is missing or corrupted, Positron Pro sessions might fail to start correctly. When you install extensions using the methods described in this document, Workbench creates a valid `extensions.json` file. 
 
-To pre-install the latest version of the Python extension from Open VSX, include the following line in `vscode.extensions.conf`:
+You can also manually create an empty `extensions.json` file to allow sessions to start without any extensions installed. To create an empty `extensions.json` file, run the following command with a Linux user that has write access to the global extensions directory:
 
-    ms-python.python
+```{.bash}
+echo '[]' > <PATH-TO-GLOBAL-EXTENSIONS-DIRECTORY>/extensions.json
+```
 
-##### [R](https://open-vsx.org/extension/REditorSupport/r)
+#### Expected extensions are not available
 
-The R extension provides support for the R programming language.
+When using a global extensions directory, users only see extensions installed by the administrator into the global extensions directory. Verify that: 
 
-To pre-install the latest version of the R extension from Open VSX, include the following line in `vscode.extensions.conf`:
+- The desired extensions have been installed into the global extensions directory using one of the methods described in this document.
+- The global extensions directory is executable by all users.
+- All extension folders are readable by all users.
 
-    REditorSupport.r
+#### Extension fails to install due to version incompatibility 
 
-### [Databricks](https://open-vsx.org/extension/databricks/databricks)
+When installing extensions directly from Open VSX, the registry provides the extension version that is compatible with your `code-server` version. If you are operating in an offline environment, you must manually download VSIX extension files from the Open VSX registry. 
 
-If your team makes use of Databricks, the Databricks extension for VS Code allows you to remotely interact with the Databricks platform. This VS Code extension can make use of [Databricks auth-passthrough](../../user/posit-workbench/managed-credentials/databricks.qmd) if it is available and enabled for your Workbench instance.
+The registry's default download is always the latest version of the extension, which might be incompatible with your specific `code-server` version, leading to installation failure. Review the [Extension version compatibility](#extension-compatibility) section for instructions on how to identify and download a compatible extension version. 
 
-## Manual installation
-
-If you have configured a global extensions directory, you can manually install extensions for your users.
-
-### Manually installing extensions
-
-When VS Code sessions are configured with a global extensions directory, users without write access to this directory cannot install extensions, and the extensions marketplace will be disabled. Otherwise, users can manage their own extensions, and installs must be performed on a per-user basis by the user. There are three ways in which extensions can be installed:
-
-1.  Install the extension from [Open VSX](https://open-vsx.org) using PWB Code Server. This can be done from within a VS Code session via the UI or via the command line with the following command:
-
-    ``` bash
-    code-server --extensions-dir <extensions directory> --install-extension <extension publisher>.<extension name>
-    ```
-
-    For example, when using a global extensions directory at `/opt/code-server/extensions`, run the following command to install the Python extension:
-
-    ``` python
-    /usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server --extensions-dir=/opt/code-server/extensions --install-extension ms-python.python
-    ```
-
-2.  Download an extension in VSIX format from an online marketplace and install it using the `--install-extension` argument like the example above, passing the VSIX file path as the extension name. If the latest version of the extension is incompatible with the version of `code-server`, the extension will fail to install. In this case, explicitly set the version if the extension to a compatible version.
-
-    For example, when `code-server` is installed at the default location, and you are using an extensions directory at `/opt/code-server/extensions`, run the following command to install an extension file named `my-extension.vsix`:
-
-    ``` bash
-    /usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server --extensions-dir=/opt/code-server/extensions --install-extension ./my-extension.vsix
-    ```
-
-::: callout-note
-It is against VS Code's Terms of Service to use the official Marketplace extensions with third-party tools like PWB Code Server. Posit strongly recommends using a free and open-source alternative like Open VSX.
-:::
-
-3.  Build the extension from source. There are several extensions freely available on GitHub that can be built into a VSIX file yourself and then installed via the `--install-extension` argument. Building third party extensions from source is outside of the scope of this document.
-
-Posit Workbench does not provide support for external extensions. If you have questions or issues, we encourage you to check Stack Overflow, the extension's repository, or the `vscode` repository.
