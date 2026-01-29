@@ -693,6 +693,14 @@ class RstudioProWorkflowRunConfig(WorkflowRunConfig):
             pr_tracker
         )
 
+class AwsMainWorkflowRunConfig(WorkflowRunConfig):
+    def __init__(self, pro_version: str, pr_tracker: PRTracker) -> None:
+        super().__init__(
+            "rstudio/aws-main",
+            "release-update-aws-main",
+            pr_tracker
+        )
+
 def run_workflow_and_track_pr(output_writer: 'OutputWriter', github_token: str, inputs: dict[str, str], config: WorkflowRunConfig) -> Optional[str]:
     """
     Run a GitHub Actions workflow, wait for completion, and optionally retrieve/track the PR it creates.

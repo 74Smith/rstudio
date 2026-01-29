@@ -29,6 +29,7 @@ from release_common import (
     HelmChartWorkflowRunConfig,
     DockerProductsWorkflowRunConfig,
     RstudioProWorkflowRunConfig,
+    AwsMainWorkflowRunConfig,
     PRTracker,
     push_branch,
     os_tag_name,
@@ -551,10 +552,7 @@ def rstudio_web_update_and_open_pr(
     config = RstudioWebWorkflowRunConfig(release, pr_tracker)
     run_workflow_and_track_pr(output_writer, env_github_token, inputs, config)
 
-
 # RSTUDIO-PRO (Release Notes and Admin Guide Update via GitHub Actions)
-
-
 def rstudio_pro_update_and_open_pr(
     output_writer: Any,
     step_num: int,
@@ -585,84 +583,28 @@ def rstudio_pro_update_and_open_pr(
 
 
 # RSTUDIO AWS-MAIN
+def aws_main_update_and_open_pr(
+    output_writer: Any,
+    step_num: int,
+    release: str,
+    reviewers: Optional[str],
+    env_github_token: str,
+    pr_tracker: Any,
+    dry_run: bool = False,
+    **kw: Any
+) -> None:
+    """Update aws-main download redirects via GitHub Actions workflow and track the PR."""
+    mode_text = "dry-run" if dry_run else "normal"
+    output_writer.begin(step_num, f"Updating aws-main download redirects via GitHub Actions ({mode_text} mode)")
 
+    inputs = {
+        "pro-version": release,
+        "dry-run": github_boolean(dry_run),
+        "reviewers": reviewers if reviewers else "",
+    }
 
-def rstudio_aws_main_clone(output_writer: Any, step_num: int, rstudio_aws_main_repo: Any, **kw: Any) -> None:
-    clone_repo(output_writer, step_num, rstudio_aws_main_repo)
-
-
-def get_rstudio_aws_main_branch_name(release: str) -> str:
-    short_release = short_version(release)
-    return f"workbench-ide-{short_release}-rstudio-aws-main"
-
-
-def rstudio_aws_main_checkout(output_writer: Any, step_num: int, rstudio_aws_main_repo: Any, release: str, dry_run: bool = False, **kw: Any) -> None:
-    checkout_new_branch(
-        output_writer,
-        step_num,
-        rstudio_aws_main_repo,
-        get_rstudio_aws_main_branch_name(release),
-        get_head_commit(rstudio_aws_main_repo),
-    )
-
-
-def rstudio_aws_main_update_redirects(output_writer: Any, step_num: int, rstudio_aws_main_repo: Any, release: str, **kw: Any) -> None:
-    output_writer.begin(step_num, f"Updating {AWS_MAIN_REDIRECTS_PATH}")
-
-    try:
-        redirects = rstudio_aws_main_repo.file_path(AWS_MAIN_REDIRECTS_PATH)
-        with open(redirects, "r") as f:
-            redirects_contents = f.read()
-        to_add = AWS_MAIN_TEMPLATE.format(
-            short_release=short_version(release),
-            build_number=version_build_number(release),
-            pro_number=version_pro_number(release),
-        )
-        marker = '[\n'
-        contents = insert_after(redirects_contents, marker, to_add)
-
-        with open(redirects, "w") as f:
-            f.write(contents)
-        output_writer.success()
-    except Exception as exc:
-        output_writer.failure("Error updating download2 redirects json", exc)
-
-
-def rstudio_aws_main_commit(output_writer: Any, step_num: int, rstudio_aws_main_repo: Any, release: str, dry_run: bool = False, **kw: Any) -> None:
-    commit_branch(output_writer, step_num, rstudio_aws_main_repo, AWS_MAIN_FILES, release)
-
-
-def rstudio_aws_main_push(output_writer: Any, step_num: int, rstudio_aws_main_repo: Any, dry_run: bool = False, **kw: Any) -> None:
-    if dry_run:
-        output_writer.begin(step_num, f"Pushing {rstudio_aws_main_repo.repo} (skipped in dry-run)")
-        output_writer.success("[SKIPPED]")
-        return
-
-    push_branch(output_writer, step_num, rstudio_aws_main_repo)
-
-
-def rstudio_aws_main_open_pr(output_writer: Any, step_num: int, rstudio_aws_main_repo: Any, release: str, pr_tracker: Any = None, dry_run: bool = False, **kw: Any) -> None:
-    if dry_run:
-        output_writer.begin(step_num, f"Opening Draft PR for {rstudio_aws_main_repo.repo} (skipped in dry-run)")
-        output_writer.success("[SKIPPED]")
-        return
-
-    output_writer.begin(step_num, f"Opening Draft PR for {rstudio_aws_main_repo.repo}")
-
-    pr_description = AWS_MAIN_PR_TEMPLATE.format(release=release)
-    pr_title = f"Bump IDE to version {release}"
-    result = rstudio_aws_main_repo.open_pull_request(pr_title, rstudio_aws_main_repo.main, pr_description, True)
-    pr_url = result["html_url"]
-
-    if pr_tracker:
-        pr_tracker.add_pr(
-            rstudio_aws_main_repo.repo,
-            get_rstudio_aws_main_branch_name(release),
-            pr_url,
-            "AWS download redirects"
-        )
-
-    output_writer.success(pr_url)
+    config = AwsMainWorkflowRunConfig(release, pr_tracker)
+    run_workflow_and_track_pr(output_writer, env_github_token, inputs, config)
 
 
 # LATEST BUILDS (dailies.rstudio.com - via GitHub Actions)
@@ -958,14 +900,8 @@ RSTUDIO_PRO_UPDATE_STEPS = [
 ## STAGE 4: Update AWS redirects and add release to the dailies site
 
 RSTUDIO_AWS_MAIN_STEPS = [
-    # Add release version to rstudio/aws-main repository to redirect requests to
-    # the short release download URL to the correct location.
-    rstudio_aws_main_clone,
-    rstudio_aws_main_checkout,
-    rstudio_aws_main_update_redirects,
-    rstudio_aws_main_commit,
-    rstudio_aws_main_push,
-    rstudio_aws_main_open_pr,
+    # Update aws-main download redirects via GitHub Actions workflow
+    aws_main_update_and_open_pr,
 ]
 
 RSTUDIO_DAILIES_STEPS = [
