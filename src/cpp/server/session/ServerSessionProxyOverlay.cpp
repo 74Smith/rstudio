@@ -2299,6 +2299,17 @@ bool handleWorkspacesRequest(const boost::shared_ptr<const http::Request>& pRequ
    {
       handleUpdateLaunchParams(pConnection, username);
    }
+   else if (uri == kWorkspacesPath) // Handle /workspaces by redirecting to to the main page url
+   {
+      r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
+      std::string urlPath = r_util::urlPathForSessionScope(scope);
+      urlPath += mainPage.substr(1); // remove duplicate /
+
+      LOG_DEBUG_MESSAGE("Workspaces server handler redirecting to the home page: " + urlPath);
+
+      pConnection->response().setMovedPermanently(pConnection->request(), urlPath);
+      pConnection->writeResponse();
+   }
    else if (uri == mainPage || uri == (kWorkspacesHome "debug.htm"))
    {
       // this is the main page, so run it through a filter

@@ -221,6 +221,9 @@ CREATE TABLE active_session_metadata(
    /* Time at which the session suspended. ISO-8601 */
    suspend_timestamp TEXT,
 
+   /* Suspended data size */
+   suspend_size BIGINT DEFAULT 0,
+
    PRIMARY KEY (session_id),
 
    /* User entries should not be deleted, but if they are, remove all of that user's sessions */
@@ -709,6 +712,9 @@ CREATE TABLE project_metadata (
     FOREIGN KEY (owner_id) REFERENCES licensed_users(id) ON DELETE CASCADE
 );
 
+CREATE INDEX project_metadata_display_path ON project_metadata(display_path);
+CREATE INDEX project_metadata_canonical_path ON project_metadata(canonical_path);
+
 -- Connects users to shared/recent projects and tracks visibility state
 -- Only used to track closed status in Apple Blossom, will be wiped and rebuilt in Globemaster Allium
 CREATE TABLE user_projects (
@@ -726,6 +732,8 @@ CREATE TABLE user_projects (
     FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE,
     FOREIGN KEY (original_project_id) REFERENCES project_metadata(project_id) ON DELETE CASCADE
 );
+
+CREATE INDEX user_projects_original_project_id_index ON user_projects(original_project_id);
 
 -- Table to store session refresh tokens with self-contained metadata
 CREATE TABLE session_refresh_tokens(
@@ -788,4 +796,4 @@ CREATE TABLE IF NOT EXISTS rpc_cookies (
    FOREIGN KEY (refresh_token_key) REFERENCES session_refresh_tokens(refresh_token_key) ON DELETE CASCADE 
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20260126142858986703000', 'Apple Blossom');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20260127232033656140313', 'Globemaster Allium');

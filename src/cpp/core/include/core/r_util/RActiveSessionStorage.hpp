@@ -40,6 +40,9 @@ public:
    Error virtual destroy() = 0;
    Error virtual isValid(bool* pValue) = 0;
 
+   // Implemented for File and Rpc storage to look at scratchPath suspended-data for size
+   uintmax_t virtual computeSuspendSize() { return 0; }
+
 protected:
    virtual ~IActiveSessionStorage() = default;
    IActiveSessionStorage() = default;
@@ -58,7 +61,7 @@ public:
    Error destroy() override;
    Error isValid(bool* pValue) override;
 
-   uintmax_t getSuspendSize();
+   uintmax_t computeSuspendSize() override;
 
 private:
    // Scratch Path Example : ~/.local/share/rstudio/sessions/active/session-6d0bdd18
@@ -116,6 +119,8 @@ class RpcActiveSessionStorage : public core::r_util::IActiveSessionStorage
 
       core::Error destroy() override;
       core::Error isValid(bool* pValue) override;
+
+      uintmax_t computeSuspendSize() override;
 
    private:
       const core::system::User user_;

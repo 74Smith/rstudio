@@ -82,13 +82,18 @@ Error FileActiveSessionStorage::readProperty(const std::string& name, std::strin
    return Success();
 }
 
-uintmax_t FileActiveSessionStorage::getSuspendSize()
+uintmax_t computeSuspendSizeImpl(const FilePath& scratchPath)
 {
-   FilePath suspendPath = scratchPath_.completePath("suspended-session-data");
+   FilePath suspendPath = scratchPath.completePath("suspended-session-data");
    if (!suspendPath.exists())
       return 0;
 
    return suspendPath.getSizeRecursive();
+}
+
+uintmax_t FileActiveSessionStorage::computeSuspendSize()
+{
+   return computeSuspendSizeImpl(scratchPath_);
 }
 
 Error FileActiveSessionStorage::readProperties(const std::set<std::string>& names, std::map<std::string, std::string>* pValues)
@@ -119,7 +124,7 @@ Error FileActiveSessionStorage::readProperties(const std::set<std::string>& name
       // This is a computed property, though maybe we should just compute it after it suspend and save it to avoid this special case?
       if (name == ActiveSession::kSuspendSize)
       {
-         pValues->insert(std::pair<std::string, std::string>{name, std::to_string(getSuspendSize())});
+         pValues->insert(std::pair<std::string, std::string>{name, std::to_string(computeSuspendSize())});
          continue;
       }
 
@@ -183,6 +188,8 @@ Error FileActiveSessionStorage::writeProperties(const std::map<std::string, std:
    std::vector<FilePath> failedFiles{};
    for (auto&& prop : properties)
    {
+      if (prop.first == ActiveSession::kSuspendSize)
+         continue; // Suspend-size is computed, not saved for file storage so ignore this in the off chance we get here
       FilePath writePath = getPropertyFile(prop.first);
       Error error = core::writeStringToFile(writePath, prop.second, string_utils::LineEndingPassthrough, true, 0, false);
 
@@ -383,6 +390,11 @@ Error RpcActiveSessionStorage::readProperties(std::map<std::string, std::string>
 {
    LOG_DEBUG_MESSAGE("Reading properties all properties from server for session " + id_);
    return readProperties({}, pValues);
+}
+
+uintmax_t RpcActiveSessionStorage::computeSuspendSize()
+{
+   return computeSuspendSizeImpl(scratchPath_);
 }
 
 Error RpcActiveSessionStorage::writeProperty(const std::string& name, const std::string& value)

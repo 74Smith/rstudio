@@ -4,6 +4,7 @@
 #include <core/FileSerializer.hpp>
 #include <boost/filesystem.hpp>
 #include <core/Result.hpp>
+#include <iostream>
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
@@ -102,12 +103,12 @@ std::string sessionId = "testId";
 std::map<std::string, std::string> initialProps
 {
    {"user_id", "7"},
-   {"editor", "rstudio"},
+   {"editor", "RStudio"},
    {"created", "2020-04-30T00:00:00.000Z"},
    {"last_used", "2020-04-30T00:00:00.000Z"},
-   {"activity_state", "idle"},
+   {"activity_state", "launching"},
    {"label", "initial session"},
-   {"launch_parameters", "test"}
+   {"launch_parameters", "{}"}
 };
 
 std::set<std::string> propList{
@@ -148,7 +149,7 @@ protected:
    {
       SqliteConnectionOptions options = sqliteConnectionOptions();
       auto connectionResult = initializeSQLiteDatabase(options, currentUser);
-      ASSERT_TRUE(connectionResult);
+      ASSERT_TRUE(connectionResult) << "SQLite initialization failed: " << connectionResult.error().asString();
       connection = connectionResult.value();
       InitializeStorage();
    }
@@ -173,7 +174,7 @@ protected:
       
       PostgresqlConnectionOptions options = postgresConnectionOptions();
       auto connectionResult = initializePostgresqlDatabase(options, currentUser);
-      ASSERT_TRUE(connectionResult);
+      ASSERT_TRUE(connectionResult) << "PostgreSQL initialization failed: " << connectionResult.error().asString();
       connection = connectionResult.value();
       InitializeStorage();
    }
@@ -213,18 +214,20 @@ TEST_F(SqliteDBActiveSessionStorageTest, InitialMinimalSessionDataInserted)
 
    // WHEN: Initial minimal session data is inserted
    // Initial props is the smallest set of data that can be used to insert a new session row
-   ASSERT_FALSE(storage->writeProperties(initialProps));
+   Error writeError = storage->writeProperties(initialProps);
+   ASSERT_FALSE(writeError) << "writeProperties failed: " << writeError.asString();
 
    // THEN: Initial data readable from db
    std::map<std::string, std::string> readProps{};
 
    // Read All
-   ASSERT_FALSE(storage->readProperties(&readProps));
+   Error readError = storage->readProperties(&readProps);
+   ASSERT_FALSE(readError) << "readProperties (all) failed: " << readError.asString();
    ASSERT_TRUE(readProps.size() > 0);
    ASSERT_EQ(readProps.find("user_id")->second, "7");
-   ASSERT_EQ(readProps.find("editor")->second, "rstudio");
+   ASSERT_EQ(readProps.find("editor")->second, "RStudio");
    ASSERT_EQ(readProps.find("r_version")->second, "");
-   ASSERT_EQ(readProps.find("activity_state")->second, "idle");
+   ASSERT_EQ(readProps.find("activity_state")->second, "launching");
 
    // Read mixed property set
    std::map<std::string, std::string> initialPropsSubset{};
@@ -244,7 +247,7 @@ TEST_F(SqliteDBActiveSessionStorageTest, InitialMinimalSessionDataInserted)
    // extant property
    std::string initialEditor{};
    ASSERT_FALSE(storage->readProperty("editor", &initialEditor));
-   ASSERT_EQ(initialEditor, "rstudio");
+   ASSERT_EQ(initialEditor, "RStudio");
 
    // missing property
    std::string initialRVer{};
@@ -277,7 +280,7 @@ TEST_F(SqliteDBActiveSessionStorageTest, DataUpdatedIndividually)
    ASSERT_FALSE(storage->readProperties(&updatedProps));
    ASSERT_TRUE(updatedProps.size() > 0);
    ASSERT_EQ(updatedProps.find("user_id")->second, "8");
-   ASSERT_EQ(updatedProps.find("editor")->second, "rstudio");
+   ASSERT_EQ(updatedProps.find("editor")->second, "RStudio");
    ASSERT_EQ(updatedProps.find("r_version")->second, "4.0.0");
    ASSERT_EQ(updatedProps.find("activity_state")->second, "running");
    ASSERT_EQ(updatedProps.find("r_version_label")->second, "");
@@ -301,7 +304,7 @@ TEST_F(SqliteDBActiveSessionStorageTest, DataUpdatedIndividually)
    // existing property
    std::string updatedEditor{};
    ASSERT_FALSE(storage->readProperty("editor", &updatedEditor));
-   ASSERT_EQ(updatedEditor, "rstudio");
+   ASSERT_EQ(updatedEditor, "RStudio");
    std::string rVersion{};
    ASSERT_FALSE(storage->readProperty("r_version", &rVersion));
    ASSERT_EQ(rVersion, "4.0.0");
@@ -380,9 +383,9 @@ TEST_F(PostgresDBActiveSessionStorageTest, InitialMinimalSessionDataInserted)
    ASSERT_FALSE(storage->readProperties(&readProps));
    ASSERT_TRUE(readProps.size() > 0);
    ASSERT_EQ(readProps.find("user_id")->second, "7");
-   ASSERT_EQ(readProps.find("editor")->second, "rstudio");
+   ASSERT_EQ(readProps.find("editor")->second, "RStudio");
    ASSERT_EQ(readProps.find("r_version")->second, "");
-   ASSERT_EQ(readProps.find("activity_state")->second, "idle");
+   ASSERT_EQ(readProps.find("activity_state")->second, "launching");
 
    // Read mixed property set
    std::map<std::string, std::string> pgInitialPropsSubset{};
@@ -402,7 +405,7 @@ TEST_F(PostgresDBActiveSessionStorageTest, InitialMinimalSessionDataInserted)
    // extant property
    std::string pgInitialEditor{};
    ASSERT_FALSE(storage->readProperty("editor", &pgInitialEditor));
-   ASSERT_EQ(pgInitialEditor, "rstudio");
+   ASSERT_EQ(pgInitialEditor, "RStudio");
 
    // missing property
    std::string pgInitialRVer{};
@@ -435,7 +438,7 @@ TEST_F(PostgresDBActiveSessionStorageTest, DataUpdatedIndividually)
    ASSERT_FALSE(storage->readProperties(&updatedProps));
    ASSERT_TRUE(updatedProps.size() > 0);
    ASSERT_EQ(updatedProps.find("user_id")->second, "8");
-   ASSERT_EQ(updatedProps.find("editor")->second, "rstudio");
+   ASSERT_EQ(updatedProps.find("editor")->second, "RStudio");
    ASSERT_EQ(updatedProps.find("r_version")->second, "4.0.0");
    ASSERT_EQ(updatedProps.find("activity_state")->second, "running");
    ASSERT_EQ(updatedProps.find("r_version_label")->second, "");
@@ -459,7 +462,7 @@ TEST_F(PostgresDBActiveSessionStorageTest, DataUpdatedIndividually)
    // existing property
    std::string pgUpdatedEditor{};
    ASSERT_FALSE(storage->readProperty("editor", &pgUpdatedEditor));
-   ASSERT_EQ(pgUpdatedEditor, "rstudio");
+   ASSERT_EQ(pgUpdatedEditor, "RStudio");
    std::string pgRVersion{};
    ASSERT_FALSE(storage->readProperty("r_version", &pgRVersion));
    ASSERT_EQ(pgRVersion, "4.0.0");

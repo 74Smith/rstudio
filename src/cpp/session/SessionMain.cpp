@@ -1288,7 +1288,7 @@ void logExitEvent(const monitor::Event& precipitatingEvent)
    client().logEvent(Event(kSessionScope, kSessionExitEvent));
 }
 
-void rSuspended(const rstudio::r::session::RSuspendOptions& options)
+void rSuspended(const rstudio::r::session::RSuspendOptions& suspendOptions)
 {
    // log to monitor
    using namespace monitor;
@@ -1298,9 +1298,15 @@ void rSuspended(const rstudio::r::session::RSuspendOptions& options)
    logExitEvent(Event(kSessionScope, kSessionSuspendEvent, data));
 
    // fire event
-   module_context::onSuspended(options, &(persistentState().settings()));
+   module_context::onSuspended(suspendOptions, &(persistentState().settings()));
 
-   module_context::activeSession().setActivityState(core::r_util::kActivityStateSaved, true);
+   r_util::ActiveSession& activeSession = module_context::activeSession();
+   activeSession.setActivityState(core::r_util::kActivityStateSaved, true);
+   if (!rsession::options().sessionUseFileStorage())
+   {
+      // The suspendSize property is computed on demand with file storage but need to tell it if we are using a server
+      activeSession.setSuspendSize(activeSession.computeSuspendSize());
+   }
 }
 
 void rResumed()

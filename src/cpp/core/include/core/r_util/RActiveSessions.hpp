@@ -577,6 +577,19 @@ public:
          return 0;
    }
 
+   // Used for rpc and db storage to send and save the size that's computed on-demand with file
+   void setSuspendSize(uintmax_t suspendSize) const
+   {
+      writeProperty(kSuspendSize, std::to_string(suspendSize));
+   }
+
+   uintmax_t computeSuspendSize() const
+   {
+      if (!empty())
+         return storage_->computeSuspendSize();
+      return 0;
+   }
+
    core::Error destroy()
    {
       if (!empty())
@@ -747,8 +760,8 @@ public:
 
    void setRunning(bool running)
    {
-         std::string value = running ?  "1" : "0";
-         writeProperty(kRunning, value);
+      std::string value = running ?  "1" : "0";
+      writeProperty(kRunning, value);
    }
 
    void writeJsonProperty(const std::string& name, const core::json::Value& value) const;

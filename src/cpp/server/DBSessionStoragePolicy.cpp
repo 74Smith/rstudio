@@ -460,15 +460,15 @@ core::Error recordSessionLaunch(const std::string& inputSessionId, core::system:
 
    size_t numRows = query.getAffectedRows();
    if (numRows == 1)
-       LOG_DEBUG_MESSAGE("Inserted session metadata for: " + sessionId + ":" + username + " activity_state: launching");
+       LOG_DEBUG_MESSAGE("Inserted session metadata for: " + username + ":" + sessionId + " project id: " + project + " activity_state: launching");
    // We might be resuming an existing session - Need to store the jobId for the last job, and should probably make sure the old
    // job is no longer running before we allow someone to even launch a new session.
-   // Not setting working_directory here because when using a project, new_session_url had the working_directory and launch_session
-   // does not.
+   // Not setting working_directory or project here because when using a project, new_session_url has that info and launch_session does not.
+   // The projectId passed in here is from the URL which only matches the session's projectId for RStudio sessions
    else
    {
       const std::string statement =
-         "UPDATE active_session_metadata SET created = :created, last_used = :last_used, project = :project, " 
+         "UPDATE active_session_metadata SET created = :created, last_used = :last_used, "
          "activity_state = :activity_state, label = :label, launch_parameters = :launch_parameters, "
          "save_prompt_required = :save_prompt_required, executing = :executing, running = :running, "
          "last_state_updated = :last_state_updated, initial = :initial WHERE session_id = :session_id AND user_id = :user_id";
@@ -478,7 +478,6 @@ core::Error recordSessionLaunch(const std::string& inputSessionId, core::system:
          .withInput(licensedUserFK, "user_id")
          .withInput(createdTime, "created")
          .withInput(lastUsedTime, "last_used")
-         .withInput(project, "project")
          .withInput(core::r_util::kActivityStateLaunching, "activity_state")
          .withInput(displayLabel, "label")
          .withInput(launchParams, "launch_parameters")
@@ -493,9 +492,9 @@ core::Error recordSessionLaunch(const std::string& inputSessionId, core::system:
          return error;
       numRows = query.getAffectedRows();
       if (numRows == 0)
-         LOG_ERROR_MESSAGE("Failed to update active_session_metadata when relaunching an existing session: " + sessionId + ":" + username);
+         LOG_ERROR_MESSAGE("Failed to update active_session_metadata when relaunching an existing session: " + username + ":" + sessionId);
       else
-         LOG_DEBUG_MESSAGE("Updated session metadata for new job: " + sessionId + ":" + username + " activity_state: launching");
+         LOG_DEBUG_MESSAGE("Updated session metadata for new job: " + username + ":" + sessionId + " project: " + project + " activity_state: launching");
    }
 
    if (numAffectedRows)
@@ -818,7 +817,7 @@ core::Error getActiveSessionRecords(const std::string& username, std::vector<Act
 
    core::database::Query query = dbConnection->query("SELECT session_id, workbench, created, running_timestamp, last_used, r_version, r_version_label, r_version_home, "
       "project, working_directory, activity_state, label, launch_parameters, save_prompt_required, executing, running, last_state_updated, initial, last_resumed, "
-      "blocking_suspend, suspend_timestamp FROM active_session_metadata WHERE user_id = :user_id")
+      "blocking_suspend, suspend_timestamp, suspend_size FROM active_session_metadata WHERE user_id = :user_id")
       .withInput(dbUserId, "user_id");
 
    core::database::Rowset rows;
@@ -851,6 +850,9 @@ core::Error getActiveSessionRecords(const std::string& username, std::vector<Act
       if ((error = rows.getISO8601StrValue(row, "last_resumed", &(sessionRecord.lastResumedTimestampUTC_)))) { return error; }
       if ((error = rows.getOptionalValue<std::string>(row, "blocking_suspend", &(sessionRecord.blockingSuspend_)))) { return error; }
       if ((error = rows.getISO8601StrValue(row, "suspend_timestamp", &(sessionRecord.suspendTimestampUTC_)))) { return error; }
+      boost::optional<int> optSuspendSize;
+      if ((error = rows.getOptionalValue<int>(row, "suspend_size", &optSuspendSize))) { return error; }
+      sessionRecord.suspendSize_ = optSuspendSize.has_value() ? optSuspendSize.value() : 0;
 
       pResults->push_back(sessionRecord);
    }
@@ -877,7 +879,7 @@ core::Error getActiveSessionRecord(const std::string& inputSessionId, ActiveSess
 
    core::database::Query query = dbConnection->query("SELECT user_id, workbench, created, running_timestamp, last_used, r_version, r_version_label, r_version_home, "
       "project, working_directory, activity_state, label, launch_parameters, save_prompt_required, executing, running, last_state_updated, initial, last_resumed, "
-      "blocking_suspend, suspend_timestamp FROM active_session_metadata WHERE session_id = :session_id")
+      "blocking_suspend, suspend_timestamp, suspend_size FROM active_session_metadata WHERE session_id = :session_id")
       .withInput(sessionRecord->sessionId_, "session_id");
 
    core::database::Rowset rows;
@@ -919,6 +921,9 @@ core::Error getActiveSessionRecord(const std::string& inputSessionId, ActiveSess
    if ((error = rows.getISO8601StrValue(firstRow, "last_resumed", &(sessionRecord->lastResumedTimestampUTC_)))) { return error; }
    if ((error = rows.getOptionalValue<std::string>(firstRow, "blocking_suspend", &(sessionRecord->blockingSuspend_)))) { return error; }
    if ((error = rows.getISO8601StrValue(firstRow, "suspend_timestamp", &(sessionRecord->suspendTimestampUTC_)))) { return error; }
+   boost::optional<int> optSuspendSize;
+   if ((error = rows.getOptionalValue<int>(firstRow, "suspend_size", &optSuspendSize))) { return error; }
+   sessionRecord->suspendSize_ = optSuspendSize.has_value() ? optSuspendSize.value() : 0;
 
    return core::Success();
 }
@@ -950,6 +955,105 @@ core::Error deleteActiveSessionRecord(const std::string& inputSessionId, size_t 
       *numAffectedRows = query.getAffectedRows();
 
    return core::Success();
+}
+
+// This return an empty string, logging an error if the project path cannot be found.
+std::string getProjectIdForPath(const std::string& projectPath, const core::system::User& user)
+{
+   boost::shared_ptr<core::database::IConnection> dbConnection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
+   {
+      LOG_ERROR_MESSAGE("Database time out looking up project id for path: " + projectPath + " for user: " + user.getUsername());
+      return "";
+   }
+
+   int licensedUserFK = -1;
+   core::Error error = getLicensedUserKeyForUsername(user.getUsername(), licensedUserFK);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return "";
+   }
+
+   core::database::Query query = dbConnection->query(
+      "SELECT pm.project_id FROM project_metadata as pm "
+      "INNER JOIN user_projects as up ON pm.project_id = up.original_project_id "
+      "WHERE up.user_id = :user_id AND (pm.display_path = :project_path OR pm.canonical_path = :project_path)")
+      .withInput(projectPath, "project_path")
+      .withInput(licensedUserFK, "user_id");
+
+   core::database::Rowset rows;
+   error = dbConnection->execute(query, rows);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return "";
+   }
+
+   std::string projectId, nextId;
+   int ct = 0;
+
+   for (auto row = rows.begin(); row != rows.end(); row++)
+   {
+      if ((error = rows.getValue<std::string>(row, "project_id", &nextId)))
+      {
+         LOG_ERROR(error);
+         return "";
+      }
+      if (projectId.empty())
+         projectId = nextId;
+      else
+         LOG_DEBUG_MESSAGE("Duplicate project ids found for: " + projectPath + ": " + projectId + " and: " + nextId + " for user: " + user.getUsername());
+      ct++;
+   }
+   if (ct == 0)
+      LOG_DEBUG_MESSAGE("No project found with path: " + projectPath + " for user id: " + std::to_string(licensedUserFK));
+   else
+      LOG_DEBUG_MESSAGE("getProjectIdForPath returns: " + projectId + " for project path: " + projectPath + " for user: " + std::to_string(licensedUserFK));
+   return projectId;
+}
+
+std::string getProjectPath(const std::string& projectId,
+                           boost::shared_ptr<core::database::IConnection> connection)
+{
+   boost::shared_ptr<core::database::IConnection> dbConnection = connection;
+   if (!dbConnection)
+   {
+      if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
+      {
+         LOG_ERROR_MESSAGE("Database time out looking up project path for project: " + projectId);
+         return "";
+      }
+   }
+
+   core::database::Query query = dbConnection->query(
+      "SELECT display_path FROM project_metadata WHERE project_id = :project_id ")
+      .withInput(projectId, "project_id");
+
+   core::database::Rowset rows;
+   core::Error error = dbConnection->execute(query, rows);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return "";
+   }
+
+   std::string projectPath, nextPath;
+
+   for (auto row = rows.begin(); row != rows.end(); row++)
+   {
+      if ((error = rows.getValue<std::string>(row, "display_path", &nextPath)))
+      {
+         LOG_ERROR(error);
+         return "";
+      }
+      if (projectPath.empty())
+         projectPath = nextPath;
+      else
+         LOG_DEBUG_MESSAGE("Duplicate project paths found for: " + projectId + ": " + projectPath + " and: " + nextPath);
+   }
+   LOG_DEBUG_MESSAGE("getProjectPath returns: " + projectPath + " for id: " + projectId);
+   return projectPath;
 }
 
 core::Error getProjectMetadata(const std::string& username, std::vector<ProjectMetadata> *pResults)

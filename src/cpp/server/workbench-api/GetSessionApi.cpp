@@ -425,7 +425,14 @@ boost::posix_time::ptime getOptionalJsonMillisTime(const json::Object& json, con
    return date_time::timeFromMillisecondsSinceEpoch(millisValue);
 }
 
-core::Error jsonToProject(const json::Object& jsonProj, const std::string& username, storage::ProjectMetadata* pProject)
+std::string convertToLongProjectId(const std::string& projectId, const core::system::User& user)
+{
+   if (projectId.size() == 8)
+        return core::r_util::ProjectId(projectId, user.getUserId()).asString();
+   return projectId;
+}
+
+core::Error jsonToProject(const json::Object& jsonProj, const core::system::User& user, storage::ProjectMetadata* pProject)
 {
    core::Error error = json::readObject(jsonProj,
                                         "id", pProject->projectId, "name", pProject->name, "display_name", pProject->displayName,
@@ -435,6 +442,8 @@ core::Error jsonToProject(const json::Object& jsonProj, const std::string& usern
       error.addProperty("description", "error reading first set of project properties");
       return error;
    }
+
+   pProject->projectId = convertToLongProjectId(pProject->projectId, user);
 
    error = json::getOptionalParam(jsonProj, "launch_parameters", json::Object(), &(pProject->launchParams));
    if (error)
@@ -474,7 +483,7 @@ core::Error jsonToProject(const json::Object& jsonProj, const std::string& usern
       return error;
 
    if (ownerUsername.empty())
-      ownerUsername = username;
+      ownerUsername = user.getUsername();
 
    int licensedUserFK;
    error = storage::getLicensedUserKeyForUsername(ownerUsername, licensedUserFK);
@@ -483,11 +492,11 @@ core::Error jsonToProject(const json::Object& jsonProj, const std::string& usern
 
    pProject->ownerId = licensedUserFK;
 
-   if (username == ownerUsername)
+   if (user.getUsername() == ownerUsername)
       pProject->userId = licensedUserFK;
    else
    {
-      error = storage::getLicensedUserKeyForUsername(username, licensedUserFK);
+      error = storage::getLicensedUserKeyForUsername(user.getUsername(), licensedUserFK);
       if (error)
          return error;
 
@@ -558,33 +567,32 @@ json::Object sessionRecordToJson(const rstudio::server::storage::ActiveSessionRe
 {
    json::Object res;
 
-   std::string project, projectId;
-
-   if (record.workingDirectory_.has_value() && record.project_.has_value())
-      LOG_DEBUG_MESSAGE("sessionRecordToJson - project: " + record.project_.get() + " workingDir: " + record.workingDirectory_.get().getAbsolutePath());
-   else
-      LOG_DEBUG_MESSAGE("sessionRecordToJson - no working directory");
+   std::string project, shortProjectId;
 
    if (record.project_ == boost::none || record.project_.get().empty())
-      projectId = kProjectNoneId;
+      shortProjectId = kProjectNoneId;
    else
    {
-      project = record.project_.get();
-      if (project.size() > 8)
-         projectId = project.substr(project.size() - 8);
-      else
-         projectId = project;
-
-      if (projectId == kProjectNoneId)
+     std::string projectId = record.project_.get();
+     // Convert from the short project id to the long
+     if (projectId.size() == 8)
+     {
+        shortProjectId = projectId;
+        projectId = core::r_util::ProjectId(projectId, user.getUserId()).asString();
+     }
+     else if (projectId.size() > 8)
+        shortProjectId = projectId.substr(projectId.size() - 8);
+     else
+        shortProjectId = projectId;
+     if (shortProjectId == kProjectNoneId)
          project = "";
-      else if (record.workingDirectory_ != boost::none)
-         project = record.workingDirectory_.get().getAbsolutePath();
       else
-         project = "";
+         project = storage::getProjectPath(projectId);
    }
 
    res["id"] = record.sessionId_;
-   std::string sessionUrl = r_util::getSessionUrlForScope(r_util::getSessionScope(record.workbench_, record.sessionId_, projectId, user.getUserId()), hostPageUrl);
+   std::string sessionUrl = r_util::getSessionUrlForScope(r_util::getSessionScope(record.workbench_, record.sessionId_, shortProjectId, user.getUserId()), hostPageUrl);
+
    if (!project.empty() && (record.workbench_ == kWorkbenchVSCode || record.workbench_ == kWorkbenchPositron))
    {
       std::string urlProjPath = expandTilde(user, project);
@@ -616,7 +624,7 @@ json::Object sessionRecordToJson(const rstudio::server::storage::ActiveSessionRe
       res["working_dir"] = replaceTilde(record.workingDirectory_.get().getAbsolutePath(), user);
    else
       res["working_dir"] = "";
-   res["project_id"] = projectId;
+   res["project_id"] = shortProjectId;
 
    if (record.workbench_ == kWorkbenchRStudio && project.empty())
    {
@@ -631,8 +639,7 @@ json::Object sessionRecordToJson(const rstudio::server::storage::ActiveSessionRe
       res["r_version_home"] = record.rVersionHome_.value_or("");
       res["save_prompt_required"] = record.isSavePromptRequired_;
       res["executing"] = record.isExecuting_.value_or(false);
-      // TODO - need this in the DB and an api for RStudio to set it
-      res["suspend_size"] = 0;
+      res["suspend_size"] = record.suspendSize_;
    }
 
    return res;
@@ -945,13 +952,13 @@ void cullAbandonedSessions(const std::string& username, std::vector<rstudio::ser
 
 void removeClosedProjects(std::vector<rstudio::server::storage::ProjectMetadata>* pProjects)
 {
-   for (auto it = pProjects->begin(); it != pProjects->end(); it++)
+   for (auto it = pProjects->begin(); it != pProjects->end(); )
    {
       const storage::ProjectMetadata& proj = *it;
       if (proj.isClosed)
-      {
          it = pProjects->erase(it);
-      }
+      else
+         ++it;
    }
 }
 
@@ -1212,6 +1219,14 @@ void migrateProjects(const json::Array& jsonProjects, const std::string& usernam
 {
    std::vector<storage::ProjectMetadata> dbProjects;
 
+   core::system::User user;
+   Error userError = system::getUserFromUsername(username, user);
+   if (userError)
+   {
+      LOG_ERROR(userError);
+      return;
+   }
+
    Error error = rstudio::server::storage::getProjectMetadata(username, &dbProjects);
    if (error)
    {
@@ -1236,11 +1251,12 @@ void migrateProjects(const json::Array& jsonProjects, const std::string& usernam
       error = json::readObject(jsonProject, "id", jsonProjectId);
       if (error)
          continue;
+      jsonProjectId = convertToLongProjectId(jsonProjectId, user);
       // For now, only adding new projects...
       if (projectIndex.find(jsonProjectId) == projectIndex.end())
       {
          storage::ProjectMetadata newProject; 
-         core::Error jsonProjError = jsonToProject(jsonProject, username, &newProject);
+         core::Error jsonProjError = jsonToProject(jsonProject, user, &newProject);
          if (jsonProjError)
             LOG_ERROR(jsonProjError);
          else

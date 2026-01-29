@@ -25,6 +25,7 @@
 #include <core/Database.hpp>
 #include <core/Result.hpp>
 #include <core/r_util/RActiveSessions.hpp>
+#include <core/system/User.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
@@ -72,6 +73,7 @@ struct ActiveSessionRecord
    boost::optional<boost::posix_time::ptime> lastResumedTimestampUTC_;         // When the session was last resumed
    boost::optional<std::string> blockingSuspend_;                              // Things which are blocking the suspension of the session
    boost::optional<boost::posix_time::ptime> suspendTimestampUTC_;             // When the session was suspended
+   int suspendSize_;                                                           // How any bytes the suspended session takes up on the file system
 };
 
 struct ProjectMetadata
@@ -358,8 +360,12 @@ core::Error recordSessionResuming(const std::string& username, const std::string
 
 void recordSessionSuspending(const std::string& sessionId, const std::string& username);
 
-std::string allocateSessionId();
+std::string getProjectPath(const std::string& projectId,
+                           boost::shared_ptr<core::database::IConnection> connection = nullptr);
 
+std::string getProjectIdForPath(const std::string& projectPath, const core::system::User& user);
+
+std::string allocateSessionId();
 
 
 } // namespace storage

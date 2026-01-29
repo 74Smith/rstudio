@@ -15,6 +15,8 @@
 
 #include <server/DBActiveSessionStorage.hpp>
 
+#include <server/DBSessionStoragePolicy.hpp>
+
 #include <core/Database.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <shared_core/SafeConvert.hpp>
@@ -33,8 +35,11 @@ namespace storage {
 namespace {
 
 // This is the column name of the foreign key between the active_session_metadata
-// And the licensed user table. The only column that isn't a string
+// and the licensed user table key - an integer
 const std::string kUserId = "user_id";
+
+// Another integer column that needs special handling
+static const std::string kSuspendSize = "suspend_size";
 
 // Constants for the table and column names
 const std::string kTableName = "active_session_metadata";
@@ -52,10 +57,6 @@ inline const std::string& columnName(const std::string& propertyName)
    if (propertyName == ActiveSession::kProjectId)
       return kProjectColumnName;
 
-   // One way only - use workingDir for both project and workingDir until we add a project dir column
-   if (propertyName == ActiveSession::kProject)
-      return kWorkingDirColumnName;
-
    return propertyName;
 }
 
@@ -68,6 +69,32 @@ inline const std::string& propertyName(const std::string& columnName)
       return ActiveSession::kProjectId;
 
    return columnName;
+}
+
+std::string getPropNamesSql(const std::vector<std::string>& propNames)
+{
+   std::string keys = std::accumulate(
+      ++propNames.begin(),
+      propNames.end(),
+      columnName(*(propNames.begin())),
+      [](std::string a, std::string b)
+      {
+         return a + ", " + columnName(b);
+      });
+   return keys;
+}
+
+std::string getVarNamesSql(const std::vector<std::string>& propNames)
+{
+   std::string keys = std::accumulate(
+      ++propNames.begin(),
+      propNames.end(),
+      ":" + columnName((*propNames.begin())),
+      [](std::string a, std::string b)
+      {
+         return a + ", :" + columnName(b);
+      });
+   return keys;
 }
 
 std::string getKeyString(const std::map<std::string, std::string>& sourceMap)
@@ -83,46 +110,78 @@ std::string getKeyString(const std::map<std::string, std::string>& sourceMap)
    return keys;
 }
 
-std::string getValueString(const std::map<std::string, std::string>& sourceMap)
+std::string convertTimestampProperty(const std::string& extTime)
 {
-   std::string values = std::accumulate(
-      ++sourceMap.begin(),
-      sourceMap.end(),
-      "'" + sourceMap.begin()->second + "'",
-      [](std::string a, std::pair<std::string, std::string> b) {
-         std::string str{a};
-         if (b.first == kUserId)
-         {
-            a += ", " + b.second;
-         }
-         else
-         {
-            a += ", '" + b.second + "'";
-         }
-         return a;
-      });
-   return values;
+   // Look for extended iso time string and do a conversion
+   if (extTime.empty() || extTime.find("-") == std::string::npos)
+      return extTime;
+   if (extTime == "not-a-date-time")
+      return "";
+   try
+   {
+      boost::posix_time::ptime time = boost::posix_time::from_iso_extended_string(extTime);
+      return boost::posix_time::to_iso_string(time);
+   }
+   catch(const std::bad_cast & e)
+   {
+      LOG_ERROR_MESSAGE("Invalid time string from session metadata: " + extTime);
+   }
+   return "";
+}
 
+void convertProperty(std::string* pName, std::string* pValue, const core::system::User& user)
+{
+   // last_used, created use millis-since-epoch but these use ptime in extended format where our DB schema uses plain iso
+   if (*pName == ActiveSession::kLastResumed || *pName == ActiveSession::kSuspendTimestamp) // suspend_timestamp here?
+      *pValue = convertTimestampProperty(*pValue);
+
+   if (*pName == ActiveSession::kProject)
+   {
+      std::string projectId = storage::getProjectIdForPath(*pValue, user);
+      if (projectId.empty())
+         projectId = ProjectId(kProjectNoneId, user.getUserId()).asString();
+
+      *pName = ActiveSession::kProjectId;
+      *pValue = projectId;
+
+      LOG_DEBUG_MESSAGE("Updating project property - " + *pName + " to id: " + projectId);
+   }
+   else
+      LOG_DEBUG_MESSAGE("Updating non project property - " + *pName + " to id: " + *pValue);
 }
 
 std::string getUpdateStringAndValues(const std::map<std::string, std::string>& sourceMap,
-                                     std::vector<std::string>* pNames, std::vector<std::string>* pValues)
+                                     const system::User& user,
+                                     std::vector<std::string>* pNames,
+                                     std::vector<std::string>* pValues)
 {
    std::string firstPropName(sourceMap.begin()->first);
+   std::string firstPropValue(sourceMap.begin()->second);
+   convertProperty(&firstPropName, &firstPropValue, user);
    (*pNames).push_back(firstPropName);
-   (*pValues).push_back(std::string(sourceMap.begin()->second));
+   (*pValues).push_back(firstPropValue);
 
    std::string setValuesString = std::accumulate(
       ++sourceMap.begin(),
       sourceMap.end(),
       columnName(firstPropName) + " = :" + columnName(firstPropName) + " ",
-      [pNames, pValues](std::string a, std::pair<std::string, std::string> iter)
+      [pNames, pValues, user](std::string a, std::pair<std::string, std::string> iter)
       {
-         (*pNames).push_back(std::string(iter.first));
-         (*pValues).push_back(std::string(iter.second));
+         std::string propName = iter.first;
+         std::string propValue = iter.second;
+
+         convertProperty(&propName, &propValue, user);
+
+         (*pNames).push_back(propName);
+         (*pValues).push_back(propValue);
          return a + ", " + columnName(iter.first) + " = " + ":" + columnName(iter.first) + " ";
       });
    return setValuesString;
+}
+
+bool isProjectNoneId(const std::string& projectId)
+{
+   return projectId == kProjectNoneId || (projectId.size() > 8 && projectId.substr(projectId.size() - 8) == kProjectNoneId);
 }
 
 std::string getColumnNameList(const std::set<std::string>& colNames)
@@ -137,7 +196,10 @@ std::string getColumnNameList(const std::set<std::string>& colNames)
    return cols;
 }
 
-void populateMapWithRow(database::RowsetIterator iter, std::map<std::string, std::string> *pTargetMap)
+// Temporary key used to store the raw projectId before resolving to path
+static const std::string kTempProjectId = "__temp_project_id__";
+
+void populateMapWithRow(database::RowsetIterator iter, std::map<std::string, std::string> *pTargetMap, const core::system::User& user)
 {
    std::string projectId;
    std::string workingDir;
@@ -145,36 +207,47 @@ void populateMapWithRow(database::RowsetIterator iter, std::map<std::string, std
    {
       std::string key = iter->get_properties(i).get_name();
 
-      if (key == kUserId)
-         pTargetMap->emplace(key, std::to_string(iter->get<int>(key)));
-      // Using working_directory column for both project and working_directory because the project column is the projectId
-      else if (key == kWorkingDirColumnName)
+      try
       {
-         std::string value = iter->get<std::string>(key, "");
-         workingDir = value;
-         pTargetMap->emplace(key, value);
-         if (!projectId.empty())
+         if (key == kUserId || key == kSuspendSize)
+            pTargetMap->emplace(key, std::to_string(iter->get<int>(key)));
+         // Store the projectId temporarily - it will be resolved to a path after the connection is released
+         else if (key == kProjectColumnName)
          {
-            if (projectId == kProjectNoneId)
-               pTargetMap->emplace(ActiveSession::kProject, kProjectNone);
-            else
-               pTargetMap->emplace(ActiveSession::kProject, value);
+            std::string projectId = iter->get<std::string>(key, "");
+            if (projectId.size() == 8)
+               projectId = ProjectId(projectId, user.getUserId()).asString();
+            // Store raw projectId for later resolution
+            pTargetMap->emplace(kTempProjectId, projectId);
          }
+         else
+            pTargetMap->emplace(propertyName(key), iter->get<std::string>(key, ""));
       }
-      else if (key == kProjectColumnName)
+      catch (const std::bad_cast& e)
       {
-         std::string projectId = iter->get<std::string>(key, "");
-         if (projectId.size() > 8)
-            projectId = projectId.substr(projectId.size() - 8);
-         if (projectId == kProjectNoneId)
-         {
-            pTargetMap->emplace(ActiveSession::kProject, kProjectNone);
-         }
-         else if (!workingDir.empty())
-            pTargetMap->emplace(ActiveSession::kProject, workingDir);
+         LOG_ERROR_MESSAGE("bad_cast reading column '" + key + "': " + e.what());
       }
+      catch (const std::exception& e)
+      {
+         LOG_ERROR_MESSAGE("Exception reading column '" + key + "': " + e.what());
+      }
+   }
+}
+
+// Resolve the temporary projectId to a project path
+void resolveProjectPath(std::map<std::string, std::string>* pTargetMap,
+                        boost::shared_ptr<database::IConnection> connection = nullptr)
+{
+   auto it = pTargetMap->find(kTempProjectId);
+   if (it != pTargetMap->end())
+   {
+      std::string projectId = it->second;
+      pTargetMap->erase(it);
+
+      if (isProjectNoneId(projectId))
+         pTargetMap->emplace(ActiveSession::kProject, kProjectNone);
       else
-         pTargetMap->emplace(propertyName(key), iter->get<std::string>(key, ""));
+         pTargetMap->emplace(ActiveSession::kProject, storage::getProjectPath(projectId, connection));
    }
 }
 
@@ -234,6 +307,9 @@ Error DBActiveSessionStorage::readProperty(const std::string& name, std::string*
    static const std::string empty;
 
    *pValue = "";
+   std::string projectId; // Store projectId if we need to resolve it after releasing connection
+   bool needsProjectPathResolution = false;
+
    boost::shared_ptr<database::IConnection> connection;
    Error error = getConnectionOrOverride(&connection);
 
@@ -241,9 +317,6 @@ Error DBActiveSessionStorage::readProperty(const std::string& name, std::string*
       return error;
 
    std::string columnStr = columnName(name);
-   // Get working_directory and project for the project property
-   if (name == ActiveSession::kProject)
-      columnStr = columnStr + ", " + kWorkingDirColumnName;
 
    std::string queryStr = "SELECT ";
    queryStr
@@ -270,16 +343,14 @@ Error DBActiveSessionStorage::readProperty(const std::string& name, std::string*
 
    if (name == ActiveSession::kProject)
    {
-      std::string workingDir = iter->get<std::string>(0, "");
-      std::string projectId = iter->get<std::string>(1, "");
-      if (projectId.size() > 8)
-          projectId = projectId.substr(projectId.size() - 8);
+      projectId = iter->get<std::string>(0, "");
 
-      // Working-dir is set even if project is none but the session metadata contract expects it to be empty
-      if (projectId == kProjectNoneId)
+      if (projectId.size() == 8)
+         projectId = ProjectId(projectId, user_.getUserId()).asString();
+      if (isProjectNoneId(projectId))
          *pValue = kProjectNone;
       else
-         *pValue = workingDir;
+         needsProjectPathResolution = true;
    }
    else
    {
@@ -298,46 +369,59 @@ Error DBActiveSessionStorage::readProperty(const std::string& name, std::string*
       return Error("Too many sessions returned", errc::TooManySessionsReturned, "Expected only one session returned, found " + std::to_string(count) + "[ session:" + sessionId_ + " ]", ERROR_LOCATION);
    }
 
+   // Resolve project path after connection is released
+   // Pass overrideConnection_ if available (used for testing), otherwise getProjectPath will get its own
+   if (needsProjectPathResolution)
+      *pValue = storage::getProjectPath(projectId, connection);
+
    return Success();
 }
 
 Error DBActiveSessionStorage::readProperties(const std::set<std::string>& names, std::map<std::string, std::string>* pValues)
 {
    pValues->clear();
-   boost::shared_ptr<database::IConnection> connection;
-   Error error = getConnectionOrOverride(&connection);
 
-   if (error)
-      return error;
-
-   std::string namesString = getColumnNameList(names);
-   if (names.find(ActiveSession::kProject) != names.end())
-      namesString = namesString + ", project";
-   database::Query query = connection->query("SELECT " + namesString + " FROM " + kTableName + " WHERE " + kSessionIdColumnName + "=:id")
-      .withInput(sessionId_);
-
-   database::Rowset rowset;
-   error = connection->execute(query, rowset);
-
-   if (error)
-      return Error("DatabaseException", errc::DBError, "Database exception during proprerties read [ session:" + sessionId_ + " properties:" + namesString + " ]", error, ERROR_LOCATION);
-
-   database::RowsetIterator iter = rowset.begin();
-   if (iter == rowset.end())
-      return Error("Session does not exist", errc::SessionNotFound, ERROR_LOCATION);
-
-   populateMapWithRow(iter, pValues);
-
-   // Sanity check number of returned rows, by using the pk in the where clause we should only get 1 row
-   if (++iter != rowset.end())
+   // Use a scope block to ensure connection is released before resolving project path
    {
-      int count = 1;
-      while (iter++ != rowset.end())
-         ++count;
-      return Error("Too many sessions returned", errc::TooManySessionsReturned, "Expected only one session returned, found " + std::to_string(count) + "[ session:" + sessionId_ + " ]", ERROR_LOCATION);
+      boost::shared_ptr<database::IConnection> connection;
+      Error error = getConnectionOrOverride(&connection);
+
+      if (error)
+         return error;
+
+      std::string namesString = getColumnNameList(names);
+      if (names.find(ActiveSession::kProject) != names.end())
+         namesString = namesString + ", project";
+      database::Query query = connection->query("SELECT " + namesString + " FROM " + kTableName + " WHERE " + kSessionIdColumnName + "=:id")
+         .withInput(sessionId_);
+
+      database::Rowset rowset;
+      error = connection->execute(query, rowset);
+
+      if (error)
+         return Error("DatabaseException", errc::DBError, "Database exception during proprerties read [ session:" + sessionId_ + " properties:" + namesString + " ]", error, ERROR_LOCATION);
+
+      database::RowsetIterator iter = rowset.begin();
+      if (iter == rowset.end())
+         return Error("Session does not exist", errc::SessionNotFound, ERROR_LOCATION);
+
+      populateMapWithRow(iter, pValues, user_);
+
+      // Sanity check number of returned rows, by using the pk in the where clause we should only get 1 row
+      if (++iter != rowset.end())
+      {
+         int count = 1;
+         while (iter++ != rowset.end())
+            ++count;
+         return Error("Too many sessions returned", errc::TooManySessionsReturned, "Expected only one session returned, found " + std::to_string(count) + "[ session:" + sessionId_ + " ]", ERROR_LOCATION);
+      }
    }
 
-   return error;
+   // Now resolve the projectId to a path (requires its own database connection)
+   // Pass overrideConnection_ if available (used for unit tests), otherwise getProjectPath will get its own
+   resolveProjectPath(pValues, overrideConnection_);
+
+   return Success();
 }
 
 Error DBActiveSessionStorage::readProperties(std::map<std::string, std::string>* pValues)
@@ -351,13 +435,25 @@ Error DBActiveSessionStorage::readProperties(std::map<std::string, std::string>*
    return readProperties(all, pValues);
 }
 
-Error DBActiveSessionStorage::writeProperty(const std::string& name, const std::string& value)
+Error DBActiveSessionStorage::writeProperty(const std::string& inputName, const std::string& inputValue)
 {
    boost::shared_ptr<database::IConnection> connection;
    Error error = getConnectionOrOverride(&connection);
 
    if (error)
       return error;
+
+   std::string name, value;
+   if (inputName == ActiveSession::kProject)
+   {
+      name = ActiveSession::kProjectId;
+      value = storage::getProjectIdForPath(value, user_);
+   }
+   else
+   {
+      name = inputName;
+      value = inputValue;
+   }
 
    database::Query query = connection->query("UPDATE " + kTableName + " SET " + columnName(name) + " = :value WHERE " + kSessionIdColumnName + " = :id")
       .withInput(value)
@@ -371,28 +467,8 @@ Error DBActiveSessionStorage::writeProperty(const std::string& name, const std::
    return error;
 }
 
-std::string convertTimestampProperty(const std::string& extTime)
-{
-   // Look for extended iso time string and do a conversion
-   if (extTime.empty() || extTime.find("-") == std::string::npos)
-      return extTime;
-   if (extTime == "not-a-date-time")
-      return "";
-   try
-   {
-      boost::posix_time::ptime time = boost::posix_time::from_iso_extended_string(extTime);
-      return boost::posix_time::to_iso_string(time);
-   }
-   catch(const std::bad_cast & e)
-   {
-      LOG_ERROR_MESSAGE("Invalid time string from session metadata: " + extTime);
-   }
-   return "";
-}
-
 Error DBActiveSessionStorage::writeProperties(const std::map<std::string, std::string>& properties)
 {
-
    std::string propsStr;
    bool first = true;
    for (auto it = properties.begin(); it != properties.end(); it++)
@@ -410,18 +486,14 @@ Error DBActiveSessionStorage::writeProperties(const std::map<std::string, std::s
    if (error)
       return error;
 
-   database::Query query = connection->query("SELECT * FROM " + kTableName + " WHERE " + kSessionIdColumnName + " = :id")
+   database::Query query = connection->query("SELECT " + kSessionIdColumnName + " FROM " + kTableName + " WHERE " + kSessionIdColumnName + " = :id")
       .withInput(sessionId_);
    database::Rowset rowset;
-
-   if (error)
-      return error;
 
    error = connection->execute(query, rowset);
 
    if (error)
       return Error("DatabaseException", errc::DBError, "Error while checking for existing row for upsert [ session:" + sessionId_ + " properties:" + getKeyString(properties) + " ]", error, ERROR_LOCATION);
-
 
    database::RowsetIterator iter = rowset.begin();
    if (iter != rowset.end())
@@ -437,17 +509,13 @@ Error DBActiveSessionStorage::writeProperties(const std::map<std::string, std::s
 
       std::vector<std::string> propNames, propValues;
 
-      std::string queryStr = "UPDATE " + kTableName + " SET " + getUpdateStringAndValues(properties, &propNames, &propValues) + " WHERE session_id = :session_id";
+      std::string queryStr = "UPDATE " + kTableName + " SET " + getUpdateStringAndValues(properties, user_, &propNames, &propValues) + " WHERE session_id = :session_id";
 
       LOG_DEBUG_MESSAGE("Session metadata: " + queryStr);
 
       database::Query updateQuery = connection->query(queryStr);
       for (unsigned int i = 0; i < propValues.size(); i++)
       {
-         // last_used, created use millis-since-epoch but these use ptime in extended format where our DB schema uses plain iso
-         if (propNames[i] == ActiveSession::kLastResumed || propNames[i] == ActiveSession::kSuspendTimestamp) // suspend_timestamp here?
-            propValues[i] = convertTimestampProperty(propValues[i]);
-
          updateQuery.withInput(propValues[i], columnName(propNames[i]));
       }
       updateQuery.withInput(sessionId_, "session_id");
@@ -459,28 +527,31 @@ Error DBActiveSessionStorage::writeProperties(const std::map<std::string, std::s
    }
    else
    {
-      // First update, ensure the user_id FK gets inserted. No value necessary since it will do a select.
-      std::map<std::string, std::string> propsCopy(properties);
-      propsCopy[kUserId] = "(SELECT id FROM licensed_users WHERE user_name='" + user_.getUsername() + "' AND user_id=" + std::to_string(user_.getUserId()) +")";
+      std::vector<std::string> propNames, propValues;
 
+      std::string updateSql = getUpdateStringAndValues(properties, user_, &propNames, &propValues);
       std::string queryStr = "INSERT INTO " +
             kTableName +
             " (" +
             kSessionIdColumnName +
             ", " +
-            getKeyString(propsCopy) +
+            getPropNamesSql(propNames) +
             ") VALUES (:id, " +
-            getValueString(propsCopy) +
+            getVarNamesSql(propNames) +
             ")";
 
       LOG_DEBUG_MESSAGE("Insert Session query: " + queryStr);
       database::Query insertQuery = connection->query(queryStr)
-         .withInput(sessionId_);
+         .withInput(sessionId_, "id");
+      for (unsigned int i = 0; i < propValues.size(); i++)
+      {
+         insertQuery.withInput(propValues[i], columnName(propNames[i]));
+      }
 
       error = connection->execute(insertQuery);
 
       if (error)
-         return Error("DatabaseException", errc::DBError, "Error while updating properties [ session:" + sessionId_ + " properties:" + getKeyString(properties) + " ]", error, ERROR_LOCATION);
+         return Error("DatabaseException", errc::DBError, "Error while inserting new session with properties [ session:" + sessionId_ + " properties:" + getKeyString(properties) + " ]", error, ERROR_LOCATION);
    }
 
    return error;

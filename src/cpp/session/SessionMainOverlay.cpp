@@ -202,9 +202,9 @@ Error initialize()
          // inform the server routing that we are exiting due to
          // invalid session scope via immediate process exit
          std::cerr << "Invalid session scope "
-                   << safe_convert::numberToString(options().scopeState())
-                   << " - is the user's home drive properly mounted and writeable by both "
-                   << "RStudio Server and the session?"
+                   << " - the Posit Workbench server created a session with invalid session metadata. Detailed error:"
+                   << std::endl
+                   << options().scopeValidateError()
                    << std::endl;
          ::_exit(SESSION_EXIT_CODE_OFFSET + options().scopeState());
       }

@@ -2023,7 +2023,8 @@ void mergeProjects(core::json::Object& curProj, double curLastUsed, const core::
    {
       std::vector<std::string> newEditors, curEditors;
 
-      if (!getOptionalParam(curProj, "editors", json::Array(), &curEditorsJson))
+      error = getOptionalParam(curProj, "editors", json::Array(), &curEditorsJson);
+      if (!error)
       {
          for (const json::Value& curEditorJson : curEditorsJson)
          {
@@ -2114,7 +2115,7 @@ void insertOrUpdateRecentProject(const core::json::Object& toAdd, std::vector<js
    bool missingDate = false;
    std::string toAddId;
    Error error = json::getOptionalParam(toAdd, "id", std::string(), &toAddId);
-   if (error)
+   if (error || toAddId.empty())
    {
       LOG_ERROR_MESSAGE("Skipping recent project missing an id");
       return;
@@ -2142,7 +2143,8 @@ void insertOrUpdateRecentProject(const core::json::Object& toAdd, std::vector<js
             }
             else
             {
-               if (curLastUsed > toAddLastUsed)
+               // Insert before the first project that is less recent (maintains descending order)
+               if (curLastUsed < toAddLastUsed)
                {
                   pRecentProjects->insert(it, toAdd);
                   inserted = true;
