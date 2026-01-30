@@ -59,16 +59,12 @@ struct OauthClient
 struct OauthClientIdentifier
 {
    boost::optional<std::string> issuer;
-   boost::optional<std::string> clientId;
    boost::optional<std::string> uuid;
 
-   static OauthClientIdentifier fromIssuer(const std::string& issuer,
-                                           const std::string& clientId = std::string())
+   static OauthClientIdentifier fromIssuer(const std::string& issuer)
    {
       OauthClientIdentifier id;
       id.issuer = issuer;
-      if (!clientId.empty())
-         id.clientId = clientId;
       return id;
    }
 
@@ -80,7 +76,6 @@ struct OauthClientIdentifier
    }
 
    bool hasIssuer() const { return issuer.has_value(); }
-   bool hasClientId() const { return clientId.has_value(); }
    bool hasUuid() const { return uuid.has_value(); }
 };
 
@@ -122,7 +117,7 @@ core::Error maybeRegisterIdentity(const std::string& username,
                                       boost::shared_ptr<core::database::IConnection>());
 
 core::Error registerOAuthToken(const std::string& username,
-                               const std::string& clientUuid,
+                               const std::string& issuer,
                                const std::string& scope,
                                const std::string& accessToken,
                                const boost::posix_time::ptime& expiry,

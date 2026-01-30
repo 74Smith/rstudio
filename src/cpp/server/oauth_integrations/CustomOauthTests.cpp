@@ -308,13 +308,8 @@ TEST(CustomOauthToJson, MarksIntegrationAsAuthenticatedWhenTokenExists)
        boost::posix_time::second_clock::universal_time() + boost::posix_time::minutes(60);
    std::string issuer = calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl);
 
-   auto oauthClientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer, section.clientId), connection);
-   ASSERT_TRUE(oauthClientResult);
-   ASSERT_TRUE(oauthClientResult.value().exists);
-   std::string clientUuid = oauthClientResult.value().integrationUuid;
-
    ASSERT_FALSE(registerOAuthToken("testuser",
-                                    clientUuid,
+                                    issuer,
                                     "read write",
                                     "test-access-token",
                                     expiry,
@@ -694,7 +689,7 @@ TEST(SetCustomOAuthIntegrations, RegistersMultipleValidIntegrations)
    {
       std::string issuer = calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl);
 
-      Result<OauthClient> clientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer, section.clientId), conn);
+      Result<OauthClient> clientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer), conn);
       ASSERT_TRUE(clientResult);
       const OauthClient& client = clientResult.value();
       ASSERT_TRUE(client.exists);

@@ -318,7 +318,7 @@ CREATE TABLE oauth2_clients(
    /* Unique identifier for this OAuth2 client */
    uuid VARCHAR(36) UNIQUE DEFAULT NULL,
 
-   UNIQUE (issuer, client_id)
+   UNIQUE (issuer)
 );
 
 /* Stores arbitrary OAuth2 tokens on behalf of users */
@@ -344,7 +344,7 @@ CREATE TABLE oauth2_tokens(
    /* The UUID of the OAuth2 client this token belongs to */
    client_uuid VARCHAR(36),
 
-   UNIQUE (user_name, client_uuid, token_scope),
+   UNIQUE (user_name, issuer, token_scope),
 
    FOREIGN KEY (client_uuid) REFERENCES oauth2_clients(uuid) ON DELETE CASCADE
 );
