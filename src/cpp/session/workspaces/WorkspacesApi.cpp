@@ -1839,7 +1839,23 @@ Error createNewSession(const std::string& hostPageUrl,
       LOG_DEBUG_MESSAGE("Creating RStudio sessions/active directory with specified project id: " + projectId + " project: " + project + " working dir: " + workingDirectory);
 
       if (workingDirectory.empty())
-          workingDirectory = "~";
+      {
+          if (!projectId.empty())
+          {
+             std::string projectPath = session::projectIdToProject(options().userScratchPath(), options().sharedStoragePath(), projectId);
+             if (projectPath != kProjectNone)
+             {
+                workingDirectory = projectPath;
+                project = workingDirectory;
+             }
+             else
+                workingDirectory = "~";
+
+             LOG_DEBUG_MESSAGE("Mapped projectId to projectPath: " + projectPath + " with workingDir: " + workingDirectory);
+          }
+          else
+             workingDirectory = "~";
+      }
       FilePath workingDirFilePath(expandTilde(workingDirectory));
       std::string useProjectId = projectId;
       if (!workingDirFilePath.exists())
