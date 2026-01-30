@@ -694,7 +694,7 @@ Error maybeRegisterIdentity(const std::string& username,
 }
 
 Error registerOAuthToken(const std::string& username,
-                         const std::string& clientUuid,
+                         const std::string& issuer,
                          const std::string& scope,
                          const std::string& accessToken,
                          const boost::posix_time::ptime& expiry,
@@ -720,10 +720,10 @@ Error registerOAuthToken(const std::string& username,
    {
       database::Query query = connection->query(
          "DELETE FROM oauth2_tokens "
-         "WHERE user_name = :user_name AND client_uuid = :client_uuid AND token_scope = :token_scope")
-         .withInput(username, "user_name")
-         .withInput(clientUuid, "client_uuid")
-         .withInput(scope, "token_scope");
+         "WHERE user_name = :user_name AND issuer = :issuer AND token_scope = :token_scope")
+         .withInput(username)
+         .withInput(issuer)
+         .withInput(scope);
       error = connection->execute(query);
       if (error)
       {
@@ -734,53 +734,56 @@ Error registerOAuthToken(const std::string& username,
 
       query = connection->query(
          "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token, client_uuid) "
-         "SELECT :user_name, issuer, :access_token, :token_scope, :token_expiry, :refresh_token, :client_uuid "
-         "FROM oauth2_clients WHERE uuid = :client_uuid")
-         .withInput(username, "user_name")
-         .withInput(clientUuid, "client_uuid")
-         .withInput(accessToken, "access_token")
-         .withInput(scope, "token_scope")
-         .withInput(expiryStr, "token_expiry")
-         .withInput(refreshToken, "refresh_token");
+         "VALUES (:user_name, :issuer, :access_token, :token_scope, :token_expiry, :refresh_token, "
+         "(SELECT uuid FROM oauth2_clients WHERE issuer = :client_issuer))")
+         .withInput(username)
+         .withInput(issuer)
+         .withInput(accessToken)
+         .withInput(scope)
+         .withInput(expiryStr)
+         .withInput(refreshToken)
+         .withInput(issuer);
       error = connection->execute(query);
    }
    else
    {
       database::Query query = connection->query(
          "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token, client_uuid) "
-         "SELECT :user_name, issuer, :access_token, :token_scope, :token_expiry, :refresh_token, :client_uuid "
-         "FROM oauth2_clients WHERE uuid = :client_uuid "
-         "ON CONFLICT (user_name, client_uuid, token_scope) "
+         "VALUES (:user_name, :issuer, :access_token, :token_scope, :token_expiry, :refresh_token, "
+         "(SELECT uuid FROM oauth2_clients WHERE issuer = :client_issuer)) "
+         "ON CONFLICT (user_name, issuer, token_scope) "
          "DO UPDATE SET "
            "access_token = EXCLUDED.access_token, "
            "token_expiry = EXCLUDED.token_expiry, "
            "refresh_token = EXCLUDED.refresh_token, "
-           "issuer = EXCLUDED.issuer")
-         .withInput(username, "user_name")
-         .withInput(clientUuid, "client_uuid")
-         .withInput(accessToken, "access_token")
-         .withInput(scope, "token_scope")
-         .withInput(expiryStr, "token_expiry")
-         .withInput(refreshToken, "refresh_token");
+           "client_uuid = EXCLUDED.client_uuid")
+         .withInput(username)
+         .withInput(issuer)
+         .withInput(accessToken)
+         .withInput(scope)
+         .withInput(expiryStr)
+         .withInput(refreshToken)
+         .withInput(issuer);
       error = connection->execute(query);
    }
 #else
    database::Query query = connection->query(
       "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token, client_uuid) "
-      "SELECT :user_name, issuer, :access_token, :token_scope, :token_expiry, :refresh_token, :client_uuid "
-      "FROM oauth2_clients WHERE uuid = :client_uuid "
-      "ON CONFLICT (user_name, client_uuid, token_scope) "
+      "VALUES (:user_name, :issuer, :access_token, :token_scope, :token_expiry, :refresh_token, "
+      "(SELECT uuid FROM oauth2_clients WHERE issuer = :client_issuer)) "
+      "ON CONFLICT (user_name, issuer, token_scope) "
       "DO UPDATE SET "
         "access_token = EXCLUDED.access_token, "
         "token_expiry = EXCLUDED.token_expiry, "
         "refresh_token = EXCLUDED.refresh_token, "
-        "issuer = EXCLUDED.issuer")
-      .withInput(username, "user_name")
-      .withInput(clientUuid, "client_uuid")
-      .withInput(accessToken, "access_token")
-      .withInput(scope, "token_scope")
-      .withInput(expiryStr, "token_expiry")
-      .withInput(refreshToken, "refresh_token");
+        "client_uuid = EXCLUDED.client_uuid")
+      .withInput(username)
+      .withInput(issuer)
+      .withInput(accessToken)
+      .withInput(scope)
+      .withInput(expiryStr)
+      .withInput(refreshToken)
+      .withInput(issuer);
    error = connection->execute(query);
 #endif
 
@@ -866,25 +869,20 @@ Result<OauthToken> oauthToken(const std::string& username,
 
    OauthToken result;
    result.exists = false;
-   auto row = rows.begin();
-   while (row != rows.end())
+   for (const auto& row : rows)
    {
-      const std::string& expiryStr = row->get<std::string>(1);
+      const std::string& expiryStr = row.get<std::string>(1);
       if (!date_time::parseUtcTimeFromIso8601String(expiryStr, &result.expiry))
       {
          LOG_ERROR_MESSAGE("Failed to parse expiry time from string: " + expiryStr);
       }
-      result.token = row->get<std::string>(0);
-      result.refreshToken = row->get<std::string>(2);
-      result.scope = row->get<std::string>(3);
-      result.integrationUuid = row->get<std::string>(4, "");
+      result.token = row.get<std::string>(0);
+      result.refreshToken = row.get<std::string>(2);
+      result.scope = row.get<std::string>(3);
+      result.integrationUuid = row.get<std::string>(4, "");
       result.exists = true;
-      row++;
       break;
    }
-   if (row != rows.end())
-      LOG_WARNING_MESSAGE("Multiple OAuth tokens found for user " + username + " and identifier " +
-                          identifierStr + ". Returning the first one found.");
 
    // If there's no refresh token, we can't even attempt to refresh and the
    // token might be expired.
@@ -900,8 +898,7 @@ Result<OauthToken> oauthToken(const std::string& username,
    }
 
    // Attempt to refresh the token with the upstream OAuth provider.
-   auto clientResult =
-       oauthClient(OauthClientIdentifier::fromUuid(result.integrationUuid), connection);
+   auto clientResult = oauthClient(identifier, connection);
    if (!clientResult)
    {
       error = clientResult.error();
@@ -961,7 +958,7 @@ Result<OauthToken> oauthToken(const std::string& username,
    }
 
    // Write the updated token into the database.
-   error = registerOAuthToken(username, client.integrationUuid, refreshScope, newToken,
+   error = registerOAuthToken(username, client.issuer, refreshScope, newToken,
                               newExpiry, newRefreshToken, connection);
    if (error)
    {
@@ -1170,9 +1167,8 @@ Error registerOAuthClient(const std::string& issuer,
    if (connection->driverName() == database::SQLITE_DRIVER)
    {
       database::Query query = connection->query(
-         "DELETE FROM oauth2_clients WHERE issuer = :issuer AND client_id = :client_id")
-         .withInput(issuer)
-         .withInput(clientId);
+         "DELETE FROM oauth2_clients WHERE issuer = :issuer")
+         .withInput(issuer);
       error = connection->execute(query);
       if (error)
       {
@@ -1197,9 +1193,10 @@ Error registerOAuthClient(const std::string& issuer,
       database::Query query = connection->query(
          "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret, token_endpoint_auth_method, uuid) "
          "VALUES (:issuer, :token_url, :client_id, :client_secret, :token_endpoint_auth_method, :uuid) "
-         "ON CONFLICT (issuer, client_id) "
+         "ON CONFLICT (issuer) "
          "DO UPDATE SET "
            "token_url = EXCLUDED.token_url, "
+           "client_id = EXCLUDED.client_id, "
            "client_secret = EXCLUDED.client_secret, "
            "token_endpoint_auth_method = EXCLUDED.token_endpoint_auth_method, "
            "uuid = COALESCE(oauth2_clients.uuid, EXCLUDED.uuid)")
@@ -1215,9 +1212,10 @@ Error registerOAuthClient(const std::string& issuer,
    database::Query query = connection->query(
       "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret, token_endpoint_auth_method, uuid) "
       "VALUES (:issuer, :token_url, :client_id, :client_secret, :token_endpoint_auth_method, :uuid) "
-      "ON CONFLICT (issuer, client_id) "
+      "ON CONFLICT (issuer) "
       "DO UPDATE SET "
         "token_url = EXCLUDED.token_url, "
+        "client_id = EXCLUDED.client_id, "
         "client_secret = EXCLUDED.client_secret, "
         "token_endpoint_auth_method = EXCLUDED.token_endpoint_auth_method, "
         "uuid = COALESCE(oauth2_clients.uuid, EXCLUDED.uuid)")
@@ -1251,25 +1249,19 @@ Result<OauthClient> oauthClient(const OauthClientIdentifier& identifier,
    }
    std::string queryStr;
    std::string identifierStr;
-   std::string clientId;
    if (identifier.hasUuid())
    {
       queryStr = "SELECT issuer, token_url, client_id, client_secret, token_endpoint_auth_method, "
                  "uuid FROM oauth2_clients "
-                 "WHERE uuid = :identifier";
+                 "WHERE uuid = :uuid";
       identifierStr = *identifier.uuid;
    }
    else if (identifier.hasIssuer())
    {
       queryStr = "SELECT issuer, token_url, client_id, client_secret, token_endpoint_auth_method, "
                  "uuid FROM oauth2_clients "
-                 "WHERE issuer = :identifier";
+                 "WHERE issuer = :issuer";
       identifierStr = *identifier.issuer;
-      if (identifier.hasClientId())
-      {
-         queryStr += " AND client_id = :client_id";
-         clientId = *identifier.clientId;
-      }
    }
    else
    {
@@ -1278,11 +1270,7 @@ Result<OauthClient> oauthClient(const OauthClientIdentifier& identifier,
                                     ERROR_LOCATION));
    }
    database::Rowset rows;
-   database::Query query = connection->query(queryStr).withInput(identifierStr, "identifier");
-   if (identifier.hasClientId())
-   {
-      query = query.withInput(clientId, "client_id");
-   }
+   database::Query query = connection->query(queryStr).withInput(identifierStr);
    auto error = connection->execute(query, rows);
    if (error)
    {
@@ -1294,18 +1282,17 @@ Result<OauthClient> oauthClient(const OauthClientIdentifier& identifier,
    OauthClient result;
    result.exists = false;
 
-   auto row = rows.begin();
-   while (row != rows.end())
+   for (const auto& row : rows)
    {
-      result.issuer = row->get<std::string>(0);
-      result.tokenUrl = row->get<std::string>(1);
-      result.clientId = row->get<std::string>(2);
-      result.clientSecret = row->get<std::string>(3);
-      std::string tokenEndpointAuthMethodStr = row->get<std::string>(4);
-      result.integrationUuid = row->get<std::string>(5);
+      result.issuer = row.get<std::string>(0);
+      result.tokenUrl = row.get<std::string>(1);
+      result.clientId = row.get<std::string>(2);
+      result.clientSecret = row.get<std::string>(3);
+      std::string tokenEndpointAuthMethodStr = row.get<std::string>(4);
+      result.integrationUuid = row.get<std::string>(5);
       result.exists = true;
 
-      if (tokenEndpointAuthMethodStr == "client-secret-post") // pragma: allowlist secret
+      if (tokenEndpointAuthMethodStr == "client-secret-post") //pragma: allowlist secret
       {
          result.tokenEndpointAuthMethod = TokenEndpointAuthMethod::ClientSecretPost;
       }
@@ -1313,12 +1300,9 @@ Result<OauthClient> oauthClient(const OauthClientIdentifier& identifier,
       {
          result.tokenEndpointAuthMethod = TokenEndpointAuthMethod::ClientSecretBasic;
       }
-      row++;
-      break;
+
+      return result;
    }
-   if (row != rows.end())
-      LOG_WARNING_MESSAGE("Multiple OAuth clients found for identifier " + identifierStr +
-                        ". Returning the first one found.");
 
    return result;
 }
@@ -1714,7 +1698,7 @@ void handleExchangeOAuthCode(const std::string& username,
       return;
    }
 
-   if (rpcRequest.kwparams.getSize() != 5 ||
+   if (rpcRequest.kwparams.getSize() != 4 ||
        !rpcRequest.kwparams.hasMember("code") ||
        !rpcRequest.kwparams["code"].isString() ||
        !rpcRequest.kwparams.hasMember("code_verifier") ||
@@ -1722,9 +1706,7 @@ void handleExchangeOAuthCode(const std::string& username,
        !rpcRequest.kwparams.hasMember("redirect_uri") ||
        !rpcRequest.kwparams["redirect_uri"].isString() ||
        !rpcRequest.kwparams.hasMember("issuer") ||
-       !rpcRequest.kwparams["issuer"].isString() ||
-       !rpcRequest.kwparams.hasMember("clientId") ||
-       !rpcRequest.kwparams["clientId"].isString())
+       !rpcRequest.kwparams["issuer"].isString())
    {
       error = systemError(boost::system::errc::protocol_error,
                           "Missing or invalid RPC parameters", ERROR_LOCATION);
@@ -1739,10 +1721,9 @@ void handleExchangeOAuthCode(const std::string& username,
    const std::string codeVerifier = rpcRequest.kwparams["code_verifier"].getString();
    const std::string redirectUri = rpcRequest.kwparams["redirect_uri"].getString();
    const std::string issuer = rpcRequest.kwparams["issuer"].getString();
-   const std::string clientId = rpcRequest.kwparams["clientId"].getString();
 
    // Look up the internal OAuth2 client credentials for this issuer.
-   auto clientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer, clientId), connection);
+   auto clientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer), connection);
    if (!clientResult)
    {
       error = clientResult.error();
@@ -1793,7 +1774,7 @@ void handleExchangeOAuthCode(const std::string& username,
       scope = result["scope"].getString();
    }
 
-   error = registerOAuthToken(username, client.integrationUuid, scope, accessToken, expiry,
+   error = registerOAuthToken(username, issuer, scope, accessToken, expiry,
                               refreshToken, connection);
    if (error)
    {

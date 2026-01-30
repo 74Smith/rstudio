@@ -150,8 +150,8 @@ json::Object customOauthToJson(const std::string& username,
       }
       integrationOut["issuer"] = issuer;
 
-      auto clientResult = openid_auth::oauthClient(
-          OauthClientIdentifier::fromIssuer(issuer, integration.clientId), connection);
+      auto clientResult =
+          openid_auth::oauthClient(OauthClientIdentifier::fromIssuer(issuer), connection);
       Error clientError;
       Error token_error;
       integrationOut["authenticated"] = false;
@@ -247,7 +247,7 @@ void setCustomOAuthIntegrations(const std::vector<custom_oauth::Section>& sectio
       }
 
       LOG_INFO_MESSAGE("Registering Custom OAuth Integration '" + integration.key +
-                       "' with issuer: " + issuer + " and client ID: " + integration.clientId);
+                       "' with issuer: " + issuer);
 
       Error error = registerOAuthClient(issuer,
                                         integration.tokenUrl,

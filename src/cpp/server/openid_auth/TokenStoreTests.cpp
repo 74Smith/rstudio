@@ -32,30 +32,6 @@ using namespace rstudio::server::test;
 
 namespace {
 
-std::string registerClientAndGetUuid(const std::string& issuer,
-                                      const std::string& clientId,
-                                      boost::shared_ptr<IConnection> connection)
-{
-   Error error = registerOAuthClient(issuer,
-                                     "https://example.com/token",
-                                     clientId,
-                                     "client_secret",
-                                     TokenEndpointAuthMethod::ClientSecretBasic,
-                                     connection);
-   if (error)
-   {
-      return "";
-   }
-
-   auto clientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer, clientId), connection);
-   if (!clientResult || !clientResult.value().exists)
-   {
-      return "";
-   }
-
-   return clientResult.value().integrationUuid;
-}
-
 void run(boost::shared_ptr<IConnection> connection)
 {
    json::Object identity;
@@ -136,9 +112,7 @@ void run(boost::shared_ptr<IConnection> connection)
 
       WHEN("An OAuth token is registered for a user")
       {
-         std::string clientUuid = registerClientAndGetUuid("issuer", "test_client_id", connection);
-         REQUIRE_FALSE(clientUuid.empty());
-         REQUIRE_FALSE(registerOAuthToken("nobody", clientUuid, "scope",
+         REQUIRE_FALSE(registerOAuthToken("nobody", "issuer", "scope",
                                           "cf9075bca107d70217d97caa344c8db1",
                                           expiry,
                                           "d78f7c0635c66b4564d13278e5a38480",
@@ -176,7 +150,7 @@ void run(boost::shared_ptr<IConnection> connection)
 
          THEN("It can be replaced for that user")
          {
-            CHECK_FALSE(registerOAuthToken("nobody", clientUuid, "scope",
+            CHECK_FALSE(registerOAuthToken("nobody", "issuer", "scope",
                                            "872efb02407248b048718f952d9e9f55",
                                            expiry,
                                            "d78f7c0635c66b4564d13278e5a38480",
@@ -246,14 +220,12 @@ void run(boost::shared_ptr<IConnection> connection)
    
       WHEN("Multiple OAuth tokens are registered for a user and issuer")
       {
-         std::string clientUuid = registerClientAndGetUuid("issuer", "test_client_id", connection);
-         REQUIRE_FALSE(clientUuid.empty());
-         REQUIRE_FALSE(registerOAuthToken("noboby", clientUuid, "scope1",
+         REQUIRE_FALSE(registerOAuthToken("noboby", "issuer", "scope1",
                                           "cf9075bca107d70217d97caa344c8db1",
                                           expiry,
                                           "d78f7c0635c66b4564d13278e5a38480",
                                           connection));
-         REQUIRE_FALSE(registerOAuthToken("noboby", clientUuid, "scope2",
+         REQUIRE_FALSE(registerOAuthToken("noboby", "issuer", "scope2",
                                           "872efb02407248b048718f952d9e9f55",
                                           expiry,
                                           "cf9075bca107d70217d97caa344c8db1",
@@ -511,13 +483,10 @@ TEST_CASE("Token Store (Valid OAuth Token for Issuer)", "[auth]")
    REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
    boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
 
-   std::string clientUuid = registerClientAndGetUuid("issuer", "test_client_id", connection);
-   REQUIRE_FALSE(clientUuid.empty());
-
    // Register a token that is expired
    boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() -
       boost::posix_time::minutes(1);
-   REQUIRE_FALSE(registerOAuthToken("nobody", clientUuid, "scope1",
+   REQUIRE_FALSE(registerOAuthToken("nobody", "issuer", "scope1",
                                     "cf9075bca107d70217d97caa344c8db1",
                                     expiry,
                                     "d78f7c0635c66b4564d13278e5a38480",
@@ -533,7 +502,7 @@ TEST_CASE("Token Store (Valid OAuth Token for Issuer)", "[auth]")
    // Register a valid token (not expired)
    expiry = boost::posix_time::second_clock::universal_time() +
       boost::posix_time::minutes(60);
-   REQUIRE_FALSE(registerOAuthToken("nobody", clientUuid, "scope2",
+   REQUIRE_FALSE(registerOAuthToken("nobody", "issuer", "scope2",
                                     "872efb02407248b048718f952d9e9f55",
                                     expiry,
                                     "cf9075bca107d70217d97caa344c8db1",
@@ -554,13 +523,10 @@ TEST_CASE("Token Store (Force Refresh)", "[auth]")
    REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
    boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
 
-   std::string clientUuid = registerClientAndGetUuid("issuer", "test_client_id", connection);
-   REQUIRE_FALSE(clientUuid.empty());
-
    // Register a token that is valid and NOT close to expiring (60 minutes from now)
    boost::posix_time::ptime futureExpiry = boost::posix_time::second_clock::universal_time() +
       boost::posix_time::minutes(60);
-   REQUIRE_FALSE(registerOAuthToken("nobody", clientUuid, "scope",
+   REQUIRE_FALSE(registerOAuthToken("nobody", "issuer", "scope",
                                     "original_token_12345",
                                     futureExpiry,
                                     "refresh_token_67890",
@@ -595,11 +561,9 @@ TEST_CASE("Token Store (Force Refresh)", "[auth]")
    CHECK(tokenData2.expiry == futureExpiry);
 
    // Test 3: Register a token that IS close to expiring (3 minutes from now)
-   std::string clientUuid2 = registerClientAndGetUuid("issuer2", "test_client_id_2", connection);
-   REQUIRE_FALSE(clientUuid2.empty());
    boost::posix_time::ptime nearExpiry = boost::posix_time::second_clock::universal_time() +
       boost::posix_time::minutes(3);
-   REQUIRE_FALSE(registerOAuthToken("nobody", clientUuid2, "scope2",
+   REQUIRE_FALSE(registerOAuthToken("nobody", "issuer2", "scope2",
                                     "expiring_token_11111",
                                     nearExpiry,
                                     "refresh_token_22222",
@@ -620,9 +584,7 @@ TEST_CASE("Token Store (Force Refresh)", "[auth]")
    CHECK(tokenData3.expiry == nearExpiry);
 
    // Test 5: With allowRefresh=false, no refresh should be attempted regardless of forceRefresh
-   std::string clientUuid3 = registerClientAndGetUuid("issuer3", "test_client_id_3", connection);
-   REQUIRE_FALSE(clientUuid3.empty());
-   REQUIRE_FALSE(registerOAuthToken("nobody", clientUuid3, "scope3",
+   REQUIRE_FALSE(registerOAuthToken("nobody", "issuer3", "scope3",
                                     "no_refresh_token_99999",
                                     futureExpiry,
                                     "refresh_token_88888",
@@ -1210,11 +1172,9 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
 
       // Now, register a token and it should become available.
 
-      std::string clientUuid = registerClientAndGetUuid("issuer", "test_client_id", connection);
-      REQUIRE_FALSE(clientUuid.empty());
       boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
          boost::posix_time::minutes(60);
-      REQUIRE_FALSE(registerOAuthToken("nobody", clientUuid, "scope",
+      REQUIRE_FALSE(registerOAuthToken("nobody", "issuer", "scope",
                                        "cf9075bca107d70217d97caa344c8db1",
                                        expiry,
                                        "d78f7c0635c66b4564d13278e5a38480",
@@ -1286,11 +1246,9 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       CHECK(!rpcResponse.result().getBool());
 
       // Register a token
-      std::string clientUuid = registerClientAndGetUuid("issuer", "test_client_id", connection);
-      REQUIRE_FALSE(clientUuid.empty());
       boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
          boost::posix_time::minutes(60);
-      REQUIRE_FALSE(registerOAuthToken("nobody", clientUuid, "scope",
+      REQUIRE_FALSE(registerOAuthToken("nobody", "issuer", "scope",
                                        "token123",
                                        expiry,
                                        "refresh456",
@@ -1370,7 +1328,7 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       // Register a token for this issuer
       boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
          boost::posix_time::minutes(60);
-      REQUIRE_FALSE(registerOAuthToken("nobody", clientUuid, "read",
+      REQUIRE_FALSE(registerOAuthToken("nobody", "https://example.com", "read",
                                        "uuid_token_789",
                                        expiry,
                                        "uuid_refresh_012",

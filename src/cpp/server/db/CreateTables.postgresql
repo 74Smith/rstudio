@@ -333,7 +333,7 @@ CREATE TABLE oauth2_clients(
    /* Unique identifier for this OAuth2 client */
    uuid VARCHAR(36) UNIQUE DEFAULT NULL,
 
-   UNIQUE (issuer, client_id)
+   UNIQUE (issuer)
 );
 
 /* Stores arbitrary OAuth2 tokens on behalf of users */
@@ -362,7 +362,7 @@ CREATE TABLE oauth2_tokens(
    /* Foreign key constraint linking oauth2_tokens to oauth2_clients */
    FOREIGN KEY (client_uuid) REFERENCES oauth2_clients(uuid) ON DELETE CASCADE,
 
-   UNIQUE (user_name, client_uuid, token_scope)
+   UNIQUE (user_name, issuer, token_scope)
 );
 
 /* Index for quickly looking up tokens by client UUID */
@@ -788,4 +788,4 @@ CREATE TABLE IF NOT EXISTS rpc_cookies (
    FOREIGN KEY (refresh_token_key) REFERENCES session_refresh_tokens(refresh_token_key) ON DELETE CASCADE 
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20260126142858986703000', 'Apple Blossom');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20251216223133507825000', 'Apple Blossom');

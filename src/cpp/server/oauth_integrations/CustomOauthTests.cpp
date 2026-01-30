@@ -294,13 +294,8 @@ TEST_CASE("customOauthToJson", "[oauth][json]")
           boost::posix_time::second_clock::universal_time() + boost::posix_time::minutes(60);
       std::string issuer = calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl);
 
-      auto oauthClientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer, section.clientId), connection);
-      REQUIRE(oauthClientResult);
-      REQUIRE(oauthClientResult.value().exists);
-      std::string clientUuid = oauthClientResult.value().integrationUuid;
-
       REQUIRE_FALSE(registerOAuthToken("testuser",
-                                       clientUuid,
+                                       issuer,
                                        "read write",
                                        "test-access-token",
                                        expiry,
