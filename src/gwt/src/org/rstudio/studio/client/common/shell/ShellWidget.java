@@ -23,6 +23,7 @@ import org.rstudio.core.client.ConsoleOutputWriter;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.JsVector;
 import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.AnimationFrameThrottledCommand;
 import org.rstudio.core.client.TimeBufferedCommand;
 import org.rstudio.core.client.VirtualConsole;
 import org.rstudio.core.client.dom.DOMRect;
@@ -121,7 +122,6 @@ public class ShellWidget extends Composite implements ShellDisplay,
       if (prefs_ != null)
       {
          syncOutputStyles();
-         prefs_.consoleSoftWrap().addValueChangeHandler(event -> syncOutputStyles());
       }
 
       pendingInput_ = new PreWidget();
@@ -146,7 +146,7 @@ public class ShellWidget extends Composite implements ShellDisplay,
 
       input_.addClickHandler(secondaryInputHandler);
       
-      WindowEx.addBlurHandler((BlurEvent event) ->
+      windowBlurHandler_ = WindowEx.addBlurHandler((BlurEvent event) ->
       {
          // https://github.com/rstudio/rstudio/issues/1638
          ignoreNextFocus_ = true;
@@ -283,10 +283,10 @@ public class ShellWidget extends Composite implements ShellDisplay,
       scrollPanel_.addKeyDownHandler(secondaryInputHandler);
       secondaryInputHandler.setInput(editor);
 
-      resizeCommand_ = new TimeBufferedCommand(5)
+      resizeCommand_ = new AnimationFrameThrottledCommand()
       {
          @Override
-         protected void performAction(boolean shouldSchedulePassive)
+         protected void performAction()
          {
             scrollPanel_.onContentSizeChanged();
             if (!DomUtils.selectionExists() && !scrollPanel_.isScrolledToBottom())
@@ -409,6 +409,12 @@ public class ShellWidget extends Composite implements ShellDisplay,
 
       ElementIds.assignElementId(this.getElement(), ElementIds.SHELL_WIDGET);
       getElement().addClassName("rstudio_shell_widget");
+
+      if (prefs_ != null && consoleSoftWrapHandler_ == null)
+      {
+         consoleSoftWrapHandler_ = prefs_.consoleSoftWrap().addValueChangeHandler(
+            event -> syncOutputStyles());
+      }
    }
 
    protected void doOnLoad()
@@ -1250,8 +1256,28 @@ public class ShellWidget extends Composite implements ShellDisplay,
       }
    }
 
+   @Override
+   protected void onUnload()
+   {
+      super.onUnload();
+
+      if (windowBlurHandler_ != null)
+      {
+         windowBlurHandler_.removeHandler();
+         windowBlurHandler_ = null;
+      }
+
+      if (consoleSoftWrapHandler_ != null)
+      {
+         consoleSoftWrapHandler_.removeHandler();
+         consoleSoftWrapHandler_ = null;
+      }
+   }
+
    private boolean cleared_ = false;
    private boolean ignoreNextFocus_ = false;
+   private HandlerRegistration windowBlurHandler_;
+   private HandlerRegistration consoleSoftWrapHandler_;
    private final ConsoleOutputWriter output_;
    private final FindBar findBar_;
    private final PreWidget pendingInput_;
@@ -1263,7 +1289,7 @@ public class ShellWidget extends Composite implements ShellDisplay,
    protected final ClickableScrollPanel scrollPanel_;
    private final DockLayoutPanel container_;
    private final ConsoleResources.ConsoleStyles styles_;
-   private final TimeBufferedCommand resizeCommand_;
+   private final AnimationFrameThrottledCommand resizeCommand_;
    private boolean suppressPendingInput_;
    private final EventBus events_;
    private final UserPrefs prefs_;

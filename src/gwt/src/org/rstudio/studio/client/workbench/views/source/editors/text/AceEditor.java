@@ -104,6 +104,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Rendere
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Search;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Selection;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Token;
+import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceBackgroundTokenizerUpdateEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.TokenCursor;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.TokenIterator;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.spelling.CharClassifier;
@@ -366,7 +367,7 @@ public class AceEditor implements DocDisplay
 
       widget_.addFoldChangeHandler(event -> AceEditor.this.fireEvent(new FoldChangeEvent()));
 
-      events_.addHandler(EditEvent.TYPE, new EditEvent.Handler()
+      editorEventListeners_.add(events_.addHandler(EditEvent.TYPE, new EditEvent.Handler()
       {
          @Override
          public void onEdit(EditEvent event)
@@ -383,7 +384,7 @@ public class AceEditor implements DocDisplay
                });
             }
          }
-      });
+      }));
 
       addPasteHandler(event ->
       {
@@ -426,7 +427,6 @@ public class AceEditor implements DocDisplay
       {
          fixVerticalOffsetBug();
          clearLineHighlight();
-         clearGhostText();
          lastCursorChangedTime_ = System.currentTimeMillis();
       });
 
@@ -435,7 +435,6 @@ public class AceEditor implements DocDisplay
       {
          lastModifiedTime_ = System.currentTimeMillis();
          clearDebugLineHighlight();
-         clearGhostText();
       });
 
       widget_.addAttachHandler(event ->
@@ -463,6 +462,36 @@ public class AceEditor implements DocDisplay
                completionManager_ = null;
             }
 
+            if (mixins_ != null)
+            {
+               mixins_.detach();
+            }
+
+            if (bgLinkHighlighter_ != null)
+            {
+               bgLinkHighlighter_.detach();
+            }
+
+            if (bgChunkHighlighter_ != null)
+            {
+               bgChunkHighlighter_.detach();
+            }
+
+            if (diagnosticsBgPopup_ != null)
+            {
+               diagnosticsBgPopup_.detach();
+            }
+
+            if (backgroundTokenizer_ != null)
+            {
+               backgroundTokenizer_.detach();
+            }
+
+            if (monitor_ != null)
+            {
+               monitor_.detach();
+            }
+
             if (s_lastFocusedEditor == AceEditor.this)
             {
                s_lastFocusedEditor = null;
@@ -480,16 +509,16 @@ public class AceEditor implements DocDisplay
       
       // https://github.com/rstudio/rstudio/issues/13118
       setColorPreview(userPrefs_.colorPreview().getValue());
-      userPrefs_.colorPreview().addValueChangeHandler(new ValueChangeHandler<Boolean>()
+      editorEventListeners_.add(userPrefs_.colorPreview().addValueChangeHandler(new ValueChangeHandler<Boolean>()
       {
          @Override
          public void onValueChange(ValueChangeEvent<Boolean> event)
          {
             setColorPreview(event.getValue());
          }
-      });
-      
-      events_.addHandler(
+      }));
+
+      editorEventListeners_.add(events_.addHandler(
             AceEditorCommandEvent.TYPE,
             event ->
             {
@@ -530,7 +559,7 @@ public class AceEditor implements DocDisplay
                case AceEditorCommandEvent.BLOCK_OUTDENT:              blockOutdent();             break;
                case AceEditorCommandEvent.REINDENT:                   reindent();                 break;
                }
-            });
+            }));
    }
 
    public void yankRegion()
@@ -3534,6 +3563,32 @@ public class AceEditor implements DocDisplay
       return widget_.addCapturingKeyUpHandler(handler);
    }
 
+   public HandlerRegistration onTokenizerUpdate(CommandWithArg<AceBackgroundTokenizerUpdateEvent> callback)
+   {
+      final JavaScriptObject jsCallback = widget_.getEditor().addTokenizerUpdateHandler(callback);
+      return new HandlerRegistration()
+      {
+         @Override
+         public void removeHandler()
+         {
+            widget_.getEditor().removeTokenizerUpdateHandler(jsCallback);
+         }
+      };
+   }
+
+   public HandlerRegistration onAfterRender(Command callback)
+   {
+      final JavaScriptObject jsCallback = widget_.getEditor().addAfterRenderHandler(callback);
+      return new HandlerRegistration()
+      {
+         @Override
+         public void removeHandler()
+         {
+            widget_.getEditor().removeAfterRenderHandler(jsCallback);
+         }
+      };
+   }
+
    public HandlerRegistration addUndoRedoHandler(UndoRedoEvent.Handler handler)
    {
       return widget_.addUndoRedoHandler(handler);
@@ -3738,10 +3793,7 @@ public class AceEditor implements DocDisplay
    
    private void clearGhostText()
    {
-      if (widget_.getEditor().hasGhostText())
-      {
-         widget_.getEditor().removeGhostText();
-      }
+      widget_.getEditor().removeGhostText();
    }
 
    private void applyDebugLineHighlight(
@@ -4747,66 +4799,45 @@ public class AceEditor implements DocDisplay
    }
 
    /**
-    * Invalidates the tokenizer cache for a row, forcing re-tokenization
-    * on the next render. Call this before modifying tokens manually.
-    */
-   public void invalidateTokens(int row)
-   {
-      invalidateTokensImpl(widget_.getEditor(), row);
-   }
-
-   private static final native void invalidateTokensImpl(AceEditorNative editor, int row) /*-{
-      editor.session.bgTokenizer.lines[row] = null;
-   }-*/;
-
-   /**
-    * Renders tokens on a row after manual modification.
-    * Call this after modifying the token array.
+    * Re-renders tokens on a row by invalidating the cache and updating the display.
+    * Call this after adding or removing synthetic tokens to update the display.
     */
    public void renderTokens(int row)
    {
-      widget_.getEditor().getRenderer().updateLines(row, row);
+      renderTokensImpl(widget_.getEditor(), row);
    }
 
-   /**
-    * Resets tokens on a row to their original state by invalidating
-    * the cache and re-rendering. This removes any extra tokens that
-    * were manually spliced in.
-    */
-   public void resetTokens(int row)
-   {
-      invalidateTokens(row);
-      renderTokens(row);
-   }
-
-   /**
-    * Splices a token into the token array at the specified column position.
-    * This splits an existing token if necessary.
-    */
-   public void spliceToken(JsArray<Token> tokens, Token newToken, int column)
-   {
-      spliceTokenImpl(tokens, newToken, column);
-   }
-
-   private static final native void spliceTokenImpl(JsArray<Token> tokens, Token newToken, int column) /*-{
-      var l = 0;
-      for (var i = 0; i < tokens.length; i++) {
-         var token = tokens[i];
-         l += token.value.length;
-         if (column <= l) {
-            var diff = token.value.length - (l - column);
-            var before = token.value.slice(0, diff);
-            var after = token.value.slice(diff);
-            tokens.splice(i, 1,
-               {type: token.type, value: before},
-               newToken,
-               {type: token.type, value: after});
-            return;
-         }
-      }
-      // If column is past end, just append
-      tokens.push(newToken);
+   private static final native void renderTokensImpl(AceEditorNative editor, int row) /*-{
+      // Invalidate the tokenizer cache for this row
+      editor.session.bgTokenizer.lines[row] = null;
+      // Re-render the row
+      editor.renderer.updateLines(row, row);
    }-*/;
+
+   /**
+    * Registers a synthetic token that persists across re-tokenization.
+    * This ensures coordinate conversion works correctly even after document edits.
+    */
+   public void addSyntheticToken(int row, int column, String text, String type)
+   {
+      widget_.getEditor().addSyntheticToken(row, column, text, type);
+   }
+
+   /**
+    * Removes all synthetic tokens for the specified row.
+    */
+   public void removeSyntheticTokensForRow(int row)
+   {
+      widget_.getEditor().removeSyntheticTokensForRow(row);
+   }
+
+   /**
+    * Clears all synthetic tokens.
+    */
+   public void clearSyntheticTokens()
+   {
+      widget_.getEditor().clearSyntheticTokens();
+   }
 
    public double getLineHeight()
    {
@@ -4839,7 +4870,7 @@ public class AceEditor implements DocDisplay
             }
          };
 
-         editor_.addDocumentChangedHandler(event ->
+         documentChangedHandler_ = editor_.addDocumentChangedHandler(event ->
          {
             if (editor_.hasCodeModelScopeTree())
             {
@@ -4854,8 +4885,20 @@ public class AceEditor implements DocDisplay
          return row < row_;
       }
 
+      public void detach()
+      {
+         timer_.cancel();
+
+         if (documentChangedHandler_ != null)
+         {
+            documentChangedHandler_.removeHandler();
+            documentChangedHandler_ = null;
+         }
+      }
+
       private final AceEditor editor_;
       private final Timer timer_;
+      private HandlerRegistration documentChangedHandler_;
 
       private int row_ = 0;
 

@@ -325,7 +325,7 @@ bool isIndexableDocument(const boost::shared_ptr<source_database::SourceDocument
    // Allow indexing of Untitled documents if they have a known type.
    if (pDoc->isUntitled())
    {
-      std::string type = pDoc->type();
+      std::string type = pDoc->languageId();
       std::string ext = lsp::extensionFromLanguageId(type);
       return !ext.empty();
    }
@@ -350,7 +350,7 @@ FilePath paiLanguageServerPath()
       }
    }
    
-   ELOG("Posit AI Language Server not found in '{}'.", languageServerDir.getAbsolutePath());
+   WLOG("Posit AI Language Server not found in '{}'.", languageServerDir.getAbsolutePath());
    return FilePath();
 }
 
@@ -430,6 +430,10 @@ FilePath assistantLanguageServerPath(const std::string& assistantType)
    else if (assistant == kAssistantCopilot)
    {
       return copilotLanguageServerPath();
+   }
+   else if (assistant == kAssistantNone)
+   {
+      return FilePath();
    }
    else
    {
@@ -1348,7 +1352,7 @@ void syncOpenDocuments()
       std::string languageId;
       if (pDoc->isUntitled())
       {
-         languageId = pDoc->type();
+         languageId = pDoc->languageId();
       }
       else
       {
@@ -2230,10 +2234,7 @@ Error assistantDidAcceptCompletion(const json::JsonRpcRequest& request,
 {
    // Make sure assistant is running
    if (!ensureAgentRunning())
-   {
-      // nothing to do if we can't connect to the agent
       return Success();
-   }
 
    // Read params
    json::Object completionCommandJson;
