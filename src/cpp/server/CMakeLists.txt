@@ -600,6 +600,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      rstudio-server-core
      rstudio-monitor
      prometheus-cpp::core
+     gtest_main
      ${SOCI_LIBRARIES}
      ${SERVER_SYSTEM_LIBRARIES}
   )

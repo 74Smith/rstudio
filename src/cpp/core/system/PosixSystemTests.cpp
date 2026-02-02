@@ -100,7 +100,9 @@ test_context("PosixSystemTests")
       }
       else
       {
-         // we now have a subprocess
+         // we now have a subprocess, need a slight pause to allow system tables to
+         // catch up
+         ::sleep(1);
          std::vector<SubprocInfo> children = getSubprocessesViaPgrep(getpid());
          expect_true(children.size() >= 1);
          if (children.size() >= 1)

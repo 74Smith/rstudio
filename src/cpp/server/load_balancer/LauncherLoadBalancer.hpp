@@ -18,6 +18,8 @@
 
 #include <boost/function.hpp>
 #include <core/http/AsyncClient.hpp>
+#include <core/Result.hpp>
+#include <server_core/FileReader.hpp>
 
 namespace rstudio {
 namespace core {
@@ -28,6 +30,17 @@ namespace core {
 namespace rstudio {
 namespace server {
 namespace load_balancer {
+
+struct IAuditedJobsConfig
+{
+   virtual ~IAuditedJobsConfig() = default;
+   virtual bool isEnabled() const = 0;
+   virtual std::string getPrivateKeyPath() const = 0;
+};
+
+core::Result<std::string> initAuditedJobsKeyImpl(
+   const IAuditedJobsConfig& config,
+   const server_core::IFileReader& fileReader);
 
 void monitorLauncher();
 void syncLauncherLoadBalancerNodeState(const boost::function<void()>& onSuccess = boost::function<void()>(),

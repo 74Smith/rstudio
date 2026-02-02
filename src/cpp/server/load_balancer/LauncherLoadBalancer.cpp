@@ -25,6 +25,7 @@
 
 #include <server_core/launcher/LauncherConstants.hpp>
 #include <server_core/AuditDatabase.hpp>
+#include <server_core/FileReader.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
@@ -55,6 +56,19 @@ namespace server {
 namespace load_balancer {
 
 using ExecutorWorkGuard = boost::asio::executor_work_guard<boost::asio::io_context::executor_type>;
+class ServerAuditedJobsConfig : public IAuditedJobsConfig
+{
+public:
+   bool isEnabled() const override
+   {
+      return getServerBoolOption(kAuditedJobs);
+   }
+
+   std::string getPrivateKeyPath() const override
+   {
+      return getServerStringOption(kAuditedJobsPrivateKeyPath);
+   }
+};
 
 namespace {
 
@@ -563,22 +577,41 @@ void handleJobStatusMessage(const json::Object& jobStatusMessage)
 }
 } // anonymous namespace
 
+// Outside anonymous namespace - defined at namespace scope for test access
+Result<std::string> initAuditedJobsKeyImpl(
+   const IAuditedJobsConfig& config,
+   const server_core::IFileReader& fileReader)
+{
+   if (!config.isEnabled())
+   {
+      LOG_DEBUG_MESSAGE("Audited jobs not enabled. Skipping private key initialization");
+      return std::string();
+   }
+
+   std::string auditedJobKeyPath = config.getPrivateKeyPath();
+   LOG_DEBUG_MESSAGE("Audited jobs enabled. Initializing private key from path " + auditedJobKeyPath);
+
+   auto result = fileReader.readString(auditedJobKeyPath);
+   if (!result)
+   {
+      Error error = result.error();
+      error.addProperty("description", "Could not read audited-jobs-private-key-path file: " + auditedJobKeyPath);
+      return core::Unexpected(error);
+   }
+
+   return result.value();
+}
+
 void initAuditedJobsKey()
 {
-   std::string auditedJobKeyPath = getServerStringOption(kAuditedJobsPrivateKeyPath);
+   ServerAuditedJobsConfig config;
+   server_core::FileSystemReader fileReader;
 
-   std::string newValue;
-   Error error = core::readStringFromFile(FilePath(auditedJobKeyPath), &newValue);
-   if (error)
-   {
-      if (s_auditedJobsKey.empty())
-         error.addProperty("description", "Could not read audited-jobs-private-key-path file: " + auditedJobKeyPath);
-      else
-         error.addProperty("description", "Could not reload audited-jobs-private-key-path file: " + auditedJobKeyPath);
-      LOG_ERROR(error);
-   }
+   auto result = initAuditedJobsKeyImpl(config, fileReader);
+   if (!result)
+      LOG_ERROR(result.error());
    else
-      s_auditedJobsKey = newValue;
+      s_auditedJobsKey = result.value();
 }
 
 // Added for testability - Extract the job output truncation logic into a separate function
