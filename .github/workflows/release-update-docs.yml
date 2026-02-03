@@ -4,22 +4,60 @@ on:
   workflow_dispatch:
     inputs:
       os-version:
-        description: 'RStudio version (e.g., 2026.01.0+392)'
+        description: "RStudio version (e.g., 2026.01.0+392)"
         required: true
         type: string
       pro-version:
-        description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+        description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
         required: true
         type: string
       dry-run:
-        description: 'Run in dry-run mode (tests only, no PR)'
+        description: "Run in dry-run mode (tests only, no PR)"
         required: false
         type: boolean
         default: true
       reviewers:
-        description: 'Comma-separated list of GitHub usernames to request review from'
+        description: "Comma-separated list of GitHub usernames to request review from"
         required: false
         type: string
+  workflow_call:
+    inputs:
+      os-version:
+        description: "RStudio version (e.g., 2026.01.0+392)"
+        required: true
+        type: string
+      pro-version:
+        description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
+        required: true
+        type: string
+      dry-run:
+        description: "Run in dry-run mode (tests only, no PR)"
+        required: false
+        type: boolean
+        default: true
+      reviewers:
+        description: "Comma-separated list of GitHub usernames to request review from"
+        required: false
+        type: string
+      workflow-ref:
+        description: "Git ref to checkout for workflow actions"
+        required: false
+        type: string
+    outputs:
+      pr-url:
+        description: "URL of the created pull request"
+        value: ${{ jobs.release-update-docs.outputs.pr-url }}
+      pr-number:
+        description: "Number of the created pull request"
+        value: ${{ jobs.release-update-docs.outputs.pr-number }}
+      result-url:
+        description: "URL of the created PR or the repository pulls page in dry-run mode"
+        value: ${{ jobs.release-update-docs.outputs.result-url }}
+    secrets:
+      RELEASE_APP_ID:
+        required: true
+      RELEASE_APP_PRIVATE_KEY:
+        required: true
 
 permissions:
   contents: write
@@ -31,6 +69,7 @@ jobs:
     outputs:
       pr-url: ${{ steps.create-pr.outputs.pull-request-url }}
       pr-number: ${{ steps.create-pr.outputs.pull-request-number }}
+      result-url: ${{ steps.set-result-url.outputs.url }}
     steps:
       - name: Generate GitHub App token
         id: app-token
@@ -44,6 +83,7 @@ jobs:
       - name: Check out rstudio-pro repository (for actions)
         uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.workflow-ref }}
           path: rstudio-pro
 
       - name: Check out docs.rstudio.com repository
@@ -99,7 +139,7 @@ jobs:
             - Added version section to supported-versions/rstudio.md
           branch: update-workbench-docs-${{ steps.sanitize.outputs.branch_suffix }}
           delete-branch: true
-          title: 'Update RStudio docs to version ${{ inputs.os-version }} / ${{ inputs.pro-version }}'
+          title: "Update RStudio docs to version ${{ inputs.os-version }} / ${{ inputs.pro-version }}"
           body: |
             ## Version Documentation Update
 
@@ -125,3 +165,13 @@ jobs:
           labels: |
             automated
           reviewers: ${{ inputs.reviewers }}
+
+      - name: Set result URL
+        id: set-result-url
+        run: |
+          if [ "${{ inputs.dry-run }}" = "true" ]; then
+            echo "url=https://github.com/rstudio/docs.rstudio.com/pulls" >> $GITHUB_OUTPUT
+          else
+            echo "url=${{ steps.create-pr.outputs.pull-request-url }}" >> $GITHUB_OUTPUT
+          fi
+

@@ -1,0 +1,368 @@
+name: Release Open PRs
+
+on:
+  workflow_dispatch:
+    inputs:
+      pro-version:
+        description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
+        required: true
+        type: string
+      os-version:
+        description: "RStudio OS version (e.g., 2026.01.0+392) - optional, will be derived from pro-version if not provided"
+        required: false
+        type: string
+      current-release-branch:
+        description: "Current release branch name (e.g., cherry-blossom)"
+        required: true
+        type: string
+      next-release-branch:
+        description: "Next release branch name (e.g., ghost-orchid)"
+        required: true
+        type: string
+      test-branch-name-override:
+        description: "Override the branch name used for testing (for rstudio steps)"
+        required: false
+        type: string
+      license-manager-version:
+        description: "License Manager version (optional, e.g., 2026.01.0+392.pro5)"
+        required: false
+        type: string
+      dry-run:
+        description: "Run in dry-run mode: runs all steps and their tests, but skips create PRs or publishing to various cloud services"
+        required: false
+        type: boolean
+        default: true
+      os-tag-commit:
+        description: "The Open Source commit to tag with the release version"
+        required: false
+        type: string
+      pro-tag-commit:
+        description: "The Pro commit to tag with the release version"
+        required: false
+        type: string
+      reviewers:
+        description: "Comma-separated list of GitHub usernames to request review from for PRs"
+        required: false
+        type: string
+  push:
+    branches:
+      - "gha/run-release-script"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      pro-version: ${{ steps.set-values.outputs.pro_version }}
+      os-version: ${{ steps.set-values.outputs.os_version }}
+      current-release-branch: ${{ steps.set-values.outputs.current_branch }}
+      next-release-branch: ${{ steps.set-values.outputs.next_branch }}
+      dry-run: ${{ steps.set-values.outputs.dry_run }}
+      reviewers: ${{ steps.set-values.outputs.reviewers }}
+      license-manager-version: ${{ steps.set-values.outputs.license_manager_version }}
+      # workflow-ref: ${{ steps.set-values.outputs.workflow_ref }}
+    steps:
+      - name: Check out rstudio-pro repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compute and set all values
+        id: set-values
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            # Use test values for push trigger
+            PRO_VERSION="2185.04.0+999.pro99"
+            CURRENT_BRANCH="main"
+            NEXT_BRANCH="globemaster-allium"
+            DRY_RUN="true"
+            REVIEWERS=""
+            LICENSE_MANAGER_VERSION="$PRO_VERSION"
+          else
+            # Use workflow_dispatch inputs
+            PRO_VERSION="${{ inputs.pro-version }}"
+            CURRENT_BRANCH="${{ inputs.current-release-branch }}"
+            NEXT_BRANCH="${{ inputs.next-release-branch }}"
+            DRY_RUN="${{ inputs.dry-run }}"
+            REVIEWERS="${{ inputs.reviewers }}"
+            LICENSE_MANAGER_VERSION="${{ inputs.license-manager-version }}"
+            if [ -z "$LICENSE_MANAGER_VERSION" ]; then
+              LICENSE_MANAGER_VERSION="$PRO_VERSION"
+            fi
+          fi
+
+          # Compute OS version
+          if [ -n "${{ inputs.os-version }}" ] && [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            OS_VERSION="${{ inputs.os-version }}"
+            echo "Using provided OS version: $OS_VERSION"
+          else
+            OS_VERSION=$(python3 -c "
+          import sys
+          sys.path.insert(0, '.github/actions/release')
+          from version_utils import parse_pro_version
+
+          pro_ver = parse_pro_version('$PRO_VERSION')
+          os_version = f'{pro_ver.short_version}+{pro_ver.build_number}'
+          print(os_version)
+          ")
+            echo "Derived OS version: $OS_VERSION from Pro version: $PRO_VERSION"
+          fi
+
+          # Capture the current branch/ref for workflow calls
+          WORKFLOW_REF="${{ github.ref }}"
+          echo "Using workflow ref: $WORKFLOW_REF"
+
+          echo "pro_version=$PRO_VERSION" >> $GITHUB_OUTPUT
+          echo "os_version=$OS_VERSION" >> $GITHUB_OUTPUT
+          echo "current_branch=$CURRENT_BRANCH" >> $GITHUB_OUTPUT
+          echo "next_branch=$NEXT_BRANCH" >> $GITHUB_OUTPUT
+          echo "dry_run=$DRY_RUN" >> $GITHUB_OUTPUT
+          echo "reviewers=$REVIEWERS" >> $GITHUB_OUTPUT
+          echo "license_manager_version=$LICENSE_MANAGER_VERSION" >> $GITHUB_OUTPUT
+          echo "workflow_ref=$WORKFLOW_REF" >> $GITHUB_OUTPUT
+
+  cloudsmith-upload:
+    needs: setup
+    uses: ./.github/workflows/release-cloudsmith-upload.yml
+    with:
+      os-version: ${{ needs.setup.outputs.os-version }}
+      pro-version: ${{ needs.setup.outputs.pro-version }}
+      current-release-branch: ${{ needs.setup.outputs.current-release-branch }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
+    secrets:
+      CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
+
+  update-docs:
+    needs: setup
+    uses: ./.github/workflows/release-update-docs.yml
+    with:
+      os-version: ${{ needs.setup.outputs.os-version }}
+      pro-version: ${{ needs.setup.outputs.pro-version }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      reviewers: ${{ needs.setup.outputs.reviewers }}
+      workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  update-rstudio-web:
+    needs: setup
+    uses: ./.github/workflows/release-update-rstudio-web.yml
+    with:
+      os-version: ${{ needs.setup.outputs.os-version }}
+      pro-version: ${{ needs.setup.outputs.pro-version }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      reviewers: ${{ needs.setup.outputs.reviewers }}
+      workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  update-rstudio-pro:
+    needs: setup
+    uses: ./.github/workflows/release-update-rstudio-pro.yml
+    with:
+      os-version: ${{ needs.setup.outputs.os-version }}
+      pro-version: ${{ needs.setup.outputs.pro-version }}
+      current-release-branch: ${{ needs.setup.outputs.current-release-branch }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      reviewers: ${{ needs.setup.outputs.reviewers }}
+      workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
+
+  update-aws-main:
+    needs: setup
+    uses: ./.github/workflows/release-update-aws-main.yml
+    with:
+      pro-version: ${{ needs.setup.outputs.pro-version }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      reviewers: ${{ needs.setup.outputs.reviewers }}
+      workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  update-dailies:
+    needs: setup
+    uses: ./.github/workflows/release-update-dailies.yml
+    with:
+      pro-version: ${{ needs.setup.outputs.pro-version }}
+      current-release-branch: ${{ needs.setup.outputs.current-release-branch }}
+      next-release-branch: ${{ needs.setup.outputs.next-release-branch }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      reviewers: ${{ needs.setup.outputs.reviewers }}
+      workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  update-helm:
+    needs: setup
+    uses: ./.github/workflows/release-update-helm.yml
+    with:
+      os-version: ${{ needs.setup.outputs.os-version }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      reviewers: ${{ needs.setup.outputs.reviewers }}
+      workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  update-docker-products:
+    needs: setup
+    uses: ./.github/workflows/release-update-docker-products.yml
+    with:
+      pro-version: ${{ needs.setup.outputs.pro-version }}
+      license-manager-version: ${{ needs.setup.outputs.license-manager-version }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      reviewers: ${{ needs.setup.outputs.reviewers }}
+      workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  generate-sbom:
+    needs: setup
+    uses: ./.github/workflows/release-generate-sbom.yml
+    with:
+      version: ${{ needs.setup.outputs.pro-version }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      reviewers: ${{ needs.setup.outputs.reviewers }}
+      workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+  summary:
+    needs:
+      - setup
+      - cloudsmith-upload
+      - update-docs
+      - update-rstudio-web
+      - update-rstudio-pro
+      - update-aws-main
+      - update-dailies
+      - update-helm
+      - update-docker-products
+      - generate-sbom
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Debug Job Outputs
+        run: |
+          echo "=== Debug: Job Results and Outputs ==="
+          echo ""
+          echo "cloudsmith-upload:"
+          echo "  result: ${{ needs.cloudsmith-upload.result }}"
+          echo "  outputs: ${{ toJSON(needs.cloudsmith-upload.outputs) }}"
+          echo ""
+          echo "update-docs:"
+          echo "  result: ${{ needs.update-docs.result }}"
+          echo "  outputs: ${{ toJSON(needs.update-docs.outputs) }}"
+          echo ""
+          echo "update-rstudio-web:"
+          echo "  result: ${{ needs.update-rstudio-web.result }}"
+          echo "  outputs: ${{ toJSON(needs.update-rstudio-web.outputs) }}"
+          echo ""
+          echo "update-rstudio-pro:"
+          echo "  result: ${{ needs.update-rstudio-pro.result }}"
+          echo "  outputs: ${{ toJSON(needs.update-rstudio-pro.outputs) }}"
+          echo ""
+          echo "update-aws-main:"
+          echo "  result: ${{ needs.update-aws-main.result }}"
+          echo "  outputs: ${{ toJSON(needs.update-aws-main.outputs) }}"
+          echo ""
+          echo "update-dailies:"
+          echo "  result: ${{ needs.update-dailies.result }}"
+          echo "  outputs: ${{ toJSON(needs.update-dailies.outputs) }}"
+          echo ""
+          echo "update-helm:"
+          echo "  result: ${{ needs.update-helm.result }}"
+          echo "  outputs: ${{ toJSON(needs.update-helm.outputs) }}"
+          echo ""
+          echo "update-docker-products:"
+          echo "  result: ${{ needs.update-docker-products.result }}"
+          echo "  outputs: ${{ toJSON(needs.update-docker-products.outputs) }}"
+          echo ""
+          echo "generate-sbom:"
+          echo "  result: ${{ needs.generate-sbom.result }}"
+          echo "  outputs: ${{ toJSON(needs.generate-sbom.outputs) }}"
+          echo ""
+          echo "=== End Debug ==="
+
+      - name: Display Results Summary
+        run: |
+          echo "# Release Workflow Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## Configuration" >> $GITHUB_STEP_SUMMARY
+          echo "- **Pro Version**: ${{ needs.setup.outputs.pro-version }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **OS Version**: ${{ needs.setup.outputs.os-version }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Current Release Branch**: ${{ needs.setup.outputs.current-release-branch }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Next Release Branch**: ${{ needs.setup.outputs.next-release-branch }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Dry Run**: ${{ needs.setup.outputs.dry-run }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          echo "| Step | Status | Link |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|--------|------|" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ needs.cloudsmith-upload.result }}" = "success" ]; then
+            echo "| **Cloudsmith Upload** | ✓ | [${{ needs.cloudsmith-upload.outputs.result-url }}](${{ needs.cloudsmith-upload.outputs.result-url }}) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **Cloudsmith Upload** | × | Failed |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.update-docs.result }}" = "success" ]; then
+            echo "| **docs.rstudio.com** | ✓ | [${{ needs.update-docs.outputs.result-url }}](${{ needs.update-docs.outputs.result-url }}) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **docs.rstudio.com** | × | Failed |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.update-rstudio-web.result }}" = "success" ]; then
+            echo "| **rstudio-web** | ✓ | [${{ needs.update-rstudio-web.outputs.result-url }}](${{ needs.update-rstudio-web.outputs.result-url }}) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **rstudio-web** | × | Failed |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.update-rstudio-pro.result }}" = "success" ]; then
+            echo "| **rstudio-pro** | ✓ | [${{ needs.update-rstudio-pro.outputs.result-url }}](${{ needs.update-rstudio-pro.outputs.result-url }}) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **rstudio-pro** | × | Failed |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.update-aws-main.result }}" = "success" ]; then
+            echo "| **aws-main** | ✓ | [${{ needs.update-aws-main.outputs.result-url }}](${{ needs.update-aws-main.outputs.result-url }}) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **aws-main** | × | Failed |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.update-dailies.result }}" = "success" ]; then
+            echo "| **latest-builds (dailies)** | ✓ | [${{ needs.update-dailies.outputs.result-url }}](${{ needs.update-dailies.outputs.result-url }}) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **latest-builds (dailies)** | × | Failed |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.update-helm.result }}" = "success" ]; then
+            echo "| **helm** | ✓ | [${{ needs.update-helm.outputs.result-url }}](${{ needs.update-helm.outputs.result-url }}) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **helm** | × | Failed |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.update-docker-products.result }}" = "success" ]; then
+            echo "| **rstudio-docker-products** | ✓ | [${{ needs.update-docker-products.outputs.result-url }}](${{ needs.update-docker-products.outputs.result-url }}) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **rstudio-docker-products** | × | Failed |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.generate-sbom.result }}" = "success" ]; then
+            echo "| **Generate SBOM** | ✓ | [${{ needs.generate-sbom.outputs.result-url }}](${{ needs.generate-sbom.outputs.result-url }}) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **Generate SBOM** | × | Failed |" >> $GITHUB_STEP_SUMMARY
+          fi

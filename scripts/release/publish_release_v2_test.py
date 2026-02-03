@@ -7,21 +7,12 @@ from unittest.mock import MagicMock, patch
 
 from publish_release_v2 import (
     # CONSTANTS
-    RSTUDIO_RELEASE_NOTES_PATH,    DOCS_VARS_PATH,    DASH_COM_BUILDS_PATH,    # FUNCTIONS - Branch names
+    DASH_COM_BUILDS_PATH,    # FUNCTIONS - Branch names
     get_rstudio_dash_com_branch_name,
-    get_rstudio_branch_name,
-    get_rstudio_pro_admin_guide_branch_name,
-    get_docs_branch_name,
-    get_rstudio_aws_main_branch_name,
-    get_rstudio_latest_builds_branch_name,
     # FUNCTIONS - rstudio-com
     rstudio_dash_com_clone,
     rstudio_dash_com_checkout,    rstudio_dash_com_update_builds,    rstudio_dash_com_open_pr,    # FUNCTIONS - rstudio release notes
-    rstudio_checkout_hash,    rstudio_update_release_notes,    # FUNCTIONS - rstudio-pro admin guide
-    rstudio_pro_update_admin_guide_slurm_integration,    # FUNCTIONS - docs.rstudio.com
-    rstudio_docs_update_vars,    # FUNCTIONS - aws-main
-    rstudio_aws_main_update_redirects,    # FUNCTIONS - latest-builds
-    rstudio_latest_builds_create_release_file,    # FUNCTIONS - tagging
+    rstudio_checkout_hash,    # FUNCTIONS - rstudio-pro admin guide
     rstudio_check_tag_commit,    rstudio_tag,    rstudio_push_tag,    # FUNCTIONS - escrow
     escrow_source_code,    # CLASSES
     PRTracker,
@@ -104,7 +95,6 @@ def test_print_pr_summary_with_prs_normal(capsys):
 # BRANCH NAME TESTS
 # **********************************
 
-
 @pytest.mark.parametrize(
     ("release", "expected"),
     [
@@ -115,66 +105,9 @@ def test_print_pr_summary_with_prs_normal(capsys):
 def test_get_rstudio_dash_com_branch_name(release, expected):
     assert get_rstudio_dash_com_branch_name(release) == expected
 
-
-@pytest.mark.parametrize(
-    ("release", "expected"),
-    [
-        pytest.param("2024.12.0+100.pro1", "workbench-ide-2024.12.0-release-notes", id="valid"),
-        pytest.param("2023.03.0+386.pro2", "workbench-ide-2023.03.0-release-notes", id="valid2"),
-    ],
-)
-def test_get_rstudio_branch_name(release, expected):
-    assert get_rstudio_branch_name(release) == expected
-
-
-@pytest.mark.parametrize(
-    ("release", "expected"),
-    [
-        pytest.param("2024.12.0+100.pro1", "workbench-2024.12.0-admin-guide-updates", id="valid"),
-        pytest.param("2023.03.0+386.pro2", "workbench-2023.03.0-admin-guide-updates", id="valid2"),
-    ],
-)
-def test_get_rstudio_pro_admin_guide_branch_name(release, expected):
-    assert get_rstudio_pro_admin_guide_branch_name(release) == expected
-
-
-@pytest.mark.parametrize(
-    ("release", "expected"),
-    [
-        pytest.param("2024.12.0+100.pro1", "workbench-ide-2024.12.0-docs", id="valid"),
-        pytest.param("2023.03.0+386.pro2", "workbench-ide-2023.03.0-docs", id="valid2"),
-    ],
-)
-def test_get_docs_branch_name(release, expected):
-    assert get_docs_branch_name(release) == expected
-
-
-@pytest.mark.parametrize(
-    ("release", "expected"),
-    [
-        pytest.param("2024.12.0+100.pro1", "workbench-ide-2024.12.0-rstudio-aws-main", id="valid"),
-        pytest.param("2023.03.0+386.pro2", "workbench-ide-2023.03.0-rstudio-aws-main", id="valid2"),
-    ],
-)
-def test_get_rstudio_aws_main_branch_name(release, expected):
-    assert get_rstudio_aws_main_branch_name(release) == expected
-
-
-@pytest.mark.parametrize(
-    ("release", "expected"),
-    [
-        pytest.param("2024.12.0+100.pro1", "2024.12.0+100.pro1-release", id="valid"),
-        pytest.param("2023.03.0+386.pro2", "2023.03.0+386.pro2-release", id="valid2"),
-    ],
-)
-def test_get_rstudio_latest_builds_branch_name(release, expected):
-    assert get_rstudio_latest_builds_branch_name(release) == expected
-
-
 # **********************************
 # RSTUDIO-DASH-COM TESTS
 # **********************************
-
 
 def test_rstudio_dash_com_clone():
     output_writer = mock_output_writer()
@@ -317,203 +250,7 @@ def test_rstudio_checkout_hash_dry_run():
     output_writer.success.assert_called_once_with("[SKIPPED]")
 
 
-def test_rstudio_update_release_notes():
-    output_writer = mock_output_writer()
-    release = "2024.12.0+100.pro1"
-    current_release_branch = "test-flower"
 
-    # Create temp files for release notes and news file
-    release_notes_tmp = tempfile.NamedTemporaryFile(delete=False, mode='w')
-    news_tmp = tempfile.NamedTemporaryFile(delete=False, mode='w')
-
-    try:
-        # Write initial content
-        release_notes_tmp.write(
-            'This page provides the release notes associated with each release of RStudio and Posit Workbench. '
-            'Please contact customer support (<a href="mailto:support@posit.co">support@posit.co</a>) for questions '
-            'about the described changes.\n'
-        )
-        release_notes_tmp.close()
-
-        news_tmp.write("Release Notes\n\nNew feature 1\nNew feature 2\n")
-        news_tmp.close()
-
-        local_repo = LocalRepo("test/repo", "main")
-
-        def file_path_side_effect(path: str) -> str:
-            if "index.qmd" in path:
-                return release_notes_tmp.name
-            else:
-                return news_tmp.name
-
-        local_repo.file_path = MagicMock(side_effect=file_path_side_effect)
-
-        rstudio_update_release_notes(output_writer, 1, local_repo, release, current_release_branch)
-
-        with open(release_notes_tmp.name, 'r') as f:
-            content = f.read()
-
-        assert "## 2024.12.0" in content
-        assert "test flower" in content.lower()  # current_release_branch_pretty converts "test-flower" to "Test Flower"
-        assert "New feature 1" in content
-
-    finally:
-        import os
-        os.unlink(release_notes_tmp.name)
-        os.unlink(news_tmp.name)
-
-    output_writer.begin.assert_called_once_with(1, f"Updating {RSTUDIO_RELEASE_NOTES_PATH}")
-    output_writer.success.assert_called_once_with()
-
-
-# **********************************
-# RSTUDIO-PRO ADMIN GUIDE TESTS
-# **********************************
-
-
-def test_rstudio_pro_update_admin_guide_slurm_integration():
-    output_writer = mock_output_writer()
-    release = "2024.12.0+100.pro1"
-    current_release_branch = "test-flower"
-
-    slurm_tmp = tempfile.NamedTemporaryFile(delete=False, mode='w')
-    try:
-        slurm_tmp.write("Some content\nexport PWB_VERSION=2023.03.0-386.pro1\nMore content\n")
-        slurm_tmp.close()
-
-        local_repo = LocalRepo("test/repo", "main")
-        local_repo.file_path = MagicMock(return_value=slurm_tmp.name)
-
-        rstudio_pro_update_admin_guide_slurm_integration(output_writer, 1, local_repo, release, current_release_branch)
-
-        with open(slurm_tmp.name, 'r') as f:
-            content = f.read()
-
-        assert "export PWB_VERSION=2024.12.0-100.pro1" in content
-        assert "2023.03.0" not in content
-
-    finally:
-        import os
-        os.unlink(slurm_tmp.name)
-
-    output_writer.begin.assert_called_once()
-    output_writer.success.assert_called_once_with()
-
-
-# **********************************
-# DOCS.RSTUDIO.COM TESTS
-# **********************************
-
-
-def test_rstudio_docs_update_vars():
-    output_writer = mock_output_writer()
-    release = "2024.12.0+100.pro1"
-
-    contents = b"""rsp:
-  version: 2023.03.0+386.pro1
-  fileversion: 2023.03.0-386.pro1
-  versionNumber: 2023.03.0
-"""
-
-    expected = {
-        "rsp": {
-            "version": "2024.12.0+100.pro1",
-            "fileversion": "2024.12.0-100.pro1",
-            "versionNumber": "2024.12.0",
-        },
-    }
-
-    local_repo = LocalRepo("test/repo", "main")
-    tmp = tempfile.NamedTemporaryFile(delete=False, mode='w+b')
-    try:
-        tmp.write(contents)
-        tmp.close()
-        local_repo.file_path = MagicMock(return_value=tmp.name)
-        rstudio_docs_update_vars(output_writer, 1, local_repo, release)
-
-        with open(tmp.name, 'r') as f:
-            actual = yaml.safe_load(f)
-
-        assert expected == actual
-    finally:
-        import os
-        os.unlink(tmp.name)
-
-    output_writer.begin.assert_called_once_with(1, f"Updating {DOCS_VARS_PATH}")
-    output_writer.success.assert_called_once_with()
-
-
-# **********************************
-# AWS-MAIN TESTS
-# **********************************
-
-
-def test_rstudio_aws_main_update_redirects():
-    output_writer = mock_output_writer()
-    release = "2024.12.0+100.pro1"
-
-    redirects_tmp = tempfile.NamedTemporaryFile(delete=False, mode='w')
-    try:
-        redirects_tmp.write('[\n  {\n    "workbench_version": "2023.03.0"\n  }\n]\n')
-        redirects_tmp.close()
-
-        local_repo = LocalRepo("test/repo", "main")
-        local_repo.file_path = MagicMock(return_value=redirects_tmp.name)
-
-        rstudio_aws_main_update_redirects(output_writer, 1, local_repo, release)
-
-        with open(redirects_tmp.name, 'r') as f:
-            content = f.read()
-
-        assert "2024.12.0" in content
-        assert "100" in content  # build number
-        assert "1" in content    # pro number
-
-    finally:
-        import os
-        os.unlink(redirects_tmp.name)
-
-    output_writer.begin.assert_called_once()
-    output_writer.success.assert_called_once_with()
-
-
-# **********************************
-# LATEST-BUILDS TESTS
-# **********************************
-
-
-def test_rstudio_latest_builds_create_release_file():
-    output_writer = mock_output_writer()
-    release = "2024.12.0+100.pro1"
-    current_release_branch = "test-flower"
-
-    local_repo = LocalRepo("test/repo", "main")
-
-    import tempfile
-    import os
-    tmpdir = tempfile.mkdtemp()
-    try:
-        # Mock file_path to return tmpdir with trailing slash for string concatenation
-        local_repo.file_path = MagicMock(return_value=tmpdir + "/")
-
-        rstudio_latest_builds_create_release_file(output_writer, 1, local_repo, current_release_branch, release)
-
-        # Check that file was created
-        expected_path = os.path.join(tmpdir, f"content/rstudio/{current_release_branch}/release/{release}.md")
-        assert os.path.exists(expected_path)
-
-        with open(expected_path, 'r') as f:
-            content = f.read()
-
-        assert release in content
-        assert "2024.12.0" in content
-
-    finally:
-        import shutil
-        shutil.rmtree(tmpdir)
-
-    output_writer.begin.assert_called_once()
-    output_writer.success.assert_called_once_with()
 
 
 # **********************************

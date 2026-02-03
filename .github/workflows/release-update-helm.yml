@@ -16,6 +16,43 @@ on:
         description: "Comma-separated list of GitHub usernames to request review from"
         required: false
         type: string
+  workflow_call:
+    inputs:
+      os-version:
+        description: "RStudio Workbench version as YYYY.MM.## (e.g., 2026.01.0)"
+        required: true
+        type: string
+      dry-run:
+        description: "Run in dry-run mode (update files but do not create a PR)"
+        required: false
+        type: boolean
+        default: true
+      reviewers:
+        description: "Comma-separated list of GitHub usernames to request review from"
+        required: false
+        type: string
+      workflow-ref:
+        description: 'Git ref to checkout for workflow actions'
+        required: false
+        type: string
+    outputs:
+      pr-url:
+        description: "URL of the created pull request"
+        value: ${{ jobs.release-update-helm.outputs.pr-url }}
+      pr-number:
+        description: "Number of the created pull request"
+        value: ${{ jobs.release-update-helm.outputs.pr-number }}
+      chart-version:
+        description: "The updated Helm chart version"
+        value: ${{ jobs.release-update-helm.outputs.chart-version }}
+      result-url:
+        description: "URL of the created PR or the repository pulls page in dry-run mode"
+        value: ${{ jobs.release-update-helm.outputs.result-url }}
+    secrets:
+      RELEASE_APP_ID:
+        required: true
+      RELEASE_APP_PRIVATE_KEY:
+        required: true
   push:
     branches:
       - gha/update-helm-chart
@@ -31,6 +68,7 @@ jobs:
       pr-url: ${{ steps.create-pr.outputs.pull-request-url }}
       pr-number: ${{ steps.create-pr.outputs.pull-request-number }}
       chart-version: ${{ steps.update-helm.outputs.chart-version }}
+      result-url: ${{ steps.set-result-url.outputs.url }}
     steps:
       - name: Generate GitHub App token
         id: app-token
@@ -45,6 +83,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           path: rstudio-pro
+          ref: ${{ inputs.workflow-ref }}
 
       - name: Check out helm repository
         uses: actions/checkout@v6
@@ -112,3 +151,12 @@ jobs:
             automated
             helm
           reviewers: ${{ inputs.reviewers }}
+
+      - name: Set result URL
+        id: set-result-url
+        run: |
+          if [ "${{ inputs.dry-run }}" = "true" ]; then
+            echo "url=https://github.com/rstudio/helm/pulls" >> $GITHUB_OUTPUT
+          else
+            echo "url=${{ steps.create-pr.outputs.pull-request-url }}" >> $GITHUB_OUTPUT
+          fi

@@ -82,12 +82,12 @@ def getenv(bindings: Any, name: Any) -> Any:
     """
     value = os.environ.get(name) or bindings.get(name)
     if value is None:
-        print(
+         raise ValueError(
             f"{name} was not found in the environment. Use:\n"
             f"    export {name}=...\n"
             "or create a release.env file before running this script."
         )
-        sys.exit(1)
+
     return value
 
 
@@ -118,8 +118,9 @@ def validate_environment(bindings: dict[str, str]) -> None:
     """
     required_vars = {
         "GITHUB_TOKEN": "A GitHub personal access token with 'repo' scope",
-        "JENKINS_USERNAME": "Your Jenkins username (typically your email)",
-        "JENKINS_TOKEN": "A Jenkins API token"
+        # TODO: some day we may call upon Jenkins once more
+        # "JENKINS_USERNAME": "Your Jenkins username (typically your email)",
+        # "JENKINS_TOKEN": "A Jenkins API token"
     }
 
     missing = []
@@ -230,6 +231,7 @@ def github_request(github_token: Any, repo: Any, path: Any, method: Any = "GET",
         Accept="application/vnd.github.v3+json",
         Authorization="Token " + github_token,
     )
+    headers["X-Github-Api-Version"] = "2022-11-28"
     response = requests.request(method, url, headers=headers, json=data)
     response.raise_for_status()
     try:

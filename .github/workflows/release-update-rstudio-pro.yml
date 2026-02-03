@@ -28,6 +28,47 @@ on:
         description: 'Comma-separated list of GitHub usernames to request review from'
         required: false
         type: string
+  workflow_call:
+    inputs:
+      os-version:
+        description: 'RStudio version (e.g., 2026.01.0+392)'
+        required: true
+        type: string
+      pro-version:
+        description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+        required: true
+        type: string
+      current-release-branch:
+        description: 'Current release branch name (e.g., apple-blossom)'
+        required: true
+        type: string
+      test-branch-name-override:
+        description: 'Override the branch that this GHA is running on.'
+        required: false
+        type: string
+      dry-run:
+        description: 'Run in dry-run mode (tests only, no PR)'
+        required: false
+        type: boolean
+        default: true
+      reviewers:
+        description: 'Comma-separated list of GitHub usernames to request review from'
+        required: false
+        type: string
+      workflow-ref:
+        description: 'Git ref to checkout for workflow actions'
+        required: false
+        type: string
+    outputs:
+      pr-url:
+        description: "URL of the created pull request"
+        value: ${{ jobs.release-update-rstudio-pro.outputs.pr-url }}
+      pr-number:
+        description: "Number of the created pull request"
+        value: ${{ jobs.release-update-rstudio-pro.outputs.pr-number }}
+      result-url:
+        description: "URL of the created PR or the repository pulls page in dry-run mode"
+        value: ${{ jobs.release-update-rstudio-pro.outputs.result-url }}
 
 permissions:
   contents: write
@@ -39,11 +80,12 @@ jobs:
     outputs:
       pr-url: ${{ steps.create-pr.outputs.pull-request-url }}
       pr-number: ${{ steps.create-pr.outputs.pull-request-number }}
+      result-url: ${{ steps.set-result-url.outputs.url }}
     steps:
       - name: Check out rstudio-pro repository
         uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.test-branch-name-override || format('rel-{0}', inputs.current-release-branch) }}
+          ref: ${{ inputs.workflow-ref || inputs.test-branch-name-override || format('rel-{0}', inputs.current-release-branch) }}
 
       - name: Update release notes
         uses: ./.github/actions/release/rstudio-pro/update-release-notes
@@ -129,3 +171,12 @@ jobs:
         run: |
           echo "Pull request created successfully!"
           echo "PR #${{ steps.create-pr.outputs.pull-request-number }}: ${{ steps.create-pr.outputs.pull-request-url }}"
+
+      - name: Set result URL
+        id: set-result-url
+        run: |
+          if [ "${{ inputs.dry-run }}" = "true" ]; then
+            echo "url=https://github.com/rstudio/rstudio-pro/pulls" >> $GITHUB_OUTPUT
+          else
+            echo "url=${{ steps.create-pr.outputs.pull-request-url }}" >> $GITHUB_OUTPUT
+          fi

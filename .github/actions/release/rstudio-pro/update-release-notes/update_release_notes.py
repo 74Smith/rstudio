@@ -84,10 +84,15 @@ def update_release_notes(
     release_notes_path = repo_root / RELEASE_NOTES_PATH
 
     short_rel = short_version(pro_version)
+
     news_file_path = repo_root / NEWS_FILE_PATH_TEMPLATE.format(
         short_release=short_rel,
         current_release_branch=current_release_branch
     )
+    if current_release_branch == "main":
+        print("Using 'main' branch. Path to news is .github/NEWS.md")
+        news_file_path = repo_root / ".github/NEWS.md"
+
 
     if not release_notes_path.exists():
         return False, f"Release notes file not found: {release_notes_path}"

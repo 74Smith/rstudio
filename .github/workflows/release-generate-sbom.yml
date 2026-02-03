@@ -16,6 +16,46 @@ on:
         required: false
         type: boolean
         default: true
+  workflow_call:
+    inputs:
+      version:
+        description: "Product Version (e.g., 2025.09.2)"
+        required: true
+        type: string
+      sha:
+        description: "Git SHA to checkout (defaults to workflow ref)"
+        required: false
+        type: string
+      dry-run:
+        description: "Generate SBOM without creating a PR"
+        required: false
+        type: boolean
+        default: true
+      reviewers:
+        description: "Comma-separated list of GitHub usernames to request review from"
+        required: false
+        type: string
+      workflow-ref:
+        description: "Git ref to checkout for workflow actions"
+        required: false
+        type: string
+    outputs:
+      pr-url:
+        description: "URL of the created pull request"
+        value: ${{ jobs.generate-sbom.outputs.pr-url }}
+      pr-number:
+        description: "Number of the created pull request"
+        value: ${{ jobs.generate-sbom.outputs.pr-number }}
+      result-url:
+        description: "URL of the created PR or the repository pulls page in dry-run mode"
+        value: ${{ jobs.generate-sbom.outputs.result-url }}
+    secrets:
+      RELEASE_APP_ID:
+        required: true
+      RELEASE_APP_PRIVATE_KEY:
+        required: true
+      SNYK_TOKEN:
+        required: true
   push:
     branches:
       - add-sbom-ga
@@ -29,6 +69,10 @@ jobs:
   generate-sbom:
     name: Generate SBOM
     runs-on: ubuntu-22.04
+    outputs:
+      pr-url: ${{ steps.create-pr.outputs.pull-request-url }}
+      pr-number: ${{ steps.create-pr.outputs.pull-request-number }}
+      result-url: ${{ steps.set-result-url.outputs.url }}
     defaults:
       run:
         working-directory: ${{ github.workspace }}/rstudio-pro
@@ -226,7 +270,7 @@ jobs:
           owner: rstudio
           repositories: posit-sboms
 
-      - name: Create PR in rstudio/posit-sboms
+      - name: Checkout posit-sboms repository
         if: ${{ !inputs.dry-run }}
         uses: actions/checkout@v4
         with:
@@ -234,39 +278,64 @@ jobs:
           path: ${{ github.workspace }}/posit-sboms
           token: ${{ steps.app-token.outputs.token }}
 
-      - name: Create PR with SBOM in rstudio/posit-sboms
+      - name: Copy SBOM to posit-sboms repository
         if: ${{ !inputs.dry-run }}
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          VERSION_STRING: ${{ env.PRODUCT_VERSION }}
-        working-directory: ${{ github.workspace }}/posit-sboms
         run: |
-          echo "Creating PR in rstudio/posit-sboms repository..."
+          cp "${GITHUB_WORKSPACE}/rstudio-pro/src/node/snyk-scan/SBOM.json" \
+             "${GITHUB_WORKSPACE}/posit-sboms/Workbench/Posit_Workbench__v${{ env.PRODUCT_VERSION }}.sbom"
 
-          TIMESTAMP=$(date +"%Y%m%d%H%M%S")
-          BRANCH_NAME="add-workbench-sbom-${VERSION_STRING}-${TIMESTAMP}"
+      - name: Sanitize version for branch name
+        if: ${{ !inputs.dry-run }}
+        id: sanitize
+        run: |
+          # Replace special characters with hyphens for branch name
+          SANITIZED=$(echo "${{ env.PRODUCT_VERSION }}" | tr '+' '-' | tr '.' '-')
+          echo "branch_suffix=$SANITIZED" >> $GITHUB_OUTPUT
 
-          # Create and checkout a new branch
-          git checkout -b ${BRANCH_NAME}
+      - name: Create Pull Request
+        id: create-pr
+        if: ${{ !inputs.dry-run }}
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          path: ${{ github.workspace }}/posit-sboms
+          commit-message: |
+            Add Posit Workbench v${{ env.PRODUCT_VERSION }} SBOM
 
-          # Copy and rename the SBOM file
-          cp "${GITHUB_WORKSPACE}/rstudio-pro/src/node/snyk-scan/SBOM.json" "Workbench/Posit_Workbench__v${VERSION_STRING}.sbom"
+            - Generated SBOM using CycloneDX format
+            - Includes C++, Go, Rust, and Node.js dependencies
+          branch: add-workbench-sbom-${{ steps.sanitize.outputs.branch_suffix }}
+          delete-branch: true
+          title: "Add Posit Workbench ${{ env.PRODUCT_VERSION }} SBOM"
+          body: |
+            ## SBOM Update
 
-          # Commit the changes
-          git config user.name "GitHub Actions"
-          git config user.email "actions@github.com"
-          git add Workbench/Posit_Workbench__v${VERSION_STRING}.sbom 
-          git commit -m "Add Posit Workbench v${VERSION_STRING} SBOM"
+            This PR adds the Software Bill of Materials (SBOM) for Posit Workbench:
 
-          # Push the branch
-          git push origin ${BRANCH_NAME}
+            - **Product Version**: ${{ env.PRODUCT_VERSION }}
+            - **Format**: CycloneDX JSON
 
-          # Create PR using GitHub CLI
-          gh pr create \
-            --repo rstudio/posit-sboms \
-            --base main \
-            --head ${BRANCH_NAME} \
-            --title "Add Posit Workbench ${VERSION_STRING} SBOM" \
-            --body "This PR adds the SBOM for Posit Workbench version \`v${VERSION_STRING}\`."$'\n\nGenerated by the `rstudio/rstudio-pro` repository.'
+            ### Files Updated
 
-          echo "✓ PR created successfully in rstudio/posit-sboms repository"
+            - `Workbench/Posit_Workbench__v${{ env.PRODUCT_VERSION }}.sbom` - Complete SBOM file
+
+            ### Testing
+
+            Please verify:
+            - SBOM file is valid CycloneDX format
+            - Version number matches the release version
+            - Component counts are reasonable
+
+            Generated by GitHub Actions
+          labels: |
+            automated
+          reviewers: ${{ inputs.reviewers }}
+
+      - name: Set result URL
+        id: set-result-url
+        run: |
+          if [ "${{ inputs.dry-run }}" = "true" ]; then
+            echo "url=https://github.com/rstudio/posit-sboms/pulls" >> $GITHUB_OUTPUT
+          else
+            echo "url=${{ steps.create-pr.outputs.pull-request-url }}" >> $GITHUB_OUTPUT
+          fi

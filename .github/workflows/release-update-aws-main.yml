@@ -16,6 +16,40 @@ on:
         description: 'Comma-separated list of GitHub usernames to request review from'
         required: false
         type: string
+  workflow_call:
+    inputs:
+      pro-version:
+        description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+        required: true
+        type: string
+      dry-run:
+        description: 'Run in dry-run mode (tests only, no PR)'
+        required: false
+        type: boolean
+        default: true
+      reviewers:
+        description: 'Comma-separated list of GitHub usernames to request review from'
+        required: false
+        type: string
+      workflow-ref:
+        description: 'Git ref to checkout for workflow actions'
+        required: false
+        type: string
+    outputs:
+      pr-url:
+        description: "URL of the created pull request"
+        value: ${{ jobs.release-update-aws-main.outputs.pr-url }}
+      pr-number:
+        description: "Number of the created pull request"
+        value: ${{ jobs.release-update-aws-main.outputs.pr-number }}
+      result-url:
+        description: "URL of the created PR or the repository pulls page in dry-run mode"
+        value: ${{ jobs.release-update-aws-main.outputs.result-url }}
+    secrets:
+      RELEASE_APP_ID:
+        required: true
+      RELEASE_APP_PRIVATE_KEY:
+        required: true
 
 permissions:
   contents: write
@@ -27,6 +61,7 @@ jobs:
     outputs:
       pr-url: ${{ steps.create-pr.outputs.pull-request-url }}
       pr-number: ${{ steps.create-pr.outputs.pull-request-number }}
+      result-url: ${{ steps.set-result-url.outputs.url }}
     steps:
       - name: Generate GitHub App token
         id: app-token
@@ -41,6 +76,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           path: rstudio-pro
+          ref: ${{ inputs.workflow-ref }}
 
       - name: Check out aws-main repository
         uses: actions/checkout@v6
@@ -102,3 +138,12 @@ jobs:
           labels: |
             automated
           reviewers: ${{ inputs.reviewers }}
+
+      - name: Set result URL
+        id: set-result-url
+        run: |
+          if [ "${{ inputs.dry-run }}" = "true" ]; then
+            echo "url=https://github.com/rstudio/aws-main/pulls" >> $GITHUB_OUTPUT
+          else
+            echo "url=${{ steps.create-pr.outputs.pull-request-url }}" >> $GITHUB_OUTPUT
+          fi
