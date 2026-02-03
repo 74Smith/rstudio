@@ -41,6 +41,8 @@
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 
+#include <session/SessionScopes.hpp>
+
 #include "SessionReaperOptions.hpp"
 
 using namespace rstudio;
@@ -283,7 +285,7 @@ int main(int argc, char * const argv[])
             std::string userHomeDir = session->userHomeDir();
             std::string sessionId = session->sessionId();
             std::string username = session->username();
-            int sessionTimeoutKillHours = session->sessionTimeoutKillHours();
+            double sessionTimeoutKillHours = session->sessionTimeoutKillHours();
 
             // if the session timeout kill feature is disabled, do nothing
             if (sessionTimeoutKillHours == 0)
@@ -298,16 +300,6 @@ int main(int argc, char * const argv[])
             FilePath scratchPath = core::system::xdg::userDataDir(username,
                   FilePath(userHomeDir));
 
-            // if the storage path does not exist, we won't be able to read any metadata, so bail
-            // out now. note also that ActiveSessions (below) ensures that the scratch path exists,
-            // and we don't want create the directories here because they'll have the wrong
-            // ownership and permissions.
-            if (!ActiveSessions::storagePath(scratchPath).exists())
-            {
-               LOG_DEBUG_MESSAGE("Not stopping sessions - unable to access session storage path: " + scratchPath.getAbsolutePath());
-               continue;
-            }
-
             // If we can't get the user information, we won't be able to create the active sessions object, 
             // so quit early.
             system::User user;
@@ -320,7 +312,18 @@ int main(int argc, char * const argv[])
 
             std::shared_ptr<r_util::IActiveSessionsStorage> storage;
             if (options.sessionUseFileStorage())
-               storage.reset(new r_util::FileActiveSessionsStorage(scratchPath));
+            {
+               // if the storage path does not exist, we won't be able to read any metadata, so bail
+               // out now. note also that ActiveSessions (below) ensures that the scratch path exists,
+               // and we don't want create the directories here because they'll have the wrong
+               // ownership and permissions.
+               if (!ActiveSessions::storagePath(scratchPath).exists())
+               {
+                  LOG_DEBUG_MESSAGE("Not stopping sessions - unable to access session storage path: " + scratchPath.getAbsolutePath());
+                  continue;
+               }
+               storage.reset(new r_util::FileActiveSessionsStorage(scratchPath, rstudio::session::filePathToProjectId(scratchPath, FilePath(options.sharedStoragePath()))));
+            }
             else
                storage.reset(new r_util::RpcActiveSessionsStorage(user, scratchPath, r_util::RpcActiveSessionsStorage::getDefaultRpcFunc()));
 
@@ -348,15 +351,20 @@ int main(int argc, char * const argv[])
 
             // convert the last used millis since epoch into posix time
             ptime lastUsedTime = date_time::timeFromMillisecondsSinceEpoch(lastUsedMillis);
-            ptime killTime = lastUsedTime + hours(sessionTimeoutKillHours);
+            // convert hours to seconds to support fractional hour values
+            long killTimeoutSeconds = static_cast<long>(sessionTimeoutKillHours * 3600);
+            ptime killTime = lastUsedTime + seconds(killTimeoutSeconds);
             ptime now = microsec_clock::universal_time();
 
             // do nothing to the session if it's not yet time
             if (killTime > now)
             {
-               LOG_DEBUG_MESSAGE("Monitoring: " + sessionId + " " + std::to_string((killTime - now).total_seconds()) + " with secs remaining");
+               LOG_DEBUG_MESSAGE("Monitoring: " + username + ":" + sessionId + " with " + std::to_string((killTime - now).total_seconds()) + " secs remaining");
                continue;
             }
+            else
+               LOG_DEBUG_MESSAGE("Terminating session: " + session->username() + ":" + session->sessionId() + ": with " +
+                                 std::to_string((now - killTime).total_seconds()) + " seconds over session-timeout-kill-hours");
 
             // only clean up the session directory if the session is killed
             bool performCleanup = killSession(session);
@@ -373,7 +381,7 @@ int main(int argc, char * const argv[])
                   performCleanup = true;
             }
 
-            if (performCleanup)
+            if (performCleanup && options.sessionUseFileStorage())
             {
                // acquire a lock to ensure that only one reaper process in an entire cluster reaps
                // a specific session

@@ -50,32 +50,6 @@ namespace {
 
 bool s_serverStopping = false;
 
-std::shared_ptr<r_util::IActiveSessionsStorage> activeSessionsStorage()
-{
-   using namespace rstudio::core::r_util;
-   using namespace rstudio::core::system;
-
-   std::shared_ptr<IActiveSessionsStorage> storage;
-   FilePath scratchPath = options().userScratchPath();
-
-   if (options().sessionUseFileStorage())
-      storage.reset(new FileActiveSessionsStorage(scratchPath, session::filePathToProjectId(options().userScratchPath(), options().sharedStoragePath())));
-   else
-   {
-      User user;
-      Error error = User::getCurrentUser(user);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return std::shared_ptr<r_util::IActiveSessionsStorage>();
-      }
-
-      storage.reset(new r_util::RpcActiveSessionsStorage(user, scratchPath, r_util::RpcActiveSessionsStorage::getDefaultRpcFunc()));
-   }
-
-   return storage;
-}
-
 bool validateConnection(
       boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -203,7 +177,7 @@ void validatedScopeFromSession(boost::shared_ptr<ActiveSession> pSession,
    std::string projectPath;
    std::string errorMessage;
    core::r_util::SessionScopeState scopeState =
-         r_util::validateSessionScope(activeSessionsStorage(),
+         r_util::validateSessionScope(home::activeSessionsStorage(),
                                       *pScope,
                                       userHomePath,
                                       userScratchPath,
@@ -306,7 +280,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    std::string firstProjectPath = api::copyFirstProjectTemplate().getAbsolutePath();
 
    // get all the active sessions
-   ActiveSessions activeSessions(activeSessionsStorage(), options().userScratchPath());
+   ActiveSessions activeSessions(home::activeSessionsStorage(), options().userScratchPath());
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
                                activeSessions.list(true);
 
@@ -692,6 +666,7 @@ void handleRpcRequest(
                options().userScratchPath(),
                options().sharedStoragePath(),
                r_util::RpcActiveSessionsStorage::getDefaultRpcFunc(),
+               session::filePathToProjectId(options().userScratchPath(), options().sharedStoragePath()),
                "",
                nullptr);
 

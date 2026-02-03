@@ -52,11 +52,6 @@ namespace session {
 namespace workspaces {
 namespace home {
 
-namespace {
-
-json::Object s_lastModelJson;
-bool s_lastModelJsonSet = false;
-
 std::shared_ptr<r_util::IActiveSessionsStorage> activeSessionsStorage()
 {
    using namespace rstudio::core::r_util;
@@ -79,9 +74,14 @@ std::shared_ptr<r_util::IActiveSessionsStorage> activeSessionsStorage()
 
       storage.reset(new r_util::RpcActiveSessionsStorage(user, scratchPath, r_util::RpcActiveSessionsStorage::getDefaultRpcFunc()));
    }
-
    return storage;
 }
+
+namespace {
+
+json::Object s_lastModelJson;
+bool s_lastModelJsonSet = false;
+
 
 Error initializeMruPath()
 {

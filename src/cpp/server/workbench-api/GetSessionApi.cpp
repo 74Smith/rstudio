@@ -1550,6 +1550,32 @@ void sendGetJobsForWorkspacesModel(const std::string& username,
                                                    username, onComplete, onError);
 }
 
+void handleMigrateErrorResponses(const std::string& username, std::vector<boost::shared_ptr<UserModelRequest>> requestsToSend,
+                                 boost::shared_ptr<UserModelRequest> pNewRequest, int64_t lastMostRecentTime,
+                                 bool migrateUser, const Error& error)
+{
+   boost::shared_ptr<UserModelRequest> pModelRequest;
+   if (pNewRequest)
+      pModelRequest = pNewRequest;
+   else
+      pModelRequest = requestsToSend[0];
+
+   if (!migrateUser)
+      sendErrorResponses(requestsToSend, pNewRequest, error);
+   else
+   {
+      LOG_WARNING_MESSAGE("Unable to migrate user's data from file system: " + error.asString());
+
+      // If we can't start rworkspaces for any reason and are migrating, go ahead and use the database instead of returning an error
+      sendGetJobsForWorkspacesModel(username,
+           boost::bind(handleWorkspaceModelFromDB, pModelRequest->pConnection, username, requestsToSend,
+                       pNewRequest, lastMostRecentTime, _1, Success()),
+           boost::bind(handleWorkspaceModelFromDB, pModelRequest->pConnection, username, requestsToSend,
+                       pNewRequest, lastMostRecentTime, std::vector<rstudio::job_launcher::impls::JobPtr>(), _1));
+   }
+}
+
+
 // Takes an old list of requests to respond to along with a new one to handle the case where a single user has issue multiple requests at the same time.
 // If lastMostRecentTime <= 0, the response is sent immediately to the new connection. Otherwise, the response will wait until the 30s timeout, or will return as soon as a job status event
 // comes in for this user. For efficiency, we'll respond to more than one request with the same result in some cases.
@@ -1579,7 +1605,7 @@ void startModelRefresh(const std::string& username,
 
    using namespace rstudio::server::api;
 
-   bool migrateUser = s_migrationEnabled && s_migratedUsers.find(username) == s_migratedUsers.end();
+   bool migrateUser = s_migrationEnabled && !options().sessionUseFileStorage() && s_migratedUsers.find(username) == s_migratedUsers.end();
 
    if (!options().sessionUseFileStorage() && !migrateUser)
    {
@@ -1597,7 +1623,7 @@ void startModelRefresh(const std::string& username,
       // necessary. The result is filtered in the handler
       sendGetRequestToWorkspaces(pModelRequest->pConnection, kWorkspacesHomeModel "?timestamp=0", pModelRequest->username,
                                  boost::bind(handleSessionRpcResponse, username, requestsToSend, pNewRequest, lastMostRecentTime, migrateUser, _1),
-                                 boost::bind(sendErrorResponses, requestsToSend, pNewRequest, _1));
+                                 boost::bind(handleMigrateErrorResponses, username, requestsToSend, pNewRequest, lastMostRecentTime, migrateUser, _1));
    }
 }
 

@@ -169,6 +169,9 @@ void Options::addOverlayOptions(
       (kServerSessionReaperPath,
       value<std::string>(&overlayOptions_[kServerSessionReaperPath])->default_value("bin/rserver-session-reaper"),
       "The relative path from the RStudio installation directory, or absolute path where the rserver-session-reaper binary resides.")
+      (kServerSessionReaperRunMinutes,
+      value<std::string>(&overlayOptions_[kServerSessionReaperRunMinutes])->default_value("30"),
+      "The interval in minutes between session reaper runs, which cleans up stale sessions.")
       (kLauncherWwwPath,
       value<std::string>(&overlayOptions_[kLauncherWwwPath])->default_value("www-launcher"),
       "The relative path from the RStudio installation directory, or absolute path where the launcher WWW files reside.")

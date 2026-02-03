@@ -2263,7 +2263,8 @@ bool handleWorkspacesRequest(const boost::shared_ptr<const http::Request>& pRequ
 
    auto filepath = neo ? wwwPath.completePath("../homepage/dist") : wwwPath;
 
-   std::string mainPage = std::string(kWorkspacesHome) + kIndexFile;
+   std::string mainPagePath = std::string(kWorkspacesHome);
+   std::string mainPage = mainPagePath + kIndexFile;
 
    if (uri.find(kWorkspacesHomeModel) != std::string::npos)
    {
@@ -2303,14 +2304,15 @@ bool handleWorkspacesRequest(const boost::shared_ptr<const http::Request>& pRequ
    {
       r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
       std::string urlPath = r_util::urlPathForSessionScope(scope);
-      urlPath += mainPage.substr(1); // remove duplicate /
+      urlPath += mainPagePath.substr(1); // remove duplicate /
 
       LOG_DEBUG_MESSAGE("Workspaces server handler redirecting to the home page: " + urlPath);
 
-      pConnection->response().setMovedPermanently(pConnection->request(), urlPath);
+      // Note the urlPath won't include the /s/<id> - the session context - but it will get added in the sessionContextResponseFilter
+      pConnection->response().setMovedTemporarily(pConnection->request(), urlPath);
       pConnection->writeResponse();
    }
-   else if (uri == mainPage || uri == (kWorkspacesHome "debug.htm"))
+   else if (uri == mainPage || uri == (kWorkspacesHome "debug.htm") || uri == mainPagePath)
    {
       // this is the main page, so run it through a filter
       std::map<std::string, std::string> vars;
@@ -2372,8 +2374,7 @@ bool proxyRequest(
    {
       if (handleWorkspacesRequest(pRequest, ptrConnection, context.username))
          return true;
-    }
-
+   }
 
    if (!job_launcher::launcherSessionsEnabled() || isWorkspaces)
    {

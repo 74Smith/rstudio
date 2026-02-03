@@ -300,6 +300,13 @@
             "description": "The relative path from the RStudio installation directory, or absolute path where the rserver-session-reaper binary resides."
          },
          {
+            "name": {"constant": "kServerSessionReaperRunMinutes", "value": "session-reaper-run-minutes"},
+            "type": "int",
+            "defaultValue": 30,
+            "isHidden": true,
+            "description": "The interval in minutes between session reaper runs, which cleans up stale sessions."
+         },
+         {
             "name": {"constant": "kLauncherWwwPath", "value": "launcher-www-path"},
             "type": "string",
             "defaultValue": "www-launcher",

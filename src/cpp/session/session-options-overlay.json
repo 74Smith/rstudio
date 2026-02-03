@@ -68,9 +68,9 @@
          },
          {
             "name": {"constant": "kTimeoutSessionKillOption", "value": "session-timeout-kill-hours"},
-            "type": "int",
+            "type": "double",
             "defaultValue": "0",
-            "description": "Specifies the amount of hours to wait before forcefully killing a running session after it has been idle."
+            "description": "Specifies the number of hours to wait before forcefully killing a running session after it has been idle. Fractional values are supported (e.g., 0.5 for 30 minutes)."
          },
          {
             "name": {"constant": "kLauncherSessionOption", "value": "launcher-session", "skipDefine": true},

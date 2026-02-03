@@ -33,6 +33,7 @@
 #include <server/vscode/VSCode.hpp>
 
 #include <session/SessionConstants.hpp>
+#include <session/SessionScopes.hpp>
 
 #include "ServerJobLauncher.hpp"
 #include "ServerJobLauncherParams.hpp"
@@ -439,7 +440,7 @@ void activeSessions(boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions)
 
    std::shared_ptr<r_util::IActiveSessionsStorage> storage;
    if (options().sessionUseFileStorage())
-      storage.reset(new r_util::FileActiveSessionsStorage(scratchPath));
+      storage.reset(new r_util::FileActiveSessionsStorage(scratchPath, session::filePathToProjectId(scratchPath, FilePath(options().getOverlayOption(kSharedStoragePath)))));
    else
       storage.reset(new storage::DBActiveSessionsStorage(s_userInfo));
 

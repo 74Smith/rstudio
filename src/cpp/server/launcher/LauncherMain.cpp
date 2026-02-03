@@ -463,19 +463,21 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
    else // Remove this from the environment - the session will read it from the file
       core::system::unsetenv(&profile.config.environment, kRstudioRefreshTokenEnvVar);
 
+   core::FilePath sharedStoragePath = FilePath(options().sharedStoragePath());
+
    if (!profile.context.scope.isJupyter() && 
        !profile.context.scope.isVSCode() &&
        !profile.context.scope.isPositron())
    {
       // add process config filter if we aren't in development mode
       *pProcessConfigFilter = session::processConfigFilter(
-         [hasToken, runtimeDir, refreshToken](const system::User& user, const core::FilePath& userScratchPath)
+         [hasToken, runtimeDir, refreshToken, sharedStoragePath](const system::User& user, const core::FilePath& userScratchPath)
          {
             if (hasToken)
                saveServerRpcAuthCookie(runtimeDir, refreshToken);
 
             if (options().sessionUseFileStorage())
-               return std::shared_ptr<core::r_util::IActiveSessionsStorage>(new r_util::FileActiveSessionsStorage(userScratchPath));
+               return std::shared_ptr<core::r_util::IActiveSessionsStorage>(new r_util::FileActiveSessionsStorage(userScratchPath, session::filePathToProjectId(userScratchPath, sharedStoragePath)));
             else
                return std::shared_ptr<core::r_util::IActiveSessionsStorage>(new core::r_util::RpcActiveSessionsStorage(
                   user,

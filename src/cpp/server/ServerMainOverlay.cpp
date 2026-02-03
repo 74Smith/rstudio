@@ -16,6 +16,7 @@
 #include <boost/bind/bind.hpp>
 
 #include <shared_core/Error.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/Exec.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <core/http/Request.hpp>
@@ -320,8 +321,10 @@ Error initialize(const boost::optional<system::User>& serverUser)
 
    // schedule callback to check for timed out sessions
    // that should be killed
+   int sessionReaperMinutes = core::safe_convert::stringTo<int>(
+      options().getOverlayOption(kServerSessionReaperRunMinutes), 30);
    scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
-      new PeriodicCommand(boost::posix_time::minutes(30),
+      new PeriodicCommand(boost::posix_time::minutes(sessionReaperMinutes),
                           boost::bind(deleteStaleSessions),
                           false)));
 

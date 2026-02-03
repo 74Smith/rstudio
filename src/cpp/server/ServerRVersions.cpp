@@ -116,7 +116,8 @@ Error scanRVersions()
          [](const system::User& user, const core::FilePath& userScratchPath)
          {
             if (options().sessionUseFileStorage())
-               return std::shared_ptr<core::r_util::IActiveSessionsStorage>(new r_util::FileActiveSessionsStorage(userScratchPath));
+               return std::shared_ptr<core::r_util::IActiveSessionsStorage>(new r_util::FileActiveSessionsStorage(userScratchPath,
+                         rstudio::session::filePathToProjectId(userScratchPath, FilePath(server::options().getOverlayOption(kSharedStoragePath)))));
             else
                return std::shared_ptr<core::r_util::IActiveSessionsStorage>(new storage::DBActiveSessionsStorage(user));
          },

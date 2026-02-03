@@ -56,7 +56,7 @@ void Options::addOverlayOptions(
       "Indicates whether or not to enumerate the server's user groups when determining the users available for Project Sharing. If disabled, enumerates the users that are present in the RStudio user database instead.")
       (kTimeoutSessionKillOption,
       value<std::string>(&overlayOptions_[kTimeoutSessionKillOption])->default_value("0"),
-      "Specifies the amount of hours to wait before forcefully killing a running session after it has been idle.")
+      "Specifies the number of hours to wait before forcefully killing a running session after it has been idle. Fractional values are supported (e.g., 0.5 for 30 minutes).")
       (kLauncherSessionOption,
       value<std::string>(&overlayOptions_[kLauncherSessionOption])->default_value("0"),
       "Indicates whether or not this session is a Launcher session.")

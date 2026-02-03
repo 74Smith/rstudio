@@ -85,7 +85,7 @@ void createGlobalActiveSession()
       if (error)
          LOG_ERROR(error);
 
-      int timeoutKillHours = safe_convert::stringTo<int>(options().getOverlayOption(kTimeoutSessionKillOption), 0);
+      double timeoutKillHours = safe_convert::stringTo<double>(options().getOverlayOption(kTimeoutSessionKillOption), 0);
       pGlobalSession.reset(new r_util::GlobalActiveSession(sessionPath));
 
       pGlobalSession->setSessionId(id);

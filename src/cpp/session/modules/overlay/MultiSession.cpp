@@ -32,6 +32,7 @@
 #include <session/SessionActiveSessionsStorage.hpp>
 #include <session/SessionScopes.hpp>
 #include <session/SessionOptions.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 #include <session/RVersionSettings.hpp>
 
 #include <session/SessionModuleContext.hpp>
@@ -159,6 +160,7 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
       FilePath(options().getOverlayOption(
                kSessionSharedStoragePath)),
       storage::getSessionRpcInvoker(),
+      session::filePathToProjectId(options().userScratchPath(), FilePath(options().getOverlayOption(kSessionSharedStoragePath))),
       hostPageUrl,
       nullptr));
    return Success();

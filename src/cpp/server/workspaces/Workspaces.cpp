@@ -207,9 +207,10 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
          }
       }
 
-      // which type of session storage to use
-      pProfile->config.args.push_back(
-         std::make_pair("--session-use-file-storage", options().sessionUseFileStorage() ? "1" : "0"));
+      // which type of session storage to use - since for rserver, session-use-file-storage means to only use rworkspaces for migration
+      // we want it using file storage no matter what so we can remove this option.
+      //pProfile->config.args.push_back(
+      //   std::make_pair("--session-use-file-storage", options().sessionUseFileStorage() ? "1" : "0"));
 
       if (vscode::options().enabled())
       {

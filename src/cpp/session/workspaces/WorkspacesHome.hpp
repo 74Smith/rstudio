@@ -23,6 +23,8 @@
 #include <core/DistributedEvents.hpp>
 #include <core/http/AsyncConnection.hpp>
 
+#include <core/r_util/RActiveSessions.hpp>
+
 namespace rstudio {
 
 namespace core {
@@ -80,6 +82,8 @@ void handleEvent(const core::DistributedEvent& event,
                  boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
 void initialize();
+
+std::shared_ptr<core::r_util::IActiveSessionsStorage> activeSessionsStorage();
 
 } // namespace home
 } // namespace workspaces

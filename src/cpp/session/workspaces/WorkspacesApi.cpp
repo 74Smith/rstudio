@@ -69,9 +69,13 @@ Error activeSessions(std::unique_ptr<r_util::ActiveSessions>* pActiveSessions)
 
    std::shared_ptr<IActiveSessionsStorage> storage;
    if (options().sessionUseFileStorage())
+   {
+      LOG_DEBUG_MESSAGE("Using session file storage with scratchPath from api: " + scratchPath.getAbsolutePath());
       storage.reset(new FileActiveSessionsStorage(scratchPath, session::filePathToProjectId(options().userScratchPath(), options().sharedStoragePath())));
+   }
    else
    {
+      LOG_DEBUG_MESSAGE("Using rpc session storage with scratchPath from api: " + scratchPath.getAbsolutePath());
       User user;
       Error error = User::getCurrentUser(user);
       if (error)
@@ -915,6 +919,7 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
             options().userScratchPath(),
             options().sharedStoragePath(),
             r_util::RpcActiveSessionsStorage::getDefaultRpcFunc(),
+            session::filePathToProjectId(options().userScratchPath(), options().sharedStoragePath()),
             hostPageUrl,
             &invalidSessions);
    cullInvalidSessions(invalidSessions);
@@ -2156,16 +2161,6 @@ void insertOrUpdateRecentProject(const core::json::Object& toAdd, std::vector<js
                mergeProjects(curProj, curLastUsed, toAdd, toAddLastUsed);
                inserted = true;
                break;
-            }
-            else
-            {
-               // Insert before the first project that is less recent (maintains descending order)
-               if (curLastUsed < toAddLastUsed)
-               {
-                  pRecentProjects->insert(it, toAdd);
-                  inserted = true;
-                  break;
-               }
             }
          }
          else

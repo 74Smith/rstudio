@@ -248,6 +248,7 @@ inline core::json::Array getActiveSessions(
                               const core::FilePath& userScratchPath,
                               const core::FilePath& sharedStoragePath,
                               core::r_util::InvokeRpc invokeRpcFunc,
+                              core::r_util::FilePathToProjectId projectIdFunc,
                               const std::string& hostPageUrl,
                               std::vector<boost::shared_ptr<core::r_util::ActiveSession>>* invalidSessions)
 {
@@ -258,7 +259,7 @@ inline core::json::Array getActiveSessions(
    // Create session storage
    std::shared_ptr<core::r_util::IActiveSessionsStorage> storage;
    if (useFileStorage)
-      storage.reset(new core::r_util::FileActiveSessionsStorage(userScratchPath));
+      storage.reset(new core::r_util::FileActiveSessionsStorage(userScratchPath, projectIdFunc));
    else
       storage.reset(new core::r_util::RpcActiveSessionsStorage(user, userScratchPath, invokeRpcFunc));
 
