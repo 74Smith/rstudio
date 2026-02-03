@@ -6,6 +6,7 @@ import { mapSessionToStatus } from "@/lib/status"
 import { getJobsForSession } from "@/lib/utils/session_jobs"
 import { isDefined } from "@/lib/utils"
 import { decodeJobId } from "@/lib/utils/jobs"
+import { diagnostics } from "@/lib/diagnostics"
 
 // Default sort is by usedAt descending. Undefined values come first
 const sortData = (a: ProjectTableRow, b: ProjectTableRow) => {
@@ -219,6 +220,11 @@ export const mapModelToSessions = (
   const projectIds = new Set(sessions.map((s) => s.projectId).filter(isDefined))
 
   const rows = [...sessions, ...projectRows.filter((row) => !projectIds.has(row.id))].sort(sortData)
+
+  diagnostics.log("MODEL_PROCESSING", "Model processed", {
+    sessionCount: sessions.length,
+    jobIds: model.jobs.map((j) => j.id.slice(-8))
+  })
 
   return { rows, projects: projectRows, sessions }
 }

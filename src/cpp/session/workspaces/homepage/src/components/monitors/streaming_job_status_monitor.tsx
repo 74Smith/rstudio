@@ -5,6 +5,7 @@ import { useModel, useStreamingJobStatus } from "@/lib/api/queries"
 import type { ZodJob, ZodJobStatus, ZodModel } from "@/lib/api/schemas"
 import { isJobTerminal } from "@/lib/utils/jobs"
 import { isSessionTerminal } from "@/lib/utils/sessions"
+import { diagnostics } from "@/lib/diagnostics"
 
 const isJobDifferent = (jobs: ZodJob[], jobId: string, status: ZodJobStatus, statusMessage?: string): boolean => {
   const job = jobs.find((j) => j.id === jobId)
@@ -88,11 +89,17 @@ export function StreamingJobStatusMonitor() {
     // Find the job
     const job = model?.jobs.find((j) => j.id === jobId)
 
+    diagnostics.log("SSE_JOB_UPDATE", `${job?.status ?? "unknown"} -> ${status}`, {
+      jobId: jobId.slice(-8),
+      found: !!job
+    })
+
     if (
       // If the job status has changed, invalidate the query to refetch the model
       job &&
       job.status !== status
     ) {
+      diagnostics.log("MODEL_INVALIDATE", `job=${jobId.slice(-8)} status changed`)
       client.invalidateQueries({ queryKey: ["model"] })
     } else if (
       // If any session is in the `starting` state: Sessions and their underlying jobs are not
@@ -102,6 +109,8 @@ export function StreamingJobStatusMonitor() {
       // If the new job is in a running state, we expect it eventually e.g. on next model fetch.
       (!job && status === "Running")
     ) {
+      const reason = !job ? "new running job" : "session starting"
+      diagnostics.log("MODEL_INVALIDATE", `job=${jobId.slice(-8)} ${reason} (delayed 500ms)`)
       // delay to avoid excessive polling.
       const timeout = setTimeout(() => client.invalidateQueries({ queryKey: ["model"] }), 500)
       return () => clearTimeout(timeout)

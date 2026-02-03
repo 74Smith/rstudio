@@ -45,7 +45,7 @@ export const Empty: Story = {
   args: {},
   parameters: {
     msw: {
-      handlers: [...successfulHandlers({ jobs: [] })]
+      handlers: [...successfulHandlers({ ...MOCK_MODEL, jobs: [] })]
     }
   }
 }

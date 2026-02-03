@@ -23,6 +23,7 @@ import { CLEAR_POSITRON_DB_ON_LOGOUT, CLEAR_VSCODE_DB_ON_LOGOUT } from "./lib/co
 import { env } from "./env"
 import { clearDatabasesWithPrefix } from "./lib/api/code_oss_db"
 import { log, Log } from "./lib/logging"
+import { diagnostics, type DiagnosticsInterface } from "./lib/diagnostics"
 import { PositIcon } from "./components/icons/posit_icon"
 import { PositTitle } from "./components/icons/posit_title"
 
@@ -82,10 +83,12 @@ declare module "@tanstack/react-router" {
 declare global {
   interface Window {
     workbenchLog: Log
+    diagnostics: DiagnosticsInterface
   }
 }
 
 window.workbenchLog = log
+window.diagnostics = diagnostics
 log.level = sessionStorage.getItem("workbench-log-level") ?? "log"
 log.store = (level) => {
   sessionStorage.setItem("workbench-log-level", level)

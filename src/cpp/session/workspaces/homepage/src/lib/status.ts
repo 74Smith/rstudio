@@ -3,6 +3,7 @@ import { formatSize } from "./utils"
 import { isSessionJobActive } from "./utils/model"
 import { pluralize } from "./utils/pluralize"
 import { RStudio } from "./workbenches"
+import { diagnostics } from "./diagnostics"
 
 export type StatusColor = "grey50" | "gold" | "orange-super-pale" | "red-orange" | "red" | "med-blue" | "olive"
 
@@ -163,6 +164,8 @@ export function mapSessionToStatus(
   if (!jobActive) {
     result.promptRequired = true
   }
+
+  diagnostics.log("SESSION_STATUS", activity_state)
 
   return result
 }

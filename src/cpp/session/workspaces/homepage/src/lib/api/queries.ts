@@ -21,6 +21,7 @@ import {
   type ZodOAuthProvider
 } from "@/lib/api/schemas"
 import { validateResourceProfile } from "@/launcher/utils"
+import { diagnostics } from "@/lib/diagnostics"
 
 export const useModel = <T = ZodModel>(options?: { enabled?: boolean; select?: (data: ZodModel) => T }) => {
   const apiClient = useApiClient()
@@ -101,7 +102,21 @@ export const getModelOptions = <T = ZodModel>(
       }
 
       try {
+        diagnostics.log("MODEL_FETCH_START", "Fetching model", { requestTimestamp: timestamp })
+
         const response = await apiClient.fetchModel({ timestamp, signal })
+
+        const statusCounts: Record<string, number> = {}
+        for (const session of response.sessions) {
+          const state = session.activity_state?.toLowerCase() ?? "unknown"
+          statusCounts[state] = (statusCounts[state] ?? 0) + 1
+        }
+        diagnostics.log("MODEL_RECEIVED", "Model received", {
+          timestamp: response.timestamp,
+          sessionCount: response.sessions.length,
+          statusDistribution: statusCounts
+        })
+
         pollingStore?.setJobsError(response.jobs_error ?? undefined)
         // On success, reset error counter
         pollingStore?.resetError()

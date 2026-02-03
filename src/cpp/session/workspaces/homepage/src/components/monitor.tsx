@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react"
 import { usePollingModel } from "@/lib/api/queries"
 import type { ZodSession } from "@/lib/api/schemas"
+import { diagnostics } from "@/lib/diagnostics"
 
 import jupyterLabLogo from "@/components/icons/jupyterLab.svg"
 import jupyterNotebookIcon from "@/components/icons/jupyterNotebook.svg"
@@ -97,6 +98,10 @@ export function Monitor() {
           // session is removed from the model
           if (!lastState || lastState.title !== currentState.title) {
             lines.push(`${session.display_name} is ${mapSessionToStatus(session).title}`)
+            diagnostics.log("SESSION_STATUS_CHANGE", `${lastState?.title ?? "(new)"} -> ${currentState.title}`, {
+              sessionId: session.id.slice(-8),
+              sessionStatus: currentState.title
+            })
           }
         }
         if (lines.length) {
