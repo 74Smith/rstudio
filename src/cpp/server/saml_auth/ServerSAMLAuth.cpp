@@ -160,8 +160,17 @@ void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection, co
                                                          kAuthSamlSpBaseUri,
                                                          "/"));
 
-   const auto chunkProxy = boost::make_shared<http::ChunkProxy>(ptrConnection);
-   chunkProxy->proxy(pClient);
+   // Only use ChunkProxy for endpoints that proxy responses directly (/saml, /saml/metadata).
+   // The /saml/acs endpoint returns JSON that must be parsed by writeResponse() so avoid using
+   // ChunkProxy for it.
+   std::string path = ptrConnection->request().uri();
+   bool isAcsEndpoint = path.find("/acs") != std::string::npos;
+
+   if (!isAcsEndpoint)
+   {
+      const auto chunkProxy = boost::make_shared<http::ChunkProxy>(ptrConnection);
+      chunkProxy->proxy(pClient);
+   }
 
    // execute
    pClient->execute(
