@@ -1327,6 +1327,7 @@ const std::map<std::string, int>& SchemaVersion::versionMap()
             versions["Mariposa Orchid"] = 12;
             versions["Cucumberleaf Sunflower"] = 13;
             versions["Apple Blossom"] = 14;
+            versions["Globemaster Allium"] = 15;
          }
       }
       END_LOCK_MUTEX
