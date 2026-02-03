@@ -182,10 +182,11 @@ jobs:
         if: always()
         run: |
           result=$(cat e2e/playwright-report/test-results.json)
-          PASSED=$(jq '[.. | .status? | select(. == "passed")] | length' <<< "$result")
-          FAILED=$(jq '[.. | .status? | select(. == "failed")] | length' <<< "$result")
-          SKIPPED=$(jq '[.. | .status? | select(. == "skipped")] | length' <<< "$result")
-          FLAKY=$(jq '[.. | .status? | select(. == "flaky")] | length' <<< "$result")
+          # Count at spec level (one count per test, not per retry attempt)
+          PASSED=$(jq '[.suites[] | recurse(.suites[]?) | .specs[]? | select(.ok == true and (.tests[0].status // "expected") != "flaky" and (.tests[0].status // "expected") != "skipped")] | length' <<< "$result")
+          FAILED=$(jq '[.suites[] | recurse(.suites[]?) | .specs[]? | select(.ok == false)] | length' <<< "$result")
+          SKIPPED=$(jq '[.suites[] | recurse(.suites[]?) | .specs[]?.tests[]? | select(.status == "skipped")] | length' <<< "$result")
+          FLAKY=$(jq '[.suites[] | recurse(.suites[]?) | .specs[]?.tests[]? | select(.status == "flaky")] | length' <<< "$result")
           echo "passed=$PASSED" >> $GITHUB_OUTPUT
           echo "failed=$FAILED" >> $GITHUB_OUTPUT
           echo "skipped=$SKIPPED" >> $GITHUB_OUTPUT
@@ -222,3 +223,6 @@ jobs:
             | ${{ steps.summary.outputs.passed }} | ${{ steps.summary.outputs.failed }} | ${{ steps.summary.outputs.skipped }} |
 
             📊 **[View Full HTML Report](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})** - Download the `playwright-report` artifact and open `index.html`
+
+            ---
+            <sub>Last updated: ${{ github.event.pull_request.head.sha }} • [Workflow run #${{ github.run_number }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})</sub>
