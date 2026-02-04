@@ -179,6 +179,14 @@ Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParamet
          continue;
       }
 
+      json::Object limitsObj = limits[i].getObject();
+      std::string limitValue;
+      Error valueError = json::getOptionalParam(limitsObj, "value", std::string(), &limitValue);
+      // Skip limits that are missing a value - this means a limit can be set but a value
+      // was not provided but the job launcher does not allow a limit with no value.
+      if (valueError || limitValue.empty())
+         continue;
+
       rstudio::job_launcher::impls::ResourceLimit limit;
       Error error = rstudio::job_launcher::impls::ResourceLimit::fromJson(
             limits[i].getObject(), &limit);
