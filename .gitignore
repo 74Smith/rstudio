@@ -61,12 +61,12 @@ venv/
 
 .python-version
 
-./CLAUDE.md
 AGENTS.md
 
 docs/**/tmp
 boost-tempdir
 
+GEMINI.md
 spec/
 
 # Python
