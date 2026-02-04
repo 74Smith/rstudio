@@ -13,9 +13,8 @@ on:
         type: string
       current-release-branch:
         description: 'Current release branch (e.g., globemaster-allium)'
-        required: false
+        required: true
         type: string
-        default: 'globemaster-allium'
       dry-run:
         description: 'Run in dry-run mode (download and check but do not upload)'
         required: false

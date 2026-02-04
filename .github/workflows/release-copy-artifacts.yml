@@ -1,0 +1,47 @@
+name: Release - Copy Artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      os-version:
+        description: 'RStudio OS version (e.g., 2026.01.0+392)'
+        required: true
+        type: string
+      pro-version:
+        description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+        required: true
+        type: string
+      current-release-branch:
+        description: 'Current release branch (e.g., globemaster-allium)'
+        required: true
+        type: string
+      dry-run:
+        description: 'Run in dry-run mode (show what would be done without making changes)'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  copy-release-artifacts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_IDE_BUILD }}
+          aws-region: us-east-1
+
+      - name: Copy release artifacts
+        uses: ./.github/actions/release/copy-release-artifacts
+        with:
+          os-version: ${{ inputs.os-version }}
+          pro-version: ${{ inputs.pro-version }}
+          current-release-branch: ${{ inputs.current-release-branch }}
+          dry-run: ${{ inputs.dry-run }}

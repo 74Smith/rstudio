@@ -10,8 +10,7 @@ inputs:
     required: true
   current-release-branch:
     description: 'Current release branch (e.g., globemaster-allium)'
-    required: false
-    default: 'globemaster-allium'
+    required: true
   python-version:
     description: 'Python version to use'
     required: false

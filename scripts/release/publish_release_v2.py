@@ -559,6 +559,40 @@ def cloudsmith_upload(
         tagname
     )
 
+
+def copy_release_artifacts(
+    output_writer: Any,
+    step_num: int,
+    release: str,
+    current_release_branch: str,
+    env_github_token: str,
+    tagname: str,
+    dry_run: bool = False,
+    **kw: Any
+) -> None:
+    """Copy RStudio release artifacts to S3 stable release buckets via GitHub Actions."""
+    mode_text = "dry-run" if dry_run else "normal"
+    output_writer.begin(step_num, f"Copying release artifacts to S3 ({mode_text} mode)")
+
+    # Compute OS version from pro release (e.g., 2026.01.0+392.pro5 -> 2026.01.0+392)
+    os_version = f"{short_version(release)}+{version_build_number(release)}"
+
+    inputs = {
+        "os-version": os_version,
+        "pro-version": release,
+        "current-release-branch": current_release_branch,
+        "dry-run": github_boolean(dry_run),
+    }
+
+    run_github_actions_workflow(
+        output_writer,
+        env_github_token,
+        "rstudio/rstudio-pro",
+        "release-copy-artifacts",
+        inputs,
+        tagname
+    )
+
 # **********************************
 # ASSEMBLE STEPS FOR PUBLISHING
 # **********************************
@@ -647,8 +681,7 @@ CLOUDSMITH_STEPS = [
 ]
 
 DEPLOY_STEPS = [
-    # Deploy stable build to S3
-    # TODO: replace deploy_stable_build
+    copy_release_artifacts,
 ]
 
 UPDATE_DOCS_STEPS = RSTUDIO_PRO_UPDATE_STEPS + RSTUDIO_DOCS_STEPS
