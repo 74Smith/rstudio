@@ -1,0 +1,60 @@
+name: 'Verify Downloads JSON'
+description: 'Verify that downloads.json contains the correct release versions'
+
+inputs:
+  os-version:
+    description: 'RStudio version (e.g., 2026.01.0+392)'
+    required: true
+  pro-version:
+    description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+    required: true
+  python-version:
+    description: 'Python version to use'
+    required: false
+    default: '3.11'
+  dry-run:
+    description: 'Run in dry-run mode (tests only, no verification)'
+    required: false
+    default: 'true'
+
+outputs:
+  status:
+    description: 'Verification status (success/failed/skipped)'
+    value: ${{ steps.check.outputs.status }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        pip install -r ${{ github.action_path }}/requirements.txt
+
+    - name: Run tests
+      if: ${{ inputs.dry-run == 'true' }}
+      shell: bash
+      run: |
+        cd ${{ github.action_path }}
+        pytest check_downloads_json_test.py -v
+
+    - name: Check downloads.json versions
+      id: check
+      if: ${{ inputs.dry-run == 'false' }}
+      shell: bash
+      run: |
+        python ${{ github.action_path }}/check_downloads_json.py \
+          --os-version "${{ inputs.os-version }}" \
+          --pro-version "${{ inputs.pro-version }}"
+        echo "status=success" >> $GITHUB_OUTPUT
+
+    - name: Set skipped status
+      if: ${{ inputs.dry-run == 'true' }}
+      shell: bash
+      run: |
+        echo "status=skipped" >> $GITHUB_OUTPUT
+        echo "downloads.json verification skipped (dry-run mode)"

@@ -1,0 +1,49 @@
+name: Post-Release Verify Downloads JSON
+
+on:
+  workflow_call:
+    inputs:
+      os-version:
+        description: 'RStudio version (e.g., 2026.01.0+392)'
+        required: true
+        type: string
+      pro-version:
+        description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+        required: true
+        type: string
+      dry-run:
+        description: 'Run in dry-run mode (tests only, no verification)'
+        required: false
+        type: boolean
+        default: true
+      workflow-ref:
+        description: 'Git ref to checkout for workflow actions'
+        required: false
+        type: string
+    outputs:
+      status:
+        description: 'Verification status (success/failed/skipped)'
+        value: ${{ jobs.verify-downloads-json.outputs.status }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify-downloads-json:
+    runs-on: ubuntu-latest
+    outputs:
+      status: ${{ steps.verify.outputs.status }}
+    steps:
+      - name: Check out rstudio-pro repository (for actions)
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.workflow-ref }}
+          path: rstudio-pro
+
+      - name: Verify downloads.json
+        id: verify
+        uses: ./rstudio-pro/.github/actions/release/post-release-checks/verify-downloads-json
+        with:
+          os-version: ${{ inputs.os-version }}
+          pro-version: ${{ inputs.pro-version }}
+          dry-run: ${{ inputs.dry-run }}

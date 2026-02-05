@@ -1,0 +1,174 @@
+name: Release Post-Release Checks
+
+on:
+  push:
+    branches:
+      - "gha/post-release-checks"
+  workflow_dispatch:
+    inputs:
+      os-version:
+        description: "RStudio version (e.g., 2026.01.0+392)"
+        required: false
+        type: string
+        default: "2026.01.0+392"
+      pro-version:
+        description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
+        required: false
+        type: string
+        default: "2026.01.0+392.pro5"
+      dry-run:
+        description: "Run in dry-run mode (tests only, no verification)"
+        required: false
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      os-version:
+        description: "RStudio version (e.g., 2026.01.0+392)"
+        required: true
+        type: string
+      pro-version:
+        description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
+        required: true
+        type: string
+      dry-run:
+        description: "Run in dry-run mode (tests only, no verification)"
+        required: false
+        type: boolean
+        default: true
+      workflow-ref:
+        description: "Git ref to checkout for workflow actions"
+        required: false
+        type: string
+    outputs:
+      downloads-status:
+        description: "Status of download verification (success/failed/skipped)"
+        value: ${{ jobs.verify-downloads.outputs.status }}
+      json-status:
+        description: "Status of downloads.json verification (success/failed/skipped)"
+        value: ${{ jobs.verify-downloads-json.outputs.status }}
+      dailies-status:
+        description: "Status of dailies links verification (success/failed/skipped)"
+        value: ${{ jobs.verify-dailies-links.outputs.status }}
+      docs-status:
+        description: "Status of documentation verification (success/failed/skipped)"
+        value: ${{ jobs.verify-docs-updated.outputs.status }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify-downloads:
+    uses: ./.github/workflows/post-release-verify-downloads.yml
+    with:
+      os-version: ${{ inputs.os-version || '2026.01.0+392' }}
+      pro-version: ${{ inputs.pro-version || '2026.01.0+392.pro5' }}
+      dry-run: ${{ inputs.dry-run == true }}
+      workflow-ref: ${{ inputs.workflow-ref || github.ref }}
+
+  verify-downloads-json:
+    uses: ./.github/workflows/post-release-verify-downloads-json.yml
+    with:
+      os-version: ${{ inputs.os-version || '2026.01.0+392' }}
+      pro-version: ${{ inputs.pro-version || '2026.01.0+392.pro5' }}
+      dry-run: ${{ inputs.dry-run == true }}
+      workflow-ref: ${{ inputs.workflow-ref || github.ref }}
+
+  verify-dailies-links:
+    uses: ./.github/workflows/post-release-verify-dailies-links.yml
+    with:
+      dry-run: ${{ inputs.dry-run == true }}
+      workflow-ref: ${{ inputs.workflow-ref || github.ref }}
+
+  verify-docs-updated:
+    uses: ./.github/workflows/post-release-verify-docs-updated.yml
+    with:
+      os-version: ${{ inputs.os-version || '2026.01.0+392' }}
+      pro-version: ${{ inputs.pro-version || '2026.01.0+392.pro5' }}
+      dry-run: ${{ inputs.dry-run == true }}
+      workflow-ref: ${{ inputs.workflow-ref || github.ref }}
+
+  summary:
+    name: Post-Release Checks Summary
+    runs-on: ubuntu-latest
+    needs:
+      [
+        verify-downloads,
+        verify-downloads-json,
+        verify-dailies-links,
+        verify-docs-updated,
+      ]
+    if: always()
+    steps:
+      - name: Generate summary
+        shell: bash
+        run: |
+          echo "# Post-Release Checks Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Version Information:**" >> $GITHUB_STEP_SUMMARY
+          echo "- OS Version: ${{ inputs.os-version || '2026.01.0+392' }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Pro Version: ${{ inputs.pro-version || '2026.01.0+392.pro5' }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Mode: ${{ (inputs.dry-run != false) && 'Dry-Run (Tests Only)' || 'Live Verification' }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## Check Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Check | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
+
+          # Verify Downloads
+          STATUS="${{ needs.verify-downloads.outputs.status }}"
+          if [ "$STATUS" = "success" ]; then
+            ICON="✅"
+          elif [ "$STATUS" = "skipped" ]; then
+            ICON="⏭️"
+          else
+            ICON="❌"
+          fi
+          echo "| Verify Downloads | $ICON $STATUS |" >> $GITHUB_STEP_SUMMARY
+
+          # Verify Downloads JSON
+          STATUS="${{ needs.verify-downloads-json.outputs.status }}"
+          if [ "$STATUS" = "success" ]; then
+            ICON="✅"
+          elif [ "$STATUS" = "skipped" ]; then
+            ICON="⏭️"
+          else
+            ICON="❌"
+          fi
+          echo "| Verify Downloads JSON | $ICON $STATUS |" >> $GITHUB_STEP_SUMMARY
+
+          # Verify Dailies Links
+          STATUS="${{ needs.verify-dailies-links.outputs.status }}"
+          if [ "$STATUS" = "success" ]; then
+            ICON="✅"
+          elif [ "$STATUS" = "skipped" ]; then
+            ICON="⏭️"
+          else
+            ICON="❌"
+          fi
+          echo "| Verify Dailies Links | $ICON $STATUS |" >> $GITHUB_STEP_SUMMARY
+
+          # Verify Docs Updated
+          STATUS="${{ needs.verify-docs-updated.outputs.status }}"
+          if [ "$STATUS" = "success" ]; then
+            ICON="✅"
+          elif [ "$STATUS" = "skipped" ]; then
+            ICON="⏭️"
+          else
+            ICON="❌"
+          fi
+          echo "| Verify Docs Updated | $ICON $STATUS |" >> $GITHUB_STEP_SUMMARY
+
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          # Overall result
+          if [ "${{ needs.verify-downloads.result }}" = "success" ] && \
+             [ "${{ needs.verify-downloads-json.result }}" = "success" ] && \
+             [ "${{ needs.verify-dailies-links.result }}" = "success" ] && \
+             [ "${{ needs.verify-docs-updated.result }}" = "success" ]; then
+            echo "## ✅ All Checks Passed" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "## ❌ Some Checks Failed" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "Please review the failed checks above and their detailed logs." >> $GITHUB_STEP_SUMMARY
+          fi

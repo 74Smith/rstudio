@@ -1,0 +1,9 @@
+# Snyk (https://snyk.io) policy file, patches or ignores known vulnerabilities.
+version: v1.25.0
+ignore: {}
+patch: {}
+exclude:
+  global:
+    # URLs fetched from trusted source (dailies.rstudio.com)
+    - ./verify_dailies_links.py
+    - ./verify_dailies_links_test.py

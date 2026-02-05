@@ -1,0 +1,9 @@
+# Snyk (https://snyk.io) policy file, patches or ignores known vulnerabilities.
+version: v1.25.0
+ignore: {}
+patch: {}
+exclude:
+  global:
+    # Inputs validated via parse_pro_version()
+    - ./check_downloads_json.py
+    - ./check_downloads_json_test.py
