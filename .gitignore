@@ -61,6 +61,8 @@ venv/
 
 .python-version
 
+.claude/settings.local.json
+.claude/skills/*.local/
 AGENTS.md
 
 docs/**/tmp
