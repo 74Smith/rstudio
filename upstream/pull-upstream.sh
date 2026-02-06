@@ -64,7 +64,7 @@ elif [[  "${STATUS}" =~ " merging." ]]; then
   git merge --continue
 else 
   # perform the merge
-  git merge "open-source/${BRANCH}"
+  git -c merge.ours.driver=true merge "open-source/${BRANCH}"
 fi
 
 
