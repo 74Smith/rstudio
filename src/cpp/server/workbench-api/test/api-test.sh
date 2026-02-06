@@ -306,6 +306,84 @@ basicRSessionTest()
    echo -e "\n=== End basicRSessionTest\n\n"
 }
 
+startStopResume()
+{
+   CURRENT_TEST=startStopResume
+
+   echo -e "\n=== Start startStopResume\n\n"
+
+   testApi "launch_session" "{\"workbench\":\"RStudio\", \"name\": \"My RStudio Session\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"launch_disp_i2SA2\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 200
+
+   echo "Waiting for $LAST_SESSION_ID session to start...."
+   sleep 10
+
+   echo "Suspending session: $LAST_SESSION_ID  ..."
+   testApi "stop_session" "{\"session_ids\": \"$LAST_SESSION_ID\", \"suspend\": true}" "$USER_TOKEN" 200
+
+   echo "Waiting for session to suspend..."
+   sleep 10
+
+   testApi "resume_session" "{\"session_id\": \"$LAST_SESSION_ID\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"resume_disp_pXsfn\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[]}}" $USER_TOKEN
+
+   echo "Waiting for session resume..."
+   sleep 10
+
+   testApi "stop_session" "{\"session_ids\": \"$LAST_SESSION_ID\"}" "$USER_TOKEN" 200
+   echo -e "\n=== End startStopResume\n\n"
+}
+
+startStopResumeProjectId()
+{
+   CURRENT_TEST=startStopResumeProjectId
+
+   echo -e "\n=== Start startStopResumeProjectId\n\n"
+
+   testApi "launch_session" "{\"workbench\":\"RStudio\", \"name\": \"My RStudio Session\", \"username\":\"${SESSION_USER1}\", \"project_id\": \"$TEST_PROJECT_ID\", \"launch_parameters\":{\"name\":\"launch_disp_i2SA2\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 200
+
+   echo "Waiting for $LAST_SESSION_ID session to start...."
+   sleep 10
+
+   echo "Suspending session: $LAST_SESSION_ID  ..."
+   testApi "stop_session" "{\"session_ids\": \"$LAST_SESSION_ID\", \"suspend\": true}" "$USER_TOKEN" 200
+
+   echo "Waiting for session to suspend..."
+   sleep 10
+
+   testApi "resume_session" "{\"session_id\": \"$LAST_SESSION_ID\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"resume_disp_pXsfn\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[]}}" $USER_TOKEN
+
+   echo "Waiting for session resume..."
+   sleep 10
+
+   testApi "stop_session" "{\"session_ids\": \"$LAST_SESSION_ID\"}" "$USER_TOKEN" 200
+   echo -e "\n=== End startStopResumeProjectId\n\n"
+}
+
+startStopResumeProject()
+{
+   CURRENT_TEST=startStopResumeProject
+
+   echo -e "\n=== Start startStopResumeProject\n\n"
+
+   testApi "launch_session" "{\"workbench\":\"RStudio\", \"name\": \"My RStudio Session\", \"username\":\"${SESSION_USER1}\", \"project_id\": \"$TEST_PROJECT_ID\", \"working_directory\":\"$TEST_PROJECT_DIR\", \"launch_parameters\":{\"name\":\"launch_disp_i2SA2\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 200
+
+   echo "Waiting for $LAST_SESSION_ID session to start...."
+   sleep 10
+
+   echo "Suspending session: $LAST_SESSION_ID  ..."
+   testApi "stop_session" "{\"session_ids\": \"$LAST_SESSION_ID\", \"suspend\": true}" "$USER_TOKEN" 200
+
+   echo "Waiting for session to suspend..."
+   sleep 10
+
+   testApi "resume_session" "{\"session_id\": \"$LAST_SESSION_ID\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"resume_disp_pXsfn\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[]}}" $USER_TOKEN
+
+   echo "Waiting for session resume..."
+   sleep 10
+
+   testApi "stop_session" "{\"session_ids\": \"$LAST_SESSION_ID\"}" "$USER_TOKEN" 200
+   echo -e "\n=== End startStopResumeProject\n\n"
+}
+
 basicVSCodeSessionTest()
 {
    CURRENT_TEST=basicVSCodeSessionTest
@@ -353,6 +431,23 @@ basicVSCodeSessionTest()
    fi
 
    echo -e "\n=== End basicRSessionTest\n\n"
+}
+
+projectVSCodeSessionTest()
+{
+   CURRENT_TEST=projectVSCodeSessionTest
+
+   echo -e "\n=== Start projectVSCodeSessionTest\n\n"
+
+   testApi "launch_session" "{\"workbench\": \"VS Code\", \"working_directory\":\"$TEST_PROJECT_DIR\", \"launch_parameters\":{\"name\":\"API:SA - user1 VSCode\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
+
+   SESSION_ID1=$LAST_SESSION_ID
+
+   sleep 10
+
+   testApi "stop_session" "{\"session_ids\": \"$SESSION_ID1\", \"user\": \"$SESSION_USER1\"}" "$USER_TOKEN"
+
+   echo -e "\n=== End projectRSessionTest\n\n"
 }
 
 basicJupyterSessionTest()
@@ -420,7 +515,7 @@ suspendSessionTest()
 
    echo -e "=== Begin suspendSessionTest\n\n"
 
-   testApi "launch_session" "{\"workbench\":\"RStudio\", \"project_id\":\"0da29c354b5a8\", \"working_directory\":\"/home/jjv/TestShare\", \"launch_parameters\":{\"name\":\"API:User Suspend RStudio Pro Session\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
+   testApi "launch_session" "{\"workbench\":\"RStudio\", \"project_id\":\"$TEST_PROJECT_ID\", \"working_directory\":\"$TEST_PROJECT_DIR\", \"launch_parameters\":{\"name\":\"API:User Suspend RStudio Pro Session\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
 
    sleep 3
 
@@ -558,7 +653,7 @@ startSessionProject()
 {
    echo -e "\n=== Start startSessionProject\n\n"
    if [ "$TEST_PROJECT_ID" != "" ] ; then
-      testApi "launch_session" "{\"workbench\":\"RStudio\", \"project_id\": \"$TEST_PROJECT_ID\", \"working_directory\":\"~/TestProjectRStudio1\", \"launch_parameters\":{\"name\":\"API:User RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]}}" "$USER_TOKEN" 
+      testApi "launch_session" "{\"workbench\":\"RStudio\", \"project_id\": \"$TEST_PROJECT_ID\", \"working_directory\":\"$TEST_PROJECT_DIR\", \"launch_parameters\":{\"name\":\"API:User RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]}}" "$USER_TOKEN" 
 
       SESSION_ID1=$LAST_SESSION_ID
 
@@ -576,7 +671,7 @@ startSessionProject()
       sleep 5
       testApi "stop_session" "{\"session_ids\": \"$SESSION_ID1\", \"user\": \"$SESSION_USER1\"}" "$ADMIN_TOKEN"
 
-      testApi "launch_session" "{\"workbench\":\"VS Code\", \"project_id\": \"$TEST_PROJECT_ID\", \"working_directory\":\"~/TestProjectRStudio1\", \"launch_parameters\":{\"name\":\"API:User VS Code\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]}}" "$USER_TOKEN" 
+      testApi "launch_session" "{\"workbench\":\"VS Code\", \"project_id\": \"$TEST_PROJECT_ID\", \"working_directory\":\"$TEST_PROJECT_DIR\", \"launch_parameters\":{\"name\":\"API:User VS Code\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]}}" "$USER_TOKEN" 
 
       SESSION_ID1=$LAST_SESSION_ID
 
@@ -631,6 +726,8 @@ basicRSessionTest
 
 basicVSCodeSessionTest
 
+projectVSCodeSessionTest
+
 basicJupyterSessionTest
 
 suspendSessionTest
@@ -647,6 +744,12 @@ startSessionProject
 
 # lists sessions and jobs - useful for testing
 simpleGetTest
+
+startStopResume
+
+startStopResumeProject
+
+startStopResumeProjectId
 
 if [ "$numErrors" == "0" ] ; then
   echo "All $numSuccess tests passed!"

@@ -17,6 +17,8 @@
 
 #include <server/auth/api/AuthToken.hpp>
 #include <server/auth/api/AuthTokenStore.hpp>
+#include <server/ServerOptions.hpp>
+#include <server/session/ServerSessionProxyOverlay.hpp>
 
 #include <session/SessionWorkspaces.hpp>
 #include <core/r_util/RSessionContext.hpp>
@@ -50,6 +52,49 @@ void launchSessionResponseHandler(const json::Object& proxyResult,
       LOG_DEBUG_MESSAGE("Response for /api/launch_session: " + proxyResult.writeFormatted() + ": " + pConnection->request().debugInfoFinal());
       json::setJsonRpcResult(proxyResult, &(pConnection->response()));
       pConnection->writeResponse();
+   }
+}
+
+void startResumeSession(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, const std::string& username,
+                        const std::string& sessionUrl, bool hasLaunchParams, const json::Value& launchParams,
+                        const json::Object& proxyResult, const json::Array& startHooks,
+                        const json::Array& stopHooks, const json::Array& environment)
+{
+   // For non-job launcher sessions, the session is started by connecting to the URL implicitly so we are done
+   if (!job_launcher::launcherSessionsEnabled(false))
+   {
+      // propagating the response from rworkspaces
+      ptrConnection->response().setBody(proxyResult.write());
+      ptrConnection->writeResponse();
+   }
+   else
+   {
+      // send /job_launcher_rpc/launch_session - JsonRpcRequest method launch_session, pass through launch_parameters
+      // username
+      json::JsonRpcRequest jsonRequest;
+      jsonRequest.method = "launch_session";
+      jsonRequest.kwparams["session_url"] = sessionUrl;
+      jsonRequest.kwparams["username"] = username;
+      if (hasLaunchParams)
+         jsonRequest.kwparams["launch_parameters"] = launchParams;
+
+      // Like in launch_session, avoid creating the SessionScope using the fromX apis that only work in rsession/rworkspaces due to
+      // the ProjectId needing a reference to the current user for the process.
+      core::r_util::SessionScope scope;
+      core::r_util::parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
+      if (scope.empty())
+      {
+         Error error = Error(boost::system::errc::invalid_argument, "session url from rworkspaces failed to parse", ERROR_LOCATION);
+         LOG_ERROR(error);
+         writeErrorResponse(ptrConnection, error);
+      }
+      core::r_util::SessionContext context(username, scope);
+
+      LOG_DEBUG_MESSAGE("Sending resume session to job launcher with params: " + jsonRequest.kwparams.writeFormatted() + " for: " + ptrConnection->request().debugInfo());
+
+      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest,
+                                           boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4),
+                                           startHooks, stopHooks, environment);
    }
 }
 
@@ -106,42 +151,8 @@ void handleUpdateSessionLaunchParamsResponse(boost::shared_ptr<core::http::Async
    sessionUrl = rootPrefix + sessionUrl;
    proxyResult["url"] = sessionUrl;
 
-   // For non-job launcher sessions, the session is started by connecting to the URL implicitly so we are done
-   if (!job_launcher::launcherSessionsEnabled(false))
-   {
-      // propagating the response from rworkspaces
-      ptrConnection->response().setBody(proxyResult.write());
-      ptrConnection->writeResponse();
-   }
-   else
-   {
-      // send /job_launcher_rpc/launch_session - JsonRpcRequest method launch_session, pass through launch_parameters
-      // username
-      json::JsonRpcRequest jsonRequest;
-      jsonRequest.method = "launch_session";
-      jsonRequest.kwparams["session_url"] = sessionUrl;
-      jsonRequest.kwparams["username"] = username;
-      if (hasLaunchParams)
-         jsonRequest.kwparams["launch_parameters"] = launchParams;
-
-      // Like in launch_session, avoid creating the SessionScope using the fromX apis that only work in rsession/rworkspaces due to
-      // the ProjectId needing a reference to the current user for the process.
-      core::r_util::SessionScope scope;
-      core::r_util::parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
-      if (scope.empty())
-      {
-         Error error = Error(boost::system::errc::invalid_argument, "session url from rworkspaces failed to parse", ERROR_LOCATION);
-         LOG_ERROR(error);
-         writeErrorResponse(ptrConnection, error);
-      }
-      core::r_util::SessionContext context(username, scope);
-
-      LOG_DEBUG_MESSAGE("Sending resume session to job launcher with params: " + jsonRequest.kwparams.writeFormatted() + " for: " + ptrConnection->request().debugInfo());
-
-      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest,
-                                           boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4),
-                                           startHooks, stopHooks, environment);
-   }
+   startResumeSession(ptrConnection, username, sessionUrl, hasLaunchParams, launchParams, proxyResult,
+                      startHooks, stopHooks, environment);
 }
 
 } // anon namespace 
@@ -237,12 +248,39 @@ void handleResumeSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
       forwardParams["launch_parameters"] = launchParams;
    forwardParams["session_id"] = sessionId;
 
-   LOG_DEBUG_MESSAGE("Sending update_session_launch_params to rworkspaces: " + authUser + ": " + forwardParams.writeFormatted());
+   if (options().sessionUseFileStorage())
+   {
+      LOG_DEBUG_MESSAGE("Sending update_session_launch_params to rworkspaces: " + authUser + ": " + forwardParams.writeFormatted());
 
-   sendJsonPostRequestToWorkspaces(ptrConnection, kWorkspacesHomeUpdateLaunchParams, authUser, forwardParams,
-                                   boost::bind(handleUpdateSessionLaunchParamsResponse, ptrConnection, sessionId,
-                                               launchParams, hasLaunchParams, authUser, startHooks, stopHooks, environment, _1),
-                                   boost::bind(writeErrorResponse, ptrConnection, _1));
+      sendJsonPostRequestToWorkspaces(ptrConnection, kWorkspacesHomeUpdateLaunchParams, authUser, forwardParams,
+                                      boost::bind(handleUpdateSessionLaunchParamsResponse, ptrConnection, sessionId,
+                                                  launchParams, hasLaunchParams, authUser, startHooks, stopHooks, environment, _1),
+                                      boost::bind(writeErrorResponse, ptrConnection, _1));
+   }
+   else
+   {
+      std::string projectId, sessionUrl;
+
+      std::string hostPageUrl = ptrConnection->request().headerValue("referer");
+
+      // Calling getObject erases the value so need to copy this up front
+      json::Value launchParamsVal = launchParams;
+
+      json::Object launchParamsObj;
+      if (hasLaunchParams)
+         launchParamsObj = launchParams.getObject();
+
+      Error error = session_proxy::overlay::beginSessionResume(authUser, sessionId, hostPageUrl, launchParamsObj, &projectId, &sessionUrl);
+      if (error)
+      {
+         ptrConnection->response().setError(error);
+         ptrConnection->writeResponse();
+         return;
+      }
+
+      startResumeSession(ptrConnection, authUser, sessionUrl, hasLaunchParams, launchParamsVal, forwardParams,
+                         startHooks, stopHooks, environment);
+   }
 }
 
 } // namespace api

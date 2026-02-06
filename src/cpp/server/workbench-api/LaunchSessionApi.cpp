@@ -17,6 +17,8 @@
 
 #include <server/auth/api/AuthToken.hpp>
 #include <server/auth/api/AuthTokenStore.hpp>
+#include <server/ServerOptions.hpp>
+#include <server/session/ServerSessionProxyOverlay.hpp>
 
 #include <session/SessionWorkspaces.hpp>
 #include <core/http/URL.hpp>
@@ -54,6 +56,60 @@ void launchSessionResponseHandler(const json::Object& proxyResult,
    }
 }
 
+void sendApiLaunchSession(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                          const std::string& username,
+                          const std::string& sessionId,
+                          const std::string& projectId,
+                          const std::string& sessionUrl,
+                          const json::Value& launchParams,
+                          bool hasLaunchParams,
+                          const json::Array& startHooks,
+                          const json::Array& stopHooks,
+                          const json::Array& environment,
+                          const std::string& openFile,
+                          const json::Object& proxyResult)
+{
+   // send /job_launcher_rpc/launch_session - JsonRpcRequest method launch_session, pass through launch_parameters
+   // username
+   json::JsonRpcRequest jsonRequest;
+   jsonRequest.method = "launch_session";
+   jsonRequest.kwparams["session_url"] = sessionUrl;
+   jsonRequest.kwparams["id"] = sessionId;
+   jsonRequest.kwparams["project_id"] = projectId;
+   jsonRequest.kwparams["username"] = username;
+   if (hasLaunchParams)
+      jsonRequest.kwparams["launch_parameters"] = launchParams;
+
+   // Note: The SessionScope apis like fromProjectId don't work in rserver. They use the system's current user to create the ProjectId.
+   // That's why we parse this info from the sessionUrl instead of using SessionScope::fromProjectId.
+   core::r_util::SessionScope scope;
+   core::r_util::parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
+   if (scope.empty())
+   {
+      Error error = Error(boost::system::errc::invalid_argument, "session url from rworkspaces failed to parse", ERROR_LOCATION);
+      error.addProperty("url", sessionUrl);
+      LOG_ERROR(error);
+      writeErrorResponse(pConnection, error);
+   }
+   core::r_util::SessionContext context(username, scope);
+
+   LOG_DEBUG_MESSAGE("Sending launch session to job launcher with params: " + jsonRequest.kwparams.writeFormatted() + " for: " + pConnection->request().debugInfo());
+
+   job_launcher::rpc::sendLaunchSession(username, pConnection, context, jsonRequest, boost::bind(launchSessionResponseHandler,
+                                        proxyResult, _1, _2, _3, _4), startHooks, stopHooks, environment, openFile);
+}
+
+std::string getRootPrefix(const core::http::Request& request)
+{
+   // The protocol:://host of the external request accessing the api
+   core::http::URL url(request.proxiedUri());
+   std::string rootPrefix = url.protocol() + "://" + url.hostname();
+   if (url.port() != 80 && url.port() != 443)
+      rootPrefix += ":" + std::to_string(url.port());
+
+   return rootPrefix;
+}
+
 void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, 
                                  const json::Value& launchParams,
                                  bool hasLaunchParams,
@@ -61,7 +117,7 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
                                  const json::Array& startHooks,
                                  const json::Array& stopHooks,
                                  const json::Array& environment,
-                                 const std::string openFile,
+                                 const std::string& openFile,
                                  const http::Response& response)
 {
    if( response.statusCode() < 200 || response.statusCode() > 299)
@@ -94,11 +150,7 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
 
    json::Object proxyResult = proxyVal.getObject();
 
-   // The protocol:://host of the external request accessing the api
-   core::http::URL url(ptrConnection->request().proxiedUri());
-   std::string rootPrefix = url.protocol() + "://" + url.hostname();
-   if (url.port() != 80 && url.port() != 443)
-      rootPrefix += ":" + std::to_string(url.port());
+   std::string rootPrefix = getRootPrefix(ptrConnection->request());
 
    std::string sessionUrl, sessionId, projectId;
    error = json::readObject(proxyResult, 
@@ -124,32 +176,8 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
    }
    else
    {
-      // send /job_launcher_rpc/launch_session - JsonRpcRequest method launch_session, pass through launch_parameters
-      // username
-      json::JsonRpcRequest jsonRequest;
-      jsonRequest.method = "launch_session";
-      jsonRequest.kwparams["session_url"] = sessionUrl;
-      jsonRequest.kwparams["id"] = sessionId;
-      jsonRequest.kwparams["project_id"] = projectId;
-      jsonRequest.kwparams["username"] = username;
-      if (hasLaunchParams)
-         jsonRequest.kwparams["launch_parameters"] = launchParams;
-
-      // Note: The SessionScope apis like fromProjectId don't work in rserver. They use the system's current user to create the ProjectId.
-      // That's why we parse this info from the sessionUrl instead of using SessionScope::fromProjectId.
-      core::r_util::SessionScope scope;
-      core::r_util::parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
-      if (scope.empty())
-      {
-         Error error = Error(boost::system::errc::invalid_argument, "session url from rworkspaces failed to parse", ERROR_LOCATION);
-         LOG_ERROR(error);
-         writeErrorResponse(ptrConnection, error);
-      }
-      core::r_util::SessionContext context(username, scope);
-
-      LOG_DEBUG_MESSAGE("Sending launch session to job launcher with params: " + jsonRequest.kwparams.writeFormatted() + " for: " + ptrConnection->request().debugInfo());
-
-      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest, boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4), startHooks, stopHooks, environment, openFile);
+      sendApiLaunchSession(ptrConnection, username, sessionId, projectId, sessionUrl, launchParams,
+                           hasLaunchParams, startHooks, stopHooks, environment, openFile, proxyResult);
    }
 }
 
@@ -179,7 +207,8 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    std::string sessionName;
    std::string editorName;
    bool hasLaunchParams;
-   json::Value launchParams;
+   json::Value launchParamsVal;
+   json::Object launchParams;
    std::string projectId;
    std::string workingDir;
    std::string openFile;
@@ -205,8 +234,8 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
       hasLaunchParams = params.hasMember("launch_parameters");
       if (hasLaunchParams)
       {
-         launchParams = params["launch_parameters"];
-         if (!launchParams.isObject() && !launchParams.isNull())
+         launchParamsVal = params["launch_parameters"];
+         if (!launchParamsVal.isObject() && !launchParamsVal.isNull())
             error = core::Error(boost::system::errc::invalid_argument, "Expected object or null for launch_parameters", ERROR_LOCATION);
       }
 
@@ -250,27 +279,72 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
       return;
    }
 
-   json::Object forwardParams;
-   if (hasLaunchParams)
-      forwardParams["launch_parameters"] = launchParams;
-   forwardParams["project_id"] = projectId;
-   forwardParams["working_directory"] = workingDir;
-   forwardParams["workbench"] = editorName;
+   if (options().sessionUseFileStorage())
+   {
+      json::Object forwardParams;
+      if (hasLaunchParams)
+         forwardParams["launch_parameters"] = launchParamsVal;
+      forwardParams["project_id"] = projectId;
+      forwardParams["working_directory"] = workingDir;
+      forwardParams["workbench"] = editorName;
 
-   if (!openFile.empty() && boost::algorithm::to_lower_copy(editorName) == "jupyter") 
-      // Today, used for jupyter notebooks only (renaming openFile -> path for rworkspaces)
-      forwardParams["path"] = openFile;
+      if (!openFile.empty() && boost::algorithm::to_lower_copy(editorName) == "jupyter")
+         // Today, used for jupyter notebooks only (renaming openFile -> path for rworkspaces)
+         forwardParams["path"] = openFile;
 
-   // Tells rworkspaces to return a relative path instead or trying to parse the 'referer'(sic) header
-   // since the api's value of referer likely won't match a typical /s/<session-id> pattern. We'll have it
-   // return the relative path, or we could turn it into an absolute one using the code for redirects.
-   forwardParams["use_prefix"] = false;
+      // Tells rworkspaces to return a relative path instead or trying to parse the 'referer'(sic) header
+      // since the api's value of referer likely won't match a typical /s/<session-id> pattern. We'll have it
+      // return the relative path, or we could turn it into an absolute one using the code for redirects.
+      forwardParams["use_prefix"] = false;
 
-   LOG_DEBUG_MESSAGE("Sending new_session_url to rworkspaces: " + authUser + ": " + forwardParams.writeFormatted());
+      LOG_DEBUG_MESSAGE("Sending new_session_url to rworkspaces: " + authUser + ": " + forwardParams.writeFormatted());
 
-   sendJsonPostRequestToWorkspaces(ptrConnection, kWorkspacesHomeNewSessionUrl, authUser, forwardParams,
-                                   boost::bind(handleNewSessionUrlResponse, ptrConnection, launchParams, hasLaunchParams, authUser, startHooks, stopHooks, environment, openFile, _1),
-                                   boost::bind(writeErrorResponse, ptrConnection, _1));
+      sendJsonPostRequestToWorkspaces(ptrConnection, kWorkspacesHomeNewSessionUrl, authUser, forwardParams,
+                                      boost::bind(handleNewSessionUrlResponse, ptrConnection, launchParamsVal, hasLaunchParams, authUser, startHooks, stopHooks, environment, openFile, _1),
+                                      boost::bind(writeErrorResponse, ptrConnection, _1));
+   }
+   else
+   {
+      std::string newSessionId, newSessionProjectId, newSessionUrl;
+      std::string hostPageUrl = ptrConnection->request().headerValue("referer");
+      json::Object launchParams;
+
+      std::string label = editorName + " Session";
+
+      if (hasLaunchParams)
+      {
+         launchParams = launchParamsVal.getObject();
+
+         Error error = json::getOptionalParam(launchParams, "name", label, &label);
+         if (error)
+            LOG_DEBUG_MESSAGE("Error getting name from launch params");
+      }
+
+      if (projectId.empty())
+         projectId = kProjectNoneId;
+
+      error = session_proxy::overlay::allocateNewSessionUrl(authUser, editorName, projectId, workingDir, launchParams, label,
+                                                            hostPageUrl, &newSessionId, &newSessionProjectId, &newSessionUrl);
+      if (error)
+      {
+         writeErrorResponse(ptrConnection, error);
+         return;
+      }
+
+      json::Object launchSessionResult;
+      launchSessionResult["project_id"] = newSessionProjectId;
+
+      // Returning the URL here without getRootPrefix prepended unlike the workspaces/model request
+      launchSessionResult["url"] = newSessionUrl;
+      launchSessionResult["id"] = newSessionId;
+
+
+      LOG_DEBUG_MESSAGE("New session url: " + newSessionUrl + " for: " + authUser + ":" + newSessionId + " and project: " +
+                        newSessionProjectId + + " with params: " + launchParams.write() + " for: " + ptrConnection->request().debugInfo());
+
+      sendApiLaunchSession(ptrConnection, authUser, newSessionId, newSessionProjectId, newSessionUrl, launchParams,
+                           hasLaunchParams, startHooks, stopHooks, environment, openFile, launchSessionResult);
+   }
 }
 
 } // namespace api

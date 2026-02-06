@@ -1094,7 +1094,11 @@ void handleWorkspaceModelFromDB(boost::shared_ptr<http::AsyncConnection> pConnec
    core::system::User user;
    Error userError = system::getUserFromUsername(username, user);
    if (!userError)
-      userDisplayName = user.getRealName();
+   {
+      std::string displayName = user.getRealName();
+      if (!displayName.empty())
+          userDisplayName = displayName;
+   }
 
    user_profiles::UserProfile profile = user_profiles::profileForUser(username);
    int sessionLimit = profile.sessionLimit != boost::none ? profile.sessionLimit.get() : 0;
@@ -1419,6 +1423,16 @@ void handleSessionRpcResponse(const std::string& username, std::vector<boost::sh
    if (allRequestsToSend.size() > 1)
       LOG_DEBUG_MESSAGE("Sending model response to: " + std::to_string(allRequestsToSend.size()) + " outstanding responses");
 
+   std::string userDisplayName = username;
+   core::system::User user;
+   Error userError = system::getUserFromUsername(username, user);
+   if (!userError)
+   {
+      std::string displayName = user.getRealName();
+      if (!displayName.empty())
+          userDisplayName = displayName;
+   }
+
    // In case there are multiple pending responses for the same user - reply to them all with the same model
    // filtered by their input parameters.
    for (boost::shared_ptr<UserModelRequest> pNextRequest : allRequestsToSend)
@@ -1456,8 +1470,7 @@ void handleSessionRpcResponse(const std::string& username, std::vector<boost::sh
          resultObj["username"] = model["username"];
       if (model.hasMember("systemUsername"))
          resultObj["systemUsername"] = model["systemUsername"];
-      if (model.hasMember("userDisplayName"))
-         resultObj["userDisplayName"] = model["userDisplayName"];
+      resultObj["userDisplayName"] = userDisplayName;
 
       if (includeProjects)
       {

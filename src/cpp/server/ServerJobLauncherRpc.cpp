@@ -1152,7 +1152,7 @@ void stopSession(bool killSession,
    LOG_DEBUG_MESSAGE("Stopping session from rpc request for: " + username +
                      " id: " + sessionId);
 
-   markSessionAsShuttingDown(sessionId, username);
+   markSessionAsShuttingDown(sessionId, requestUsername);
 
    auto onComplete = [=]()
    {

@@ -71,6 +71,19 @@ std::string convertToShortSessionId(const std::string& sessionId);
 
 std::string getSessionCacheKey(const std::string& longOrShortSessionId, const std::string& username);
 
+void sendStopSessions(const core::http::Request& request, const std::string& username,
+                      const std::vector<std::string>& sessionsToShutdown, bool killSession, bool useAbort);
+
+void sendSuspendSessions(const core::http::Request& request, const std::string& username,
+                         const std::vector<std::string>& sessionsToSuspend);
+
+core::Error allocateNewSessionUrl(const std::string& username, const std::string& workbench, const std::string& projectId,
+                                  const std::string& workingDir, const core::json::Object& launchParams, const std::string& label, const std::string& hostPageUrl,
+                                  std::string* pNewSessionId, std::string* pNewProjectId, std::string* pNewSessionUrl);
+
+core::Error beginSessionResume(const std::string& username, const std::string& sessionId, const std::string& hostPageUrl,
+                               const core::json::Object& launchParams, std::string* pProjectId, std::string* pSessionUrl);
+
 } // namespace overlay
 } // namespace session_proxy
 } // namespace server

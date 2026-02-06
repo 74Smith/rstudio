@@ -15,11 +15,15 @@
 
 #include "WorkbenchApi.hpp"
 
+#include <core/r_util/RSessionContext.hpp>
+
+#include <server/ServerOptions.hpp>
+
 #include <server/auth/api/AuthToken.hpp>
 #include <server/auth/api/AuthTokenStore.hpp>
+#include <server/session/ServerSessionProxyOverlay.hpp>
 
 #include <session/SessionWorkspaces.hpp>
-#include <core/r_util/RSessionContext.hpp>
 
 //#include "../ServerJobLauncher.hpp"
 //##include "../ServerJobLauncherRpc.hpp"
@@ -102,14 +106,36 @@ void handleStopSessionRequest(boost::shared_ptr<core::http::AsyncConnection> pCo
       return;
    }
 
-   std::string command = forceQuit ? "kill" : (suspend ? "suspend" : "shutdown");
-   std::string sessionUrl = "/workspaces/" + command + "_sessions?sessionIds=" + sessionIds;
+   if (options().sessionUseFileStorage())
+   {
+      std::string command = forceQuit ? "kill" : (suspend ? "suspend" : "shutdown");
+      std::string sessionUrl = "/workspaces/" + command + "_sessions?sessionIds=" + sessionIds;
 
-   LOG_DEBUG_MESSAGE("Sending api request to rworkspaces: " + sessionUrl + " for: " + pConnection->request().debugInfo());
+      LOG_DEBUG_MESSAGE("Sending api request to rworkspaces: " + sessionUrl + " for: " + pConnection->request().debugInfo());
 
-   sendGetRequestToWorkspaces(pConnection, sessionUrl, authUser,
-                              boost::bind(handleStopSessionSuccessResponse, pConnection, _1),
-                              boost::bind(writeErrorResponse, pConnection, _1));
+      sendGetRequestToWorkspaces(pConnection, sessionUrl, authUser,
+                                 boost::bind(handleStopSessionSuccessResponse, pConnection, _1),
+                                 boost::bind(writeErrorResponse, pConnection, _1));
+   }
+   else
+   {
+      std::vector<std::string> sessionsToStop;
+      boost::split(sessionsToStop, sessionIds, boost::is_any_of(","));
+
+      if (forceQuit || !suspend)
+      {
+         LOG_DEBUG_MESSAGE("Handling api request to stop sessions: " + sessionIds + " for: " + pConnection->request().debugInfo());
+         session_proxy::overlay::sendStopSessions(pConnection->request(), authUser, sessionsToStop, forceQuit, true /* use abort from the api */);
+      }
+      else
+      {
+         LOG_DEBUG_MESSAGE("Handling api request to suspend sessions: " + sessionIds + " for: " + pConnection->request().debugInfo());
+         session_proxy::overlay::sendSuspendSessions(pConnection->request(), authUser, sessionsToStop);
+      }
+
+      pConnection->response().setStatusCode(http::status::Ok);
+      pConnection->writeResponse();
+   }
 }
 
 } // namespace api
