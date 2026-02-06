@@ -87,7 +87,7 @@ The following three components verify the digital signature:
 To create the public key, run:
 
 ```bash
-openssl rsa -pubout -in /etc/rstudio/audited-jobs-private-key.pem -out /etc/rstudio/audited-jobs-private-key.pem
+openssl rsa -pubout -in /etc/rstudio/audited-jobs-private-key.pem -out /etc/rstudio/audited-jobs-public-key.pem
 ```
 
 Run the following command to verify the digital signature:
