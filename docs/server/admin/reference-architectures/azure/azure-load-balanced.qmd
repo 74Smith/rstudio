@@ -1,0 +1,61 @@
+---
+title: Azure Load Balanced
+description: Posit Workbench Azure Load Balanced
+---
+{{< tier Workbench >}} | {{< tier Enhanced >}}
+
+You can configure Posit Workbench to run on multiple servers using an external database and a networked file system. Workbench is hosted on each server, and user sessions are distributed across servers to divide the load. Using external components is required for a load-balanced implementation, providing a robust architecture that is in line with the best practices and existing processes of many organizations. This architecture also offers flexibility to scale up in the future without needing to migrate the database or application files.
+
+## Architectural overview
+
+This architecture uses the following components:
+
+- Two or more [Azure Virtual Machine](https://learn.microsoft.com/en-us/azure/virtual-machines/overview) instances running Workbench, possibly divided across availability zones
+- [Azure Database for PostgreSQL](https://azure.microsoft.com/en-us/products/postgresql), serving as the application database
+- An [Azure NetApp Files](https://azure.microsoft.com/en-us/products/netapp) pool, to provide a networked file system to store file data
+
+## Architecture diagram
+
+![](images/azure-load-balanced.drawio.png)
+
+## Sizing and performance
+
+The performance of this architecture is dictated by the CPU and RAM characteristics of the virtual machines and the performance of the attached PostgreSQL database and NetApp Files pool.
+
+A more detailed overview on node sizing can be found in the [Architecture considerations](../../reference-architectures/index.qmd#architecture-considerations) section.
+
+### Nodes
+
+Ensure the virtual machine instances are large enough to handle peak usage.  The size and type of instance depend on the needs and workloads of end users. For the best experience, estimate the number of concurrent sessions expected and the compute resources required for each session, focusing on CPU and memory. Choose an instance type that supports the largest size of session that will be run. A typical configuration deploys enough instances to spread a typical number of concurrent sessions so that each instance handles two or three such sessions.
+
+#### CPU
+
+Workbench alone consumes only a small amount of system resources. However, when estimating needs, reserve two to six cores for Workbench itself, in addition to accounting for the Python and R processes running in user sessions or Workbench Jobs. Review the considerations in the [Number of users](../index.qmd#number-of-users) section to estimate the total number of CPU cores needed.
+
+#### RAM
+
+User sessions and Workbench Jobs consume memory. The number of users and how they typically work with their data dictate the amount of memory needed. Review the [Memory and disk requirements](../index.qmd#memory-and-disk-requirements) section to estimate the amount of memory needed.
+
+### Database
+
+This configuration requires a PostgreSQL database for the Workbench product database. This configuration puts little stress on the database.
+
+### Storage
+
+In this configuration, user home directories are stored in Azure NetApp Files.  The Workbench file system usage for configuration and state storage is modest, likely less than a few GB for a production system. Therefore, the size of your NetApp Files pool depends almost entirely on end-user usage patterns. Some data science teams store very little in their home directories and only need a few GB per person. Other teams may download large files into their home directories and need much more. Administrators should consult with their user groups to determine the appropriate size.
+
+A more detailed discussion on node sizing can be found in the [Architecture considerations](../../reference-architectures/index.qmd#architecture-considerations) section.
+
+### Load balancer
+
+This architecture utilizes an [Azure Application Gateway](https://learn.microsoft.com/en-us/azure/application-gateway/) in order to provide public ingress to the Workbench instances. Additional Workbench instances can be added as needed to improve resiliency and reduce load.
+
+## Configuration details
+
+### Networking
+
+The architecture is implemented in an Azure Virtual Network, utilizing both public and private subnets. Ingress to the virtual machines are managed through the Azure Application Gateway. The PostgreSQL database and the NetApp Files pool are only accessible from within the private subnets.
+
+## Resiliency and availability
+
+This architecture includes Workbench in at least two replicas configured in a load-balanced setup, making it resilient to failures of one instance. If configured using multiple availability zones, this architecture is resilient to a failure of an availability zone that does not contain the database.
