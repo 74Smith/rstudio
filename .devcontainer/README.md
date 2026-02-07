@@ -60,7 +60,7 @@ This will generate a `dev-*` folder for each of the platforms we build for. Each
 
 #### Pull Images from AWS ECR
 
-Before building the dev containers, you will need to pull the images from our AWS ECR registry. First login to the registry with the AWS cli. The preferred method to this is to [use SSO](https://positpbc.atlassian.net/wiki/spaces/ENG/pages/36343631/AWS+Single+Sign+On).
+By default, the dev containers use images from our AWS ECR registry. Alternatively, base images from [ghcr](#alternative-using-github-container-registry-ghcr) can be used. Before building the dev containers, you will need to pull the images from our AWS ECR registry. First login to the registry with the AWS cli. The preferred method to this is to [use SSO](https://positpbc.atlassian.net/wiki/spaces/ENG/pages/36343631/AWS+Single+Sign+On).
 
 Assuming you have set up a profile similar to this (may change depending on your given role):
 ```
@@ -86,6 +86,30 @@ docker login -u AWS -p $(aws ecr get-login-password --region us-east-1 --profile
 Docker will now be able to pull images from the registry when building the dev containers.
 
 *Note: Attempting to run a dev container without running `docker login` will result in an error.*
+
+#### Alternative: Using GitHub Container Registry (GHCR)
+
+As an alternative to AWS ECR, you can use images from GitHub Container Registry (GHCR). To enable this, add the following to your `config.toml` file:
+
+```toml
+[devcontainer]
+use-ghcr = true
+```
+
+Since the GHCR registry is private, you'll need to authenticate with GitHub:
+
+```bash
+# Generate a GitHub Personal Access Token with read:packages scope at:
+# https://github.com/settings/tokens/new?scopes=read:packages
+# Make sure to also Authorize the token for the rstudio org.
+
+# Login to GHCR with your token
+echo $GITHUB_TOKEN | docker login ghcr.io -u USERNAME --password-stdin
+```
+
+Replace `USERNAME` with your GitHub username and `$GITHUB_TOKEN` with your personal access token.
+
+**Note for Mac users with Apple Silicon:** x86_64 images may not work correctly due to the way the image metadata is published on GHCR.
 
 #### Build Dev Containers
 
@@ -138,6 +162,7 @@ The following table describes the available options for the `config.toml` file:
 | `devcontainer`                          | `local-metrics-port`        | string   | `"8989"`         | Port to expose metrics on the host          |
 | `devcontainer`                          | `hot-reload-port`           | string   | `"4001"`         | Port for hot reload                         |
 | `devcontainer`                          | `add-launch-configurations` | bool     | `true`           | Whether to add VSCode launch configurations |
+| `devcontainer`                          | `use-ghcr`                  | bool     | `false`          | Use GHCR instead of AWS ECR for base images |
 | [`auth.proxy`](#proxied-authentication) | `github-client-id`          | string   | -                | GitHub OAuth app client ID                  |
 | [`auth.proxy`](#proxied-authentication) | `github-client-secret`      | string   | -                | GitHub OAuth app client secret              |
 | [`auth.proxy`](#proxied-authentication) | `rstudio-passthrough-groups`| string   | -                | Groups that will be added to each user.     |

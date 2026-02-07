@@ -43,6 +43,13 @@ if dev_container:
     add_launch_configurations = dev_container.get("add-launch-configurations", True)
     if add_launch_configurations:
         add_launch_configs()
+    use_ghcr = dev_container.get("use-ghcr", False)
+    if use_ghcr:
+        env["BASE_IMAGE_REGISTRY"] = "ghcr.io/rstudio/rstudio-pro/build"
+
+# Set default BASE_IMAGE_REGISTRY if not already set
+if "BASE_IMAGE_REGISTRY" not in env:
+    env["BASE_IMAGE_REGISTRY"] = "263245908434.dkr.ecr.us-east-1.amazonaws.com/jenkins/ide"
 
 env["AUTH_PROXY_SERVICE"] = "../docker-compose.yml"
 env["GITHUB_AUTH_SERVICE"] = "../docker-compose.yml"

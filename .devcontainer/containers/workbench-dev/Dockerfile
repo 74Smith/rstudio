@@ -1,6 +1,7 @@
 ARG OS_ARCH=jammy-x86_64
 ARG BRANCH_NAME=mountain-hydrangea
-FROM 263245908434.dkr.ecr.us-east-1.amazonaws.com/jenkins/ide:pro-${OS_ARCH}-${BRANCH_NAME}
+ARG BASE_IMAGE_REGISTRY=263245908434.dkr.ecr.us-east-1.amazonaws.com/jenkins/ide
+FROM ${BASE_IMAGE_REGISTRY}:pro-${OS_ARCH}-${BRANCH_NAME}
 
 ARG OS_ARCH
 ARG BRANCH_NAME

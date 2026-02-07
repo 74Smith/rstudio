@@ -24,6 +24,7 @@ services:
                 - BRANCH_NAME=${BRANCH_NAME}
                 - OS_ARCH=${OS_ARCH}
                 - AWS_ARCH=${AWS_ARCH}
+                - BASE_IMAGE_REGISTRY=${BASE_IMAGE_REGISTRY}
                 - GH_AUTH_PROXY=${GH_AUTH_PROXY}
                 - USER_PROVISIONING_TOKEN=${USER_PROVISIONING_TOKEN}
                 - POSTGRES_USER=${POSTGRES_USER}
