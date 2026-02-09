@@ -58,7 +58,7 @@ export function GeneralPage() {
               </div>
 
               <Select value={theme} onValueChange={(value: Theme) => setTheme(value)}>
-                <SelectTrigger aria-label="Theme selection" className="w-64">
+                <SelectTrigger title="Theme selection" aria-label="Theme selection" className="w-64">
                   <SelectValue placeholder="Select Theme" />
                 </SelectTrigger>
                 <SelectContent>

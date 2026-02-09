@@ -223,7 +223,7 @@ export function ImageSelection({
                             img !== customImage &&
                             cluster.allowUnknownImages && (
                               <Tooltip>
-                                <TooltipTrigger>
+                                <TooltipTrigger aria-label="Unknown image warning">
                                   <CircleAlertIcon className="size-4" />
                                 </TooltipTrigger>
                                 <TooltipContent>

@@ -78,7 +78,13 @@ export function OAuthDetailsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className={className}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={className}
+          aria-label="Show integration details"
+          title="Show integration details"
+        >
           <InfoIcon />
         </Button>
       </DialogTrigger>

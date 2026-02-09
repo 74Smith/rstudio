@@ -78,7 +78,12 @@ export const Header = () => {
   ]
   return (
     <div className="grid grid-cols-3 items-center justify-items-center overflow-hidden px-8 py-4">
-      <Link to="/projects" className="flex justify-self-start" aria-label="Workbench projects">
+      <Link
+        to="/projects"
+        className="flex justify-self-start"
+        title="Workbench projects"
+        aria-label="Workbench projects"
+      >
         <PositIcon className="size-8" />
         <PositTitle className="h-8 max-w-[30vw] fill-current opacity-0 transition-opacity sm:opacity-100" />
       </Link>

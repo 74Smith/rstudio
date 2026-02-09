@@ -20,7 +20,13 @@ export function StateNoLauncher({ error }: { error?: null | ZodRpcError }) {
             <Collapsible open={open} onOpenChange={setOpen}>
               {error && (
                 <CollapsibleTrigger asChild>
-                  <Button variant="ghost" size="icon" className="absolute top-2 right-2">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute top-2 right-2"
+                    aria-label={open ? "Collapse launcher error details" : "Expand launcher error details"}
+                    title={open ? "Collapse launcher error details" : "Expand launcher error details"}
+                  >
                     <ChevronDownIcon className={cn("transition-transform", open && "rotate-180")} />
                   </Button>
                 </CollapsibleTrigger>

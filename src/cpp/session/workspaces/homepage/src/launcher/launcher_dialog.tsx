@@ -335,7 +335,11 @@ export function LauncherDialog({
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="outline" className="pointer-events-auto size-9 rounded-full">
+                  <Button
+                    variant="outline"
+                    className="pointer-events-auto size-9 rounded-full"
+                    aria-label="Show validation error summary"
+                  >
                     <MessageSquareWarningIcon className="text-red-500" />
                   </Button>
                 </TooltipTrigger>

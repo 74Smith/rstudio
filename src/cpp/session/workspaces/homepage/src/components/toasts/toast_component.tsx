@@ -1,6 +1,6 @@
 import React, { useEffect } from "react"
 import { toast as sonnerToast } from "sonner"
-import { Button } from "@/components//ui/button"
+import { Button } from "@/components/ui/button"
 
 export interface ToastProps {
   id: string | number

@@ -23,7 +23,7 @@ export function ColumnVisibilityPopover({ table }: { table: Table<any> }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant={"invisible"} size={"icon"} aria-label="Column settings">
+        <Button variant={"invisible"} size={"icon"} title="Column settings" aria-label="Column settings">
           <Columns3CogIcon />
         </Button>
       </PopoverTrigger>

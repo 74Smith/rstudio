@@ -42,6 +42,7 @@ export function StatusIndicator({
   return (
     <div
       className={cn(filled && indicator({ color }), "flex items-center whitespace-nowrap", className)}
+      title={title}
       aria-label={title}
     >
       {children}

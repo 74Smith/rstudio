@@ -58,7 +58,11 @@ export function Credentials({ workbench, credentials }: { workbench: Workbench; 
           <span className="flex-1">Session Credentials</span>
         </CardTitle>
         <CardAction>
-          <Link to="/settings/credentials" aria-label="Managed credentials settings">
+          <Link
+            to="/settings/credentials"
+            title="Managed credentials settings"
+            aria-label="Managed credentials settings"
+          >
             <SettingsIcon />
           </Link>
         </CardAction>

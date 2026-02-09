@@ -36,6 +36,7 @@ export default function WorkbenchSelection({
 
   return (
     <Tabs
+      title="Selected Editor"
       aria-label="Selected editor"
       onValueChange={(value) => {
         onSelectActiveWorkbench(value as Workbench)
@@ -76,6 +77,7 @@ export default function WorkbenchSelection({
               <TabsTrigger
                 key={workbench}
                 value={workbench}
+                title={title}
                 aria-controls="launcher-ui"
                 aria-label={title}
                 className={cn("h-12 flex-1", active && "active")}

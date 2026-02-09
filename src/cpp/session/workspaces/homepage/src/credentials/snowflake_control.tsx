@@ -110,7 +110,13 @@ export function SnowflakeControl({ snowflake, select, className, ...props }: Sno
       clearError={() => setError("")}
       actions={
         snowflake.refreshAllowed && (
-          <Button variant="ghost" disabled={refreshing} onClick={onRefreshRoles} title="Refresh roles">
+          <Button
+            variant="ghost"
+            disabled={refreshing}
+            onClick={onRefreshRoles}
+            aria-label="Refresh roles"
+            title="Refresh roles"
+          >
             <RefreshCwIcon />
           </Button>
         )

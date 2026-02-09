@@ -38,6 +38,7 @@ export function CredentialSelection({
           provider={aws as Credential}
           select={<AwsControl select aws={aws} />}
           id="aws-credential-selection"
+          title={"AWS Credential Selection"}
           aria-label="AWS Credential Selection"
         />
       )}
@@ -47,6 +48,7 @@ export function CredentialSelection({
           provider={databricks as Credential}
           select={<DatabricksControl select databricks={databricks} />}
           id="databricks-credential-selection"
+          title={"Databricks Credential Selection"}
           aria-label="Databricks Credential Selection"
         />
       )}
@@ -56,6 +58,7 @@ export function CredentialSelection({
           provider={snowflake as Credential}
           select={<SnowflakeControl select snowflake={snowflake} />}
           id="snowflake-credential-selection"
+          title={"Snowflake Credential Selection"}
           aria-label="Snowflake Credential Selection"
         />
       )}
@@ -248,6 +251,7 @@ function SelectButton({
           <SelectTrigger
             className="flex h-full w-full items-center justify-center"
             style={{ gridArea: "arrow" }}
+            title={`Select${provider.providerName ? ` ${provider.providerName} ` : " "}credential`}
             aria-label={`Select${provider.providerName ? ` ${provider.providerName} ` : " "}credential`}
             data-testid="credential-dropdown-arrow"
           >

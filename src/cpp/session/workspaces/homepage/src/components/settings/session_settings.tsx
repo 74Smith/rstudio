@@ -14,6 +14,7 @@ export function AutoJoin({ comp = "switch", ...props }) {
         setAutoJoin(!autoJoin)
       }}
       onCheckedChange={setAutoJoin}
+      title={`${autoJoin ? "Disable" : "Enable"} session auto-join`}
       {...props}
       aria-label={`${autoJoin ? "Disable" : "Enable"} session auto-join`}
     />
@@ -69,6 +70,7 @@ export function SessionNotify({ comp = "switch", ...props }) {
       onCheckedChange={(checked) => {
         onSetNotify(checked)
       }}
+      title={`${sessionNotify ? "Disable" : "Enable"} browser notifications`}
       aria-label={`${sessionNotify ? "Disable" : "Enable"} browser notifications`}
       {...props}
     />

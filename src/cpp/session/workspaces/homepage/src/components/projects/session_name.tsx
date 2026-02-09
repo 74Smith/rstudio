@@ -105,6 +105,7 @@ export function SessionNameTitle({
             onStartEditing()
           }}
           aria-label="Rename session"
+          title="Rename session"
         >
           <Pencil className="size-6" />
         </Button>
@@ -227,6 +228,7 @@ export function SessionNameEditor({
               }
             }}
             aria-label="Confirm rename"
+            title="Confirm rename"
           >
             <CheckIcon />
           </Button>
@@ -249,6 +251,7 @@ export function SessionNameEditor({
             }
           }}
           aria-label="Cancel rename"
+          title="Cancel rename"
         >
           <XIcon />
         </Button>

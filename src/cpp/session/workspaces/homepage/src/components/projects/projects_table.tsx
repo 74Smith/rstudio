@@ -180,6 +180,7 @@ export function ProjectsTable({
                 onCheckedChange={row.getToggleSelectedHandler()}
                 className="cursor-pointer"
                 aria-label={`${row.getIsSelected() ? "Deselect" : "select"} ${row.original.sessionName ?? "row"}`}
+                title={`${row.getIsSelected() ? "Deselect" : "select"} ${row.original.sessionName ?? "row"}`}
               />
             </div>
           )

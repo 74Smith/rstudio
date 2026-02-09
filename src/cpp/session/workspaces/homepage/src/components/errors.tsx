@@ -15,7 +15,13 @@ export function Errors({
       className={cn("decoration error relative rounded-sm bg-destructive/10 text-destructive", className)}
     >
       {onClear && (
-        <Button variant="ghost" className="absolute top-0 right-0" onClick={onClear}>
+        <Button
+          variant="ghost"
+          className="absolute top-0 right-0"
+          onClick={onClear}
+          title="Clear errors"
+          aria-label="Clear errors"
+        >
           <XIcon />
         </Button>
       )}

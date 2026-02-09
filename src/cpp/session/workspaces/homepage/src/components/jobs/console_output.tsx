@@ -22,6 +22,7 @@ export function ConsoleOutput({ entries, pending, error, fetching = false }: Con
         <Button
           variant="ghost"
           title="Scroll to bottom"
+          aria-label="Scroll to bottom"
           className="absolute top-1 right-1 size-8 p-1"
           onClick={() => {
             document.documentElement.scrollTop = document.documentElement.scrollHeight

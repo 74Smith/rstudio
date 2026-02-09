@@ -141,6 +141,7 @@ export function OAuthControl<T>({ title, provider, credentialId, details }: OAut
             {pending && (
               <Button
                 title="Cancel sign-in"
+                aria-label="Cancel sign-in"
                 variant="ghost"
                 data-action="cancel-sign-in"
                 className="cursor-pointer text-destructive"

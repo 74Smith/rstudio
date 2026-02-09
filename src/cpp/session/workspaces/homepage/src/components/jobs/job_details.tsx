@@ -92,6 +92,7 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
                 onClick={() => {
                   openJobDetails(job, true)
                 }}
+                title="Open job details in new tab"
                 aria-label="Open details in new tab"
               >
                 <ExternalLinkIcon />
@@ -134,7 +135,12 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
                   <StatusIndicator title={status.title} color={status.color} />
                   <MessageCircleWarningIcon size="1rem" style={{ stroke: `var(--${status.color})` }} />
                   <CollapsibleTrigger asChild>
-                    <Button variant="ghost" className="size-7">
+                    <Button
+                      variant="ghost"
+                      className="size-7"
+                      title={messageOpen ? "Hide status message" : "Show status message"}
+                      aria-label={messageOpen ? "Hide status message" : "Show status message"}
+                    >
                       {messageOpen ? <ChevronUpIcon /> : <ChevronDownIcon />}
                     </Button>
                   </CollapsibleTrigger>

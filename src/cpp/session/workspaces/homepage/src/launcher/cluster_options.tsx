@@ -94,7 +94,11 @@ export function ClusterOptions({
                       {profile.validationErrors.length > 0 && (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button variant="outline" className="pointer-events-auto size-6 rounded-full">
+                            <Button
+                              variant="outline"
+                              className="pointer-events-auto size-6 rounded-full"
+                              aria-label="Show profile validation errors"
+                            >
                               <MessageSquareWarningIcon className="text-red-500" />
                             </Button>
                           </TooltipTrigger>
