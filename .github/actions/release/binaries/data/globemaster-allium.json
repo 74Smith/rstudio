@@ -1,13 +1,7 @@
 {
-  "s3_source_bucket": "rstudio-ide-build",
-  "s3_server_release_bucket": "rstudio-server",
-  "s3_desktop_release_bucket": "rstudio-desktop",
-  "s3_debug_source_bucket": "rstudio-debug-symbols",
-  "s3_debug_dest_bucket": "rstudio-dbginfo",
-  "cloudsmith_org": "posit",
   "files": [
     {
-      "s3_type": "electron",
+      "product_type": "electron",
       "platform": "jammy",
       "arch": "amd64",
       "package_name": "rstudio",
@@ -19,38 +13,55 @@
           "debian/bookworm",
           "debian/trixie"
         ]
+      },
+      "rstudio_com": {
+        "targets": [
+          "jammy",
+          "noble",
+          "debian12",
+          "debian13"
+        ]
       }
     },
     {
-      "s3_type": "electron",
+      "product_type": "electron",
       "platform": "jammy",
       "arch": "amd64",
       "package_name": "rstudio",
       "filename_template": "rstudio-{version}-amd64-debian.tar.gz"
     },
     {
-      "s3_type": "electron",
+      "product_type": "electron",
       "platform": "macos",
       "arch": null,
       "package_name": "rstudio",
-      "filename_template": "RStudio-{version}.dmg"
+      "filename_template": "RStudio-{version}.dmg",
+      "rstudio_com": {
+        "targets": ["macos"]
+      }
     },
     {
-      "s3_type": "electron",
+      "product_type": "electron",
       "platform": "windows",
       "arch": null,
       "package_name": "rstudio",
-      "filename_template": "RStudio-{version}.exe"
+      "filename_template": "RStudio-{version}.exe",
+      "rstudio_com": {
+        "targets": ["windows"]
+      }
     },
     {
-      "s3_type": "electron",
+      "product_type": "electron",
       "platform": "windows",
       "arch": null,
       "package_name": "rstudio",
-      "filename_template": "RStudio-{version}.zip"
+      "filename_template": "RStudio-{version}.zip",
+      "rstudio_com": {
+        "targets": ["windows"]
+      }
     },
     {
-      "s3_type": "server",
+      "product_type": "server",
       "platform": "jammy",
       "arch": "amd64",
       "package_name": "rstudio-server",
@@ -61,10 +72,17 @@
           "ubuntu/noble",
           "debian/bookworm"
         ]
+      },
+      "rstudio_com": {
+        "targets": [
+          "jammy",
+          "noble",
+          "debian12"
+        ]
       }
     },
     {
-      "s3_type": "electron",
+      "product_type": "electron",
       "platform": "jammy",
       "arch": "amd64",
       "package_name": "rstudio-pro",
@@ -76,38 +94,55 @@
           "debian/bookworm",
           "debian/trixie"
         ]
+      },
+      "rstudio_com": {
+        "targets": [
+          "jammy",
+          "noble",
+          "debian12",
+          "debian13"
+        ]
       }
     },
     {
-      "s3_type": "electron",
+      "product_type": "electron",
       "platform": "jammy",
       "arch": "amd64",
       "package_name": "rstudio-pro",
       "filename_template": "rstudio-pro-{version}-amd64-debian.tar.gz"
     },
     {
-      "s3_type": "electron",
+      "product_type": "electron",
       "platform": "macos",
       "arch": null,
       "package_name": "rstudio-pro",
-      "filename_template": "RStudio-pro-{version}.dmg"
+      "filename_template": "RStudio-pro-{version}.dmg",
+      "rstudio_com": {
+        "targets": ["macos"]
+      }
     },
     {
-      "s3_type": "electron",
+      "product_type": "electron",
       "platform": "windows",
       "arch": null,
       "package_name": "rstudio-pro",
-      "filename_template": "RStudio-pro-{version}.exe"
+      "filename_template": "RStudio-pro-{version}.exe",
+      "rstudio_com": {
+        "targets": ["windows"]
+      }
     },
     {
-      "s3_type": "electron",
+      "product_type": "electron",
       "platform": "windows",
       "arch": null,
       "package_name": "rstudio-pro",
-      "filename_template": "RStudio-pro-{version}.zip"
+      "filename_template": "RStudio-pro-{version}.zip",
+      "rstudio_com": {
+        "targets": ["windows"]
+      }
     },
     {
-      "s3_type": "server",
+      "product_type": "server",
       "platform": "jammy",
       "arch": "amd64",
       "package_name": "rstudio-workbench",
@@ -118,17 +153,31 @@
           "ubuntu/noble",
           "debian/bookworm"
         ]
+      },
+      "rstudio_com": {
+        "targets": [
+          "jammy",
+          "noble",
+          "debian12"
+        ]
       }
     },
     {
-      "s3_type": "session",
+      "product_type": "session",
       "platform": "jammy",
       "arch": "amd64",
       "package_name": "rsp-session",
-      "filename_template": "rsp-session-jammy-{version}-amd64.tar.gz"
+      "filename_template": "rsp-session-jammy-{version}-amd64.tar.gz",
+      "rstudio_com": {
+        "targets": [
+          "jammy",
+          "noble",
+          "debian12"
+        ]
+      }
     },
     {
-      "s3_type": "server",
+      "product_type": "server",
       "platform": "opensuse15",
       "arch": "x86_64",
       "package_name": "rstudio-workbench",
@@ -137,10 +186,13 @@
         "targets": [
           "opensuse/15.6"
         ]
+      },
+      "rstudio_com": {
+        "targets": ["opensuse15"]
       }
     },
     {
-      "s3_type": "server",
+      "product_type": "server",
       "platform": "opensuse15",
       "arch": "x86_64",
       "package_name": "rstudio-server",
@@ -149,17 +201,23 @@
         "targets": [
           "opensuse/15.6"
         ]
+      },
+      "rstudio_com": {
+        "targets": ["opensuse15"]
       }
     },
     {
-      "s3_type": "session",
+      "product_type": "session",
       "platform": "opensuse15",
       "arch": "x86_64",
       "package_name": "rsp-session",
-      "filename_template": "rsp-session-opensuse15-{version}-x86_64.tar.gz"
+      "filename_template": "rsp-session-opensuse15-{version}-x86_64.tar.gz",
+      "rstudio_com": {
+        "targets": ["opensuse15"]
+      }
     },
     {
-      "s3_type": "server",
+      "product_type": "server",
       "platform": "rhel8",
       "arch": "x86_64",
       "package_name": "rstudio-server-rhel",
@@ -168,10 +226,13 @@
         "targets": [
           "el/8"
         ]
+      },
+      "rstudio_com": {
+        "targets": ["rhel8"]
       }
     },
     {
-      "s3_type": "server",
+      "product_type": "server",
       "platform": "rhel8",
       "arch": "x86_64",
       "package_name": "rstudio-workbench-rhel",
@@ -180,17 +241,23 @@
         "targets": [
           "el/8"
         ]
+      },
+      "rstudio_com": {
+        "targets": ["rhel8"]
       }
     },
     {
-      "s3_type": "session",
+      "product_type": "session",
       "platform": "rhel8",
       "arch": "x86_64",
       "package_name": "rsp-session",
-      "filename_template": "rsp-session-rhel8-{version}-x86_64.tar.gz"
+      "filename_template": "rsp-session-rhel8-{version}-x86_64.tar.gz",
+      "rstudio_com": {
+        "targets": ["rhel8"]
+      }
     },
     {
-      "s3_type": "electron",
+      "product_type": "electron",
       "platform": "rhel9",
       "arch": "x86_64",
       "package_name": "rstudio",
@@ -202,17 +269,25 @@
           "fedora/42",
           "fedora/43"
         ]
+      },
+      "rstudio_com": {
+        "targets": [
+          "rhel9",
+          "rhel10",
+          "fedora42",
+          "fedora43"
+        ]
       }
     },
     {
-      "s3_type": "electron",
+      "product_type": "electron",
       "platform": "rhel9",
       "arch": "x86_64",
       "package_name": "rstudio",
       "filename_template": "rstudio-{version}-x86_64-fedora.tar.gz"
     },
     {
-      "s3_type": "server",
+      "product_type": "server",
       "platform": "rhel9",
       "arch": "x86_64",
       "package_name": "rstudio-server-rhel",
@@ -222,17 +297,29 @@
           "el/9",
           "el/10"
         ]
+      },
+      "rstudio_com": {
+        "targets": [
+          "rhel9",
+          "rhel10"
+        ]
       }
     },
     {
-      "s3_type": "session",
+      "product_type": "session",
       "platform": "rhel9",
       "arch": "x86_64",
       "package_name": "rsp-session",
-      "filename_template": "rsp-session-rhel9-{version}-x86_64.tar.gz"
+      "filename_template": "rsp-session-rhel9-{version}-x86_64.tar.gz",
+      "rstudio_com": {
+        "targets": [
+          "rhel9",
+          "rhel10"
+        ]
+      }
     },
     {
-      "s3_type": "server",
+      "product_type": "server",
       "platform": "rhel9",
       "arch": "x86_64",
       "package_name": "rstudio-workbench-rhel",
@@ -242,10 +329,16 @@
           "el/9",
           "el/10"
         ]
+      },
+      "rstudio_com": {
+        "targets": [
+          "rhel9",
+          "rhel10"
+        ]
       }
     },
     {
-      "s3_type": "electron",
+      "product_type": "electron",
       "platform": "rhel9",
       "arch": "x86_64",
       "package_name": "rstudio-pro",
@@ -255,48 +348,72 @@
           "el/9",
           "el/10"
         ]
+      },
+      "rstudio_com": {
+        "targets": [
+          "rhel9",
+          "rhel10"
+        ]
       }
     },
     {
-      "s3_type": "electron",
+      "product_type": "electron",
       "platform": "rhel9",
       "arch": "x86_64",
       "package_name": "rstudio-pro",
       "filename_template": "rstudio-pro-{version}-x86_64-fedora.tar.gz"
     },
     {
-      "s3_type": "session",
+      "product_type": "session",
       "platform": "multi",
       "arch": "x86_64",
       "package_name": "rsp-session",
-      "filename_template": "rsp-session-multi-linux-{version}-x86_64.tar.gz"
+      "filename_template": "rsp-session-multi-linux-{version}-x86_64.tar.gz",
+      "rstudio_com": {
+        "targets": ["linux_x86"]
+      }
     },
     {
-      "s3_type": "selinux",
+      "product_type": "selinux",
       "platform": "jammy",
       "arch": "all",
       "package_name": "rstudio-workbench-selinux",
       "filename_template": "rstudio-workbench-selinux-jammy-{version}-all.deb",
-      "destination_path_prefix": "server"
+      "destination_path_prefix": "server",
+      "rstudio_com": {
+        "targets": [
+          "jammy",
+          "noble"
+        ]
+      }
     },
     {
-      "s3_type": "selinux",
+      "product_type": "selinux",
       "platform": "rhel8",
       "arch": "noarch",
       "package_name": "rstudio-workbench-selinux",
       "filename_template": "rstudio-workbench-selinux-rhel8-{version}-noarch.rpm",
-      "destination_path_prefix": "server"
+      "destination_path_prefix": "server",
+      "rstudio_com": {
+        "targets": ["rhel8"]
+      }
     },
     {
-      "s3_type": "selinux",
+      "product_type": "selinux",
       "platform": "rhel9",
       "arch": "noarch",
       "package_name": "rstudio-workbench-selinux",
       "filename_template": "rstudio-workbench-selinux-rhel9-{version}-noarch.rpm",
-      "destination_path_prefix": "server"
+      "destination_path_prefix": "server",
+      "rstudio_com": {
+        "targets": [
+          "rhel9",
+          "rhel10"
+        ]
+      }
     },
     {
-      "s3_type": "selinux",
+      "product_type": "selinux",
       "platform": "multi",
       "arch": "src",
       "package_name": "rstudio-workbench-selinux",

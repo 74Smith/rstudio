@@ -1,4 +1,4 @@
-name: Release Update Helm Chart
+name: Release - Update Helm Chart
 
 on:
   workflow_dispatch:

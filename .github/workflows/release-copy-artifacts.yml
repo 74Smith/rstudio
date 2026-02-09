@@ -20,6 +20,36 @@ on:
         required: false
         type: boolean
         default: true
+  workflow_call:
+    inputs:
+      os-version:
+        description: 'RStudio OS version (e.g., 2026.01.0+392)'
+        required: true
+        type: string
+      pro-version:
+        description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+        required: true
+        type: string
+      current-release-branch:
+        description: 'Current release branch (e.g., globemaster-allium)'
+        required: true
+        type: string
+      dry-run:
+        description: 'Run in dry-run mode (show what would be done without making changes)'
+        required: false
+        type: boolean
+        default: true
+      workflow-ref:
+        description: 'Git ref to checkout for workflow actions'
+        required: false
+        type: string
+    outputs:
+      result-url:
+        description: "Result status (no PR created for this workflow)"
+        value: ${{ jobs.copy-release-artifacts.outputs.result-url }}
+    secrets:
+      AWS_ROLE_IDE_BUILD:
+        required: true
 
 permissions:
   id-token: write
@@ -28,9 +58,13 @@ permissions:
 jobs:
   copy-release-artifacts:
     runs-on: ubuntu-latest
+    outputs:
+      result-url: ${{ steps.set-result-url.outputs.url }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.workflow-ref }}
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -45,3 +79,12 @@ jobs:
           pro-version: ${{ inputs.pro-version }}
           current-release-branch: ${{ inputs.current-release-branch }}
           dry-run: ${{ inputs.dry-run }}
+
+      - name: Set result URL
+        id: set-result-url
+        run: |
+          if [ "${{ inputs.dry-run }}" = "true" ]; then
+            echo "url=Dry-run: no artifacts copied" >> $GITHUB_OUTPUT
+          else
+            echo "url=Artifacts copied to S3 release buckets" >> $GITHUB_OUTPUT
+          fi

@@ -1,4 +1,4 @@
-name: Release Update RStudio Pro
+name: Release - Update RStudio Pro
 
 on:
   workflow_dispatch:

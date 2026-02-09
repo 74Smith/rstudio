@@ -1,0 +1,184 @@
+name: Release - Update RStudio.com
+
+on:
+  workflow_dispatch:
+    inputs:
+      os-version:
+        description: 'RStudio version (e.g., 2026.01.0+392)'
+        required: true
+        type: string
+      pro-version:
+        description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+        required: true
+        type: string
+      current-release-branch:
+        description: 'Current release branch name (e.g., globemaster-allium)'
+        required: true
+        type: string
+      dry-run:
+        description: 'Run in dry-run mode (tests only, no PR)'
+        required: false
+        type: boolean
+        default: true
+      reviewers:
+        description: 'Comma-separated list of GitHub usernames to request review from'
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      os-version:
+        description: 'RStudio version (e.g., 2026.01.0+392)'
+        required: true
+        type: string
+      pro-version:
+        description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+        required: true
+        type: string
+      current-release-branch:
+        description: 'Current release branch name (e.g., globemaster-allium)'
+        required: true
+        type: string
+      dry-run:
+        description: 'Run in dry-run mode (tests only, no PR)'
+        required: false
+        type: boolean
+        default: true
+      reviewers:
+        description: 'Comma-separated list of GitHub usernames to request review from'
+        required: false
+        type: string
+      workflow-ref:
+        description: 'Git ref to checkout for workflow actions'
+        required: false
+        type: string
+    outputs:
+      pr-url:
+        description: "URL of the created pull request"
+        value: ${{ jobs.release-update-rstudio-com.outputs.pr-url }}
+      pr-number:
+        description: "Number of the created pull request"
+        value: ${{ jobs.release-update-rstudio-com.outputs.pr-number }}
+      result-url:
+        description: "URL of the created PR or the repository pulls page in dry-run mode"
+        value: ${{ jobs.release-update-rstudio-com.outputs.result-url }}
+    secrets:
+      RELEASE_APP_ID:
+        required: true
+      RELEASE_APP_PRIVATE_KEY:
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-update-rstudio-com:
+    runs-on: ubuntu-latest
+    outputs:
+      pr-url: ${{ steps.create-pr.outputs.pull-request-url }}
+      pr-number: ${{ steps.create-pr.outputs.pull-request-number }}
+      result-url: ${{ steps.set-result-url.outputs.url }}
+    steps:
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: rstudio
+          repositories: rstudio-com
+
+      - name: Check out rstudio-pro repository (for actions)
+        uses: actions/checkout@v6
+        with:
+          path: rstudio-pro
+          ref: ${{ inputs.workflow-ref }}
+
+      - name: Check out rstudio-com repository
+        uses: actions/checkout@v6
+        with:
+          repository: rstudio/rstudio-com
+          ref: master
+          token: ${{ steps.app-token.outputs.token }}
+          path: rstudio-com-repo
+
+      - name: Update builds.yaml
+        uses: ./rstudio-pro/.github/actions/release/rstudio-com/update-builds-yaml
+        with:
+          os-version: ${{ inputs.os-version }}
+          pro-version: ${{ inputs.pro-version }}
+          dry-run: ${{ inputs.dry-run }}
+
+      - name: Update platform mappings
+        uses: ./rstudio-pro/.github/actions/release/rstudio-com/update-platform-mappings
+        with:
+          current-release-branch: ${{ inputs.current-release-branch }}
+          dry-run: ${{ inputs.dry-run }}
+
+      - name: Sanitize version for branch name
+        id: sanitize
+        run: |
+          # Replace special characters with hyphens for branch name
+          SANITIZED=$(echo "${{ inputs.pro-version }}" | tr '+' '-' | tr '.' '-')
+          echo "branch_suffix=$SANITIZED" >> $GITHUB_OUTPUT
+
+      - name: Show changes (dry-run)
+        if: ${{ inputs.dry-run == true }}
+        run: |
+          cd rstudio-com-repo
+          git diff
+
+      - name: Create Pull Request
+        id: create-pr
+        uses: peter-evans/create-pull-request@v8.1.0
+        if: ${{ inputs.dry-run == false }}
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          path: rstudio-com-repo
+          commit-message: |
+            Bump IDE to version ${{ inputs.pro-version }}
+
+            - Updated data/builds.yaml with version numbers
+            - Updated lib/downloads_helper.rb with platform definitions (if changed)
+            - Updated template/downloads.json.erb with download paths (if changed)
+          branch: workbench-ide-${{ steps.sanitize.outputs.branch_suffix }}-rstudio-com
+          delete-branch: true
+          draft: true
+          title: 'Bump IDE to version ${{ inputs.pro-version }}'
+          body: |
+            ## Version Update
+
+            Update metadata for IDE / Workbench release ${{ inputs.pro-version }}.
+
+            ### Files Updated
+
+            - `data/builds.yaml` - Version numbers
+            - `lib/downloads_helper.rb` - Platform definitions (if changed)
+            - `template/downloads.json.erb` - Download path mappings (if changed)
+
+            ### Platform Changes
+
+            Platform additions/removals have been automatically generated from the binaries configuration.
+            Review the diff carefully for any unexpected changes.
+
+            ### Testing
+
+            Before converting from Draft PR:
+            - [ ] Run `./test_json.sh` to validate JSON generation
+            - [ ] Review platform mappings in downloads_helper.rb
+            - [ ] Verify download paths in downloads.json.erb
+            - [ ] If platform changes were made, test locally per [rstudio-com testing docs](https://github.com/rstudio/rstudio-com#testing-changes)
+
+            Generated by GitHub Actions workflow: release-update-rstudio-com.yml
+          labels: |
+            automated
+          reviewers: ${{ inputs.reviewers }}
+
+      - name: Set result URL
+        id: set-result-url
+        run: |
+          if [ "${{ inputs.dry-run }}" = "true" ]; then
+            echo "url=https://github.com/rstudio/rstudio-com/pulls" >> $GITHUB_OUTPUT
+          else
+            echo "url=${{ steps.create-pr.outputs.pull-request-url }}" >> $GITHUB_OUTPUT
+          fi

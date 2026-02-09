@@ -1,0 +1,44 @@
+name: 'Update Platform Mappings'
+description: 'Update downloads_helper.rb and downloads.json.erb with platform definitions'
+
+inputs:
+  current-release-branch:
+    description: 'Current release branch name (e.g., globemaster-allium)'
+    required: true
+  dry-run:
+    description: 'Run in dry-run mode (tests only, no file updates)'
+    required: false
+    default: 'true'
+
+outputs:
+  updated:
+    description: 'Whether files were updated'
+    value: ${{ steps.update.outputs.updated }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        pip install -r ${{ github.action_path }}/requirements.txt
+
+    - name: Run tests
+      if: ${{ inputs.dry-run == 'true' }}
+      shell: bash
+      run: |
+        cd ${{ github.action_path }}
+        pytest update_platform_mappings_test.py -v
+
+    - name: Update platform mappings
+      id: update
+      shell: bash
+      run: |
+        python ${{ github.action_path }}/update_platform_mappings.py \
+          --current-release-branch "${{ inputs.current-release-branch }}"
+        echo "updated=true" >> $GITHUB_OUTPUT

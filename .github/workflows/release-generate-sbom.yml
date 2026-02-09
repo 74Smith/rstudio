@@ -1,4 +1,4 @@
-name: Generate Software Bill of Materials (SBOM)
+name: Release - Generate SBOM
 
 on:
   workflow_dispatch:

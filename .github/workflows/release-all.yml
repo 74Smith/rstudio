@@ -1,4 +1,4 @@
-name: Release Open PRs
+name: Release - All
 
 on:
   workflow_dispatch:
@@ -44,9 +44,6 @@ on:
         description: "Comma-separated list of GitHub usernames to request review from for PRs"
         required: false
         type: string
-  push:
-    branches:
-      - "gha/run-release-script"
 
 permissions:
   contents: write
@@ -227,6 +224,44 @@ jobs:
       RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
       RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
+  update-rstudio-com:
+    needs: setup
+    uses: ./.github/workflows/release-update-rstudio-com.yml
+    with:
+      os-version: ${{ needs.setup.outputs.os-version }}
+      pro-version: ${{ needs.setup.outputs.pro-version }}
+      current-release-branch: ${{ needs.setup.outputs.current-release-branch }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      reviewers: ${{ needs.setup.outputs.reviewers }}
+      workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  copy-artifacts:
+    needs: setup
+    uses: ./.github/workflows/release-copy-artifacts.yml
+    with:
+      os-version: ${{ needs.setup.outputs.os-version }}
+      pro-version: ${{ needs.setup.outputs.pro-version }}
+      current-release-branch: ${{ needs.setup.outputs.current-release-branch }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
+    secrets:
+      AWS_ROLE_IDE_BUILD: ${{ secrets.AWS_ROLE_IDE_BUILD }}
+
+  update-rstudio:
+    needs: setup
+    uses: ./.github/workflows/release-update-rstudio.yml
+    with:
+      previous-release-branch: ${{ needs.setup.outputs.current-release-branch }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      reviewers: ${{ needs.setup.outputs.reviewers }}
+      workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
   generate-sbom:
     needs: setup
     uses: ./.github/workflows/release-generate-sbom.yml
@@ -251,6 +286,9 @@ jobs:
       - update-dailies
       - update-helm
       - update-docker-products
+      - update-rstudio-com
+      - copy-artifacts
+      - update-rstudio
       - generate-sbom
     runs-on: ubuntu-latest
     if: always()
@@ -290,6 +328,18 @@ jobs:
           echo "update-docker-products:"
           echo "  result: ${{ needs.update-docker-products.result }}"
           echo "  outputs: ${{ toJSON(needs.update-docker-products.outputs) }}"
+          echo ""
+          echo "update-rstudio-com:"
+          echo "  result: ${{ needs.update-rstudio-com.result }}"
+          echo "  outputs: ${{ toJSON(needs.update-rstudio-com.outputs) }}"
+          echo ""
+          echo "copy-artifacts:"
+          echo "  result: ${{ needs.copy-artifacts.result }}"
+          echo "  outputs: ${{ toJSON(needs.copy-artifacts.outputs) }}"
+          echo ""
+          echo "update-rstudio:"
+          echo "  result: ${{ needs.update-rstudio.result }}"
+          echo "  outputs: ${{ toJSON(needs.update-rstudio.outputs) }}"
           echo ""
           echo "generate-sbom:"
           echo "  result: ${{ needs.generate-sbom.result }}"
@@ -359,6 +409,24 @@ jobs:
             echo "| **rstudio-docker-products** | ✓ | [${{ needs.update-docker-products.outputs.result-url }}](${{ needs.update-docker-products.outputs.result-url }}) |" >> $GITHUB_STEP_SUMMARY
           else
             echo "| **rstudio-docker-products** | × | Failed |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.update-rstudio-com.result }}" = "success" ]; then
+            echo "| **rstudio-com** | ✓ | [${{ needs.update-rstudio-com.outputs.result-url }}](${{ needs.update-rstudio-com.outputs.result-url }}) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **rstudio-com** | × | Failed |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.copy-artifacts.result }}" = "success" ]; then
+            echo "| **Copy Artifacts** | ✓ | ${{ needs.copy-artifacts.outputs.result-url }} |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **Copy Artifacts** | × | Failed |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.update-rstudio.result }}" = "success" ]; then
+            echo "| **rstudio (OSS)** | ✓ | [${{ needs.update-rstudio.outputs.result-url }}](${{ needs.update-rstudio.outputs.result-url }}) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **rstudio (OSS)** | × | Failed |" >> $GITHUB_STEP_SUMMARY
           fi
 
           if [ "${{ needs.generate-sbom.result }}" = "success" ]; then

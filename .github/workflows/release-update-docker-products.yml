@@ -1,4 +1,4 @@
-name: Release Update Docker Products
+name: Release - Update Docker Products
 
 on:
   workflow_dispatch:

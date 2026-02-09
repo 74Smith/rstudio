@@ -12,10 +12,6 @@ inputs:
     description: 'Current release branch (e.g., globemaster-allium)'
     required: false
     default: 'globemaster-allium'
-  python-version:
-    description: 'Python version to use'
-    required: false
-    default: '3.11'
   dry-run:
     description: 'Run in dry-run mode (show what would be done without making changes)'
     required: false
@@ -32,7 +28,7 @@ runs:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: ${{ inputs.python-version }}
+        python-version: '3.11'
 
     - name: Install uv
       uses: astral-sh/setup-uv@v4

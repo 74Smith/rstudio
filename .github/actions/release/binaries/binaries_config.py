@@ -7,9 +7,62 @@ which binary files should be deployed for each release branch.
 """
 
 import json
+from enum import Enum
 from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, List, Optional
 from pydantic import BaseModel
+
+
+# Constants - these values are the same across all release branches
+DEFAULT_S3_SOURCE_BUCKET = "rstudio-ide-build"
+DEFAULT_S3_SERVER_RELEASE_BUCKET = "rstudio-server"
+DEFAULT_S3_DESKTOP_RELEASE_BUCKET = "rstudio-desktop"
+DEFAULT_S3_DEBUG_SOURCE_BUCKET = "rstudio-debug-symbols"
+DEFAULT_S3_DEBUG_DEST_BUCKET = "rstudio-dbginfo"
+DEFAULT_CLOUDSMITH_ORG = "posit"
+
+
+class ProductLicense(str, Enum):
+    """Product license: OSS or Pro."""
+    OSS = "oss"
+    PRO = "pro"
+
+
+class ProductFamily(str, Enum):
+    """Product family for download categorization."""
+    DESKTOP = "desktop"
+    SERVER = "server"
+    SESSION = "session"
+
+
+class ProductType(str, Enum):
+    """Product type - the actual product being built."""
+    ELECTRON = "electron"
+    SERVER = "server"
+    SELINUX = "selinux"
+    SESSION = "session"
+
+    @property
+    def family(self) -> ProductFamily:
+        """Derive the product family from the product type.
+
+        Returns:
+            ProductFamily enum value
+        """
+        if self == ProductType.ELECTRON:
+            return ProductFamily.DESKTOP
+        elif self == ProductType.SESSION:
+            return ProductFamily.SESSION
+        elif self in (ProductType.SERVER, ProductType.SELINUX):
+            return ProductFamily.SERVER
+        else:
+            raise ValueError(f"Unknown product type for family derivation: {self}")
+
+
+class Format(str, Enum):
+    """File format enum for download categorization."""
+    INSTALLER = "installer"
+    ARCHIVE = "archive"
 
 
 class CloudsmithTarget(BaseModel):
@@ -53,6 +106,19 @@ class CloudsmithConfig(BaseModel):
         return [CloudsmithTarget.parse_target(t) for t in self.targets]
 
 
+class PlatformMetadata(BaseModel):
+    """Metadata for a platform in rstudio.com downloads system."""
+    display_name: str  # "Red Hat 10"
+    architecture: str  # "64bit", "32bit", "universal"
+    icon: str  # "os_linux.png", "os_win.png", "os_mac.png"
+    category: str  # "desktop" or "server"
+
+
+class RStudioComConfig(BaseModel):
+    """Configuration for rstudio.com downloads page."""
+    targets: List[str]  # rstudio-com platform names
+
+
 class FileConfig(BaseModel):
     """Configuration for a single binary file in a release.
 
@@ -66,9 +132,9 @@ class FileConfig(BaseModel):
         "rstudio-server-rhel"
     ])
 
-    # S3 type to destination bucket mapping
-    DESKTOP_S3_TYPES: ClassVar[FrozenSet[str]] = frozenset(["electron", "session"])
-    SERVER_S3_TYPES: ClassVar[FrozenSet[str]] = frozenset(["server", "selinux"])
+    # Product type to destination bucket mapping
+    DESKTOP_PRODUCTS: ClassVar[FrozenSet[ProductType]] = frozenset([ProductType.ELECTRON, ProductType.SESSION])
+    SERVER_PRODUCTS: ClassVar[FrozenSet[ProductType]] = frozenset([ProductType.SERVER, ProductType.SELINUX])
 
     # Platform to Cloudsmith family mapping
     PLATFORM_TO_FAMILY: ClassVar[Dict[str, str]] = {
@@ -80,17 +146,18 @@ class FileConfig(BaseModel):
         "opensuse15": "opensuse",
     }
 
-    s3_type: str
+    product_type: ProductType
     platform: str
     arch: Optional[str]
     package_name: str
     filename_template: str
     destination_path_prefix: Optional[str] = None
     cloudsmith: Optional[CloudsmithConfig] = None
+    rstudio_com: Optional[RStudioComConfig] = None
 
     @property
-    def version_type(self) -> str:
-        return "oss" if self.package_name in self.OSS_PACKAGES else "pro"
+    def version_type(self) -> ProductLicense:
+        return ProductLicense.OSS if self.package_name in self.OSS_PACKAGES else ProductLicense.PRO
 
     @property
     def file_type(self) -> str:
@@ -113,23 +180,23 @@ class FileConfig(BaseModel):
 
     @property
     def destination_bucket(self) -> str:
-        """Derive destination bucket from s3_type.
+        """Derive destination bucket from product_type.
 
         All files are deployed to stable release buckets.
         """
-        if self.s3_type in self.DESKTOP_S3_TYPES:
+        if self.product_type in self.DESKTOP_PRODUCTS:
             return "rstudio-desktop"
-        elif self.s3_type in self.SERVER_S3_TYPES:
+        elif self.product_type in self.SERVER_PRODUCTS:
             return "rstudio-server"
         else:
-            raise ValueError(f"Unknown s3_type for bucket derivation: {self.s3_type}")
+            raise ValueError(f"Unknown product_type for bucket derivation: {self.product_type}")
 
     @property
     def cloudsmith_namespace(self) -> Optional[str]:
         if not self.cloudsmith:
             return None
 
-        return "open" if self.version_type == "oss" else "pro"
+        return "open" if self.version_type == ProductLicense.OSS else "pro"
 
     def get_filename(self, version: str) -> str:
         return self.filename_template.replace("{version}", version)
@@ -137,9 +204,9 @@ class FileConfig(BaseModel):
     def get_s3_source_path(self, version: str) -> str:
         filename = self.get_filename(version)
         if self.arch:
-            return f"{self.s3_type}/{self.platform}/{self.arch}/{filename}"
+            return f"{self.product_type.value}/{self.platform}/{self.arch}/{filename}"
         else:
-            return f"{self.s3_type}/{self.platform}/{filename}"
+            return f"{self.product_type.value}/{self.platform}/{filename}"
 
     def get_stable_release_dest_path(self, version: str) -> str:
         """Get the destination S3 path for stable release deployment.
@@ -150,7 +217,7 @@ class FileConfig(BaseModel):
         filename = self.get_filename(version)
 
         # Use custom prefix if specified (for SELinux files)
-        prefix = self.destination_path_prefix if self.destination_path_prefix else self.s3_type
+        prefix = self.destination_path_prefix if self.destination_path_prefix else self.product_type.value
 
         if self.arch:
             return f"{prefix}/{self.platform}/{self.arch}/{filename}"
@@ -160,26 +227,81 @@ class FileConfig(BaseModel):
     @property
     def is_oss(self) -> bool:
         """Check if this is an OSS version file."""
-        return self.version_type == "oss"
+        return self.version_type == ProductLicense.OSS
 
     @property
     def is_pro(self) -> bool:
         """Check if this is a Pro version file."""
-        return self.version_type == "pro"
+        return self.version_type == ProductLicense.PRO
+
+
+    @property
+    def format(self) -> Format:
+        """Derive format from file_type.
+
+        Returns:
+            Format enum value
+        """
+        file_type = self.file_type
+        if file_type in ("deb", "rpm", "dmg", "exe", "tar.gz"):
+            return Format.INSTALLER
+        elif file_type == "zip":
+            return Format.ARCHIVE
+        else:
+            raise ValueError(f"Unknown file_type for format derivation: {file_type}")
+
+    @property
+    def download_category(self) -> str:
+        """Derive the download category from file properties.
+
+        The category name follows the pattern: {product}_{family}_{format}
+        For SELinux packages, "selinux" replaces product_family in the name.
+
+        Returns:
+            Category string (e.g., "oss_desktop_installer", "pro_selinux_installer")
+        """
+        parts = [self.version_type.value]
+
+        # For selinux, use "selinux" instead of product_family in the name
+        if self.product_type == ProductType.SELINUX:
+            parts.append("selinux")
+        else:
+            parts.append(self.product_type.family.value)
+
+        parts.append(self.format.value)
+
+        return "_".join(parts)
 
 
 class BinariesConfig(BaseModel):
-    s3_source_bucket: str
-    s3_server_release_bucket: str
-    s3_desktop_release_bucket: str
-    s3_debug_source_bucket: str
-    s3_debug_dest_bucket: str
-    cloudsmith_org: Optional[str] = None
+    s3_source_bucket: str = DEFAULT_S3_SOURCE_BUCKET
+    s3_server_release_bucket: str = DEFAULT_S3_SERVER_RELEASE_BUCKET
+    s3_desktop_release_bucket: str = DEFAULT_S3_DESKTOP_RELEASE_BUCKET
+    s3_debug_source_bucket: str = DEFAULT_S3_DEBUG_SOURCE_BUCKET
+    s3_debug_dest_bucket: str = DEFAULT_S3_DEBUG_DEST_BUCKET
+    cloudsmith_org: str = DEFAULT_CLOUDSMITH_ORG
+    platform_metadata: Dict[str, PlatformMetadata] = {}
     files: List[FileConfig]
 
 
 def get_config_path(branch_name: str) -> Path:
     return Path(__file__).parent / "data" / f"{branch_name}.json"
+
+
+def get_platform_metadata_path() -> Path:
+    return Path(__file__).parent / "data" / "platform_metadata.json"
+
+
+def load_platform_metadata() -> Dict[str, PlatformMetadata]:
+    """Load shared platform metadata from platform_metadata.json."""
+    metadata_path = get_platform_metadata_path()
+    if not metadata_path.exists():
+        return {}
+
+    with open(metadata_path) as f:
+        data = json.load(f)
+
+    return {name: PlatformMetadata(**meta) for name, meta in data.items()}
 
 
 def load_binaries_config(config_path: Path) -> BinariesConfig:
@@ -188,6 +310,13 @@ def load_binaries_config(config_path: Path) -> BinariesConfig:
 
     with open(config_path) as f:
         data = json.load(f)
+
+    # Load shared platform metadata and merge it
+    # Config-specific metadata takes precedence over shared metadata
+    shared_metadata = load_platform_metadata()
+    config_metadata = data.get("platform_metadata", {})
+    merged_metadata = {**shared_metadata, **config_metadata}
+    data["platform_metadata"] = merged_metadata
 
     return BinariesConfig(**data)
 

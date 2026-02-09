@@ -1,22 +1,12 @@
 # Add Release Workflow Skill
 
-This skill documents the pattern for adding a new automated release workflow that updates a target repository as part of the release process.
+Provides code templates for adding a new automated release workflow.
 
-## Overview
-
-The release automation system uses a three-layer architecture:
-
-1. **Top-level workflow** (`.github/workflows/release-*.yml`) - GitHub Actions workflow that orchestrates the update
-2. **Repo-specific actions** (`.github/actions/release/{target-repo}/`) - Modular, testable Python scripts that perform individual updates
-3. **Release script integration** (`scripts/release/publish_release_v2.py`) - Calls the workflow and tracks the PR
-
-## When to Use This Pattern
-
-Use this pattern when you need to:
-- Automatically update a repository during the release process
-- Create a PR in an external repository with release-specific changes
-- Have testable, reusable update logic
-- Track PRs created during the release
+**See `.github/workflows/README.md` for:**
+- Architecture and patterns
+- Testing instructions
+- Troubleshooting
+- Best practices
 
 ## Step-by-Step Guide
 
@@ -25,7 +15,7 @@ Use this pattern when you need to:
 Create `.github/workflows/release-update-{target-repo-name}.yml`:
 
 ```yaml
-name: Release Update {Target Repo Name}
+name: Release - Update {Target Repo Name}
 
 on:
   workflow_dispatch:
@@ -47,6 +37,44 @@ on:
         description: 'Comma-separated list of GitHub usernames to request review from'
         required: false
         type: string
+  workflow_call:
+    inputs:
+      os-version:
+        description: 'RStudio version (e.g., 2026.01.0+392)'
+        required: true
+        type: string
+      pro-version:
+        description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+        required: true
+        type: string
+      dry-run:
+        description: 'Run in dry-run mode (tests only, no PR)'
+        required: false
+        type: boolean
+        default: true
+      reviewers:
+        description: 'Comma-separated list of GitHub usernames to request review from'
+        required: false
+        type: string
+      workflow-ref:
+        description: 'Git ref to checkout for workflow actions'
+        required: false
+        type: string
+    outputs:
+      pr-url:
+        description: "URL of the created pull request"
+        value: ${{ jobs.release-update-{target-repo-name}.outputs.pr-url }}
+      pr-number:
+        description: "Number of the created pull request"
+        value: ${{ jobs.release-update-{target-repo-name}.outputs.pr-number }}
+      result-url:
+        description: "URL of the created PR or the repository pulls page in dry-run mode"
+        value: ${{ jobs.release-update-{target-repo-name}.outputs.result-url }}
+    secrets:
+      RELEASE_APP_ID:
+        required: true
+      RELEASE_APP_PRIVATE_KEY:
+        required: true
 
 permissions:
   contents: write
@@ -58,6 +86,7 @@ jobs:
     outputs:
       pr-url: ${{ steps.create-pr.outputs.pull-request-url }}
       pr-number: ${{ steps.create-pr.outputs.pull-request-number }}
+      result-url: ${{ steps.set-result-url.outputs.url }}
     steps:
       - name: Generate GitHub App token
         id: app-token
@@ -72,6 +101,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           path: rstudio-pro
+          ref: ${{ inputs.workflow-ref }}
 
       - name: Check out {target-repo-name} repository
         uses: actions/checkout@v6
@@ -97,13 +127,13 @@ jobs:
       - name: Sanitize version for branch name
         id: sanitize
         run: |
-          SANITIZED=$(echo "${{ inputs.os-version }}" | tr '+' '-' | tr '.' '-')
+          SANITIZED=$(echo "${{ inputs.pro-version }}" | tr '+' '-' | tr '.' '-')
           echo "branch_suffix=$SANITIZED" >> $GITHUB_OUTPUT
 
       - name: Create Pull Request
         id: create-pr
-        uses: peter-evans/create-pull-request@v8.1.0
-        if: inputs.dry-run == false
+        uses: peter-evans/create-pull-request@v8
+        if: ${{ inputs.dry-run == false }}
         with:
           token: ${{ steps.app-token.outputs.token }}
           path: target-repo
@@ -135,17 +165,21 @@ jobs:
           labels: |
             automated
           reviewers: ${{ inputs.reviewers }}
+
+      - name: Set result URL
+        id: set-result-url
+        run: |
+          if [ "${{ inputs.dry-run }}" = "true" ]; then
+            echo "url=https://github.com/rstudio/{target-repo-name}/pulls" >> $GITHUB_OUTPUT
+          else
+            echo "url=${{ steps.create-pr.outputs.pull-request-url }}" >> $GITHUB_OUTPUT
+          fi
 ```
 
-**Key elements:**
-- `workflow_dispatch` with standard inputs (os-version, pro-version, dry-run, reviewers)
-- GitHub App token for cross-repo access
-- Checkout rstudio-pro for actions, target repo for modifications
-- Call actions with `./rstudio-pro/.github/actions/release/{target-repo}/`
-- Actions always update files (both dry-run and normal mode)
-- Show diff in dry-run mode so you can see what would change
-- Create PR only when not in dry-run mode (`if: ${{ inputs.dry-run == false }}`)
-- Output pr-url for tracking
+**Important:**
+- Include both `workflow_dispatch` and `workflow_call` triggers for Release - All integration
+- Not all workflows need both `os-version` and `pro-version` - include only what your action requires
+- Use `pro-version` for sanitizing branch names (it's more specific)
 
 ### 2. Create Repo-Specific Actions
 
@@ -166,10 +200,6 @@ inputs:
   pro-version:
     description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
     required: true
-  python-version:
-    description: 'Python version to use'
-    required: false
-    default: '3.11'
   dry-run:
     description: 'Run in dry-run mode (tests and updates, no PR)'
     required: false
@@ -186,7 +216,7 @@ runs:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: ${{ inputs.python-version }}
+        python-version: '3.11'
 
     - name: Install dependencies
       shell: bash
@@ -294,33 +324,47 @@ import pytest
 from pathlib import Path
 import tempfile
 import shutil
-from update_{thing} import update_thing
+from unittest.mock import patch
+from update_{thing} import update_thing, REPO_PATH
 
 
-def test_update_thing():
+@pytest.fixture
+def temp_repo(tmp_path, monkeypatch):
+    """Create a temporary repo directory and set it as REPO_PATH."""
+    # Create test files in temp directory
+    repo_path = tmp_path / "target-repo"
+    repo_path.mkdir()
+
+    # Set up test files
+    # ...
+
+    # Patch REPO_PATH to use temp directory
+    monkeypatch.setattr('update_{thing}.REPO_PATH', str(repo_path))
+
+    return repo_path
+
+
+def test_update_thing(temp_repo):
     """Test updating {thing}."""
-    # Create a temporary directory with test files
-    with tempfile.TemporaryDirectory() as tmpdir:
-        repo_path = Path(tmpdir)
+    # Run the update
+    result = update_thing("2026.01.0+392", "2026.01.0+392.pro5")
 
-        # Set up test files
-        # ...
+    # Verify the result
+    assert result is True
 
-        # Run the update
-        result = update_thing("2026.01.0+392", "2026.01.0+392.pro5", repo_path)
-
-        # Verify the result
-        assert result is True
-
-        # Verify files were updated correctly
-        # ...
+    # Verify files were updated correctly
+    # assert (temp_repo / "file.txt").read_text() == "expected content"
 
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
 ```
 
-### 3. Integrate with Release Script
+### 3. Integrate with Release Script (Optional)
+
+**Note:** If your workflow is integrated into Release - All, you may not need standalone release script integration.
+
+For workflows that need to run independently:
 
 #### 3a. Create a WorkflowRunConfig class
 
@@ -391,103 +435,43 @@ STEPS = (
 )
 ```
 
+## Release - All Integration
+
+To integrate your new workflow into Release - All:
+
+1. Ensure workflow has `workflow_call` trigger (see template above)
+2. Add job to `.github/workflows/release-all.yml`:
+   ```yaml
+   update-{target-repo}:
+     needs: setup
+     uses: ./.github/workflows/release-update-{target-repo}.yml
+     with:
+       os-version: ${{ needs.setup.outputs.os-version }}
+       pro-version: ${{ needs.setup.outputs.pro-version }}
+       dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+       reviewers: ${{ needs.setup.outputs.reviewers }}
+       workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
+     secrets:
+       RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+       RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+   ```
+3. Add to `summary` job's `needs` list
+4. Add to debug output section
+5. Add to results summary table
+
 ## Examples
 
-### docs.rstudio.com
+See `.github/workflows/README.md` for all workflow examples.
 
-The docs.rstudio.com workflow is a complete example of this pattern:
+## Quick Checklist
 
-- **Workflow**: `.github/workflows/release-update-docs.yml`
-- **Actions**:
-  - `.github/actions/release/docs-rstudio-com/update-workbench-versions/`
-  - `.github/actions/release/docs-rstudio-com/update-variables/`
-  - `.github/actions/release/docs-rstudio-com/update-previous-versions/`
-- **Config**: `DocsWorkflowRunConfig` in `scripts/release/release_common.py:650`
-- **Integration**: `rstudio_docs_update_and_open_pr` in `scripts/release/publish_release_v2.py:495`
-- **STEPS**: `RSTUDIO_DOCS_STEPS` in `scripts/release/publish_release_v2.py:856`
+- [ ] Create workflow file (`.github/workflows/release-update-{repo}.yml`)
+- [ ] Add both `workflow_dispatch` and `workflow_call` triggers
+- [ ] Add `result-url` output and `workflow-ref` input
+- [ ] Create action(s) (`.github/actions/release/{repo}/update-{thing}/`)
+- [ ] Write Python script with `REPO_PATH` constant
+- [ ] Write tests (`*_test.py`)
+- [ ] Add to Release - All workflow if appropriate
+- [ ] Test locally, then in dry-run mode
 
-### rstudio-web
-
-The rstudio-web workflow is a simpler example with a single action:
-
-- **Workflow**: `.github/workflows/release-update-rstudio-web.yml`
-- **Actions**:
-  - `.github/actions/release/rstudio-web/update-version-files/`
-- **Config**: `RstudioWebWorkflowRunConfig` in `scripts/release/release_common.py:658`
-- **Integration**: `rstudio_web_update_and_open_pr` in `scripts/release/publish_release_v2.py:528`
-- **STEPS**: `RSTUDIO_WEB_STEPS` in `scripts/release/publish_release_v2.py:906`
-
-## Testing the Workflow
-
-1. **Test actions locally**:
-   ```bash
-   cd .github/actions/release/{target-repo-name}/update-{thing}
-   pytest update_{thing}_test.py -v
-   ```
-
-2. **Test workflow in dry-run mode**:
-   - Go to GitHub Actions
-   - Find "Release Update {Target Repo Name}"
-   - Click "Run workflow"
-   - Set dry-run to true
-   - Provide version inputs
-   - Run and verify tests pass
-
-3. **Test end-to-end with release script**:
-   ```bash
-   cd scripts/release
-   python publish_release_v2.py 2026.01.0+392.pro5 test-flower --step {step_number}
-   ```
-
-## Usage in Release Script
-
-The workflow will run automatically as part of the appropriate STEPS section. The `--reviewers` argument applies to all PRs:
-
-```bash
-# Run release script with reviewers for all PRs
-python publish_release_v2.py 2026.01.0+392.pro5 cherry-blossom \
-  --reviewers username1,username2
-```
-
-The same reviewers will be requested for all PRs created during the release (docs, web, admin guide, etc.).
-
-## Best Practices
-
-1. **Keep actions focused**: Each action should do one thing well
-2. **Write comprehensive tests**: Test edge cases and error conditions
-3. **Use relative paths**: Actions should work from `${{ github.action_path }}`
-4. **Check working directory**: The action runs with the workflow's working directory
-5. **Handle dry-run properly**: In dry-run mode, tests run AND files are updated (so you can see the diff). In normal mode, tests are skipped and files are updated. The workflow controls PR creation - PRs are only created when dry-run is false.
-6. **Provide good error messages**: Help debugging by being specific about what failed
-7. **Track PRs**: Always add PRs to pr_tracker for the summary report
-8. **Document inputs**: Clear descriptions help users understand what to provide
-9. **Use single reviewers argument**: All step functions should use a single `reviewers` parameter (not repo-specific ones like `docs_reviewers`). This is passed from the CLI's `--reviewers` argument to all workflows
-10. **Hardcode REPO_PATH**: Use a constant at the top of Python scripts, matching the workflow's checkout `path:`. Never use CLI arguments for repo path.
-
-## Common Pitfalls
-
-1. **Path issues**: Remember actions are in rstudio-pro but target files are in target-repo
-2. **Working directory**: GitHub Actions working directory is the root of the workflow runner
-3. **Token permissions**: Ensure GitHub App has necessary permissions for target repo
-4. **Dry-run testing**: Always test both dry-run and normal modes
-5. **Version format**: Different repos may expect different version formats (with/without 'v', +/-, etc.)
-6. **REPO_PATH mismatch**: The `REPO_PATH` constant in Python scripts must exactly match the `path:` value in the workflow's checkout step. Do NOT pass repo path as a CLI argument.
-
-## Checklist
-
-When adding a new release workflow:
-
-- [ ] Create top-level workflow file
-- [ ] Create action directories with action.yml
-- [ ] Write Python update script
-- [ ] Write comprehensive tests
-- [ ] Create requirements.txt
-- [ ] Add WorkflowRunConfig class
-- [ ] Add step function (use `reviewers` parameter, not repo-specific like `{repo}_reviewers`)
-- [ ] Add to STEPS list
-- [ ] Test actions locally
-- [ ] Test workflow in GitHub Actions (dry-run)
-- [ ] Test integration with release script
-- [ ] Update documentation
-- [ ] Add PR template if needed
-- [ ] **Do NOT** add repo-specific CLI arguments like `--{repo}-reviewers` - use the shared `--reviewers` argument
+See `.github/workflows/README.md` for detailed best practices and troubleshooting.

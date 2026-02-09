@@ -1,0 +1,80 @@
+{
+  "jammy": {
+    "display_name": "Ubuntu 22",
+    "architecture": "64bit",
+    "icon": "os_linux.png",
+    "category": "desktop"
+  },
+  "noble": {
+    "display_name": "Ubuntu 24",
+    "architecture": "64bit",
+    "icon": "os_linux.png",
+    "category": "desktop"
+  },
+  "debian12": {
+    "display_name": "Debian 12",
+    "architecture": "64bit",
+    "icon": "os_linux.png",
+    "category": "desktop"
+  },
+  "debian13": {
+    "display_name": "Debian 13",
+    "architecture": "64bit",
+    "icon": "os_linux.png",
+    "category": "desktop"
+  },
+  "rhel8": {
+    "display_name": "Red Hat 8",
+    "architecture": "64bit",
+    "icon": "os_linux.png",
+    "category": "server"
+  },
+  "rhel9": {
+    "display_name": "Red Hat 9",
+    "architecture": "64bit",
+    "icon": "os_linux.png",
+    "category": "desktop"
+  },
+  "rhel10": {
+    "display_name": "Red Hat 10",
+    "architecture": "64bit",
+    "icon": "os_linux.png",
+    "category": "desktop"
+  },
+  "fedora42": {
+    "display_name": "Fedora 42",
+    "architecture": "64bit",
+    "icon": "os_linux.png",
+    "category": "desktop"
+  },
+  "fedora43": {
+    "display_name": "Fedora 43",
+    "architecture": "64bit",
+    "icon": "os_linux.png",
+    "category": "desktop"
+  },
+  "opensuse15": {
+    "display_name": "OpenSUSE 15",
+    "architecture": "64bit",
+    "icon": "os_linux.png",
+    "category": "server"
+  },
+  "macos": {
+    "display_name": "macOS 14/15/26",
+    "architecture": "universal",
+    "icon": "os_mac.png",
+    "category": "desktop"
+  },
+  "windows": {
+    "display_name": "Windows 10/11",
+    "architecture": "64bit",
+    "icon": "os_win.png",
+    "category": "desktop"
+  },
+  "linux_x86": {
+    "display_name": "Linux x86_64",
+    "architecture": "64bit",
+    "icon": "os_linux.png",
+    "category": "server"
+  }
+}

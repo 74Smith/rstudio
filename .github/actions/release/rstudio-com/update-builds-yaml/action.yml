@@ -1,0 +1,48 @@
+name: 'Update builds.yaml'
+description: 'Update builds.yaml with RStudio version numbers'
+
+inputs:
+  os-version:
+    description: 'RStudio open source version (e.g., 2026.01.0+392)'
+    required: true
+  pro-version:
+    description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+    required: true
+  dry-run:
+    description: 'Run in dry-run mode (tests only, no file updates)'
+    required: false
+    default: 'true'
+
+outputs:
+  updated:
+    description: 'Whether files were updated'
+    value: ${{ steps.update.outputs.updated }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        pip install -r ${{ github.action_path }}/requirements.txt
+
+    - name: Run tests
+      if: ${{ inputs.dry-run == 'true' }}
+      shell: bash
+      run: |
+        cd ${{ github.action_path }}
+        pytest update_builds_yaml_test.py -v
+
+    - name: Update builds.yaml
+      id: update
+      shell: bash
+      run: |
+        python ${{ github.action_path }}/update_builds_yaml.py \
+          --os-version "${{ inputs.os-version }}" \
+          --pro-version "${{ inputs.pro-version }}"
+        echo "updated=true" >> $GITHUB_OUTPUT

@@ -1,4 +1,4 @@
-name: Release Update Dailies
+name: Release - Update Dailies
 
 on:
   workflow_dispatch:

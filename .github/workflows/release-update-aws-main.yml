@@ -1,4 +1,4 @@
-name: Release Update AWS Main
+name: Release - Update AWS Main
 
 on:
   workflow_dispatch:

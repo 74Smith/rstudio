@@ -5,10 +5,6 @@ inputs:
   os-version:
     description: 'RStudio OS version (e.g., 2026.01.0+392)'
     required: true
-  python-version:
-    description: 'Python version to use'
-    required: false
-    default: '3.11'
   dry-run:
     description: 'Run in dry-run mode (tests only, no file updates)'
     required: false
@@ -25,7 +21,7 @@ runs:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: ${{ inputs.python-version }}
+        python-version: '3.11'
 
     - name: Install dependencies
       shell: bash

@@ -1,4 +1,4 @@
-name: Release Update RStudio Web
+name: Release - Update RStudio Web
 
 on:
   workflow_dispatch:

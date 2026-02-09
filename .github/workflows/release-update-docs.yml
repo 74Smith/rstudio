@@ -1,4 +1,4 @@
-name: Release Update Docs
+name: Release - Update Docs
 
 on:
   workflow_dispatch:

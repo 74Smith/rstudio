@@ -1,4 +1,4 @@
-name: Release Cloudsmith Upload
+name: Release - Cloudsmith Upload
 
 on:
   workflow_dispatch:
@@ -34,7 +34,6 @@ on:
         description: 'Current release branch (e.g., globemaster-allium)'
         required: false
         type: string
-        default: 'globemaster-allium'
       dry-run:
         description: 'Run in dry-run mode (download and check but do not upload)'
         required: false
