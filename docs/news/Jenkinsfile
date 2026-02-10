@@ -116,6 +116,19 @@ pipeline {
             }
           }
         }
+
+        stage ('Invalidate CloudFront') {
+          steps {
+            withAWS(role: 'ide-build') {
+              sh "aws cloudfront create-invalidation --distribution-id 'E1SSUW3E3RO0FM' --paths '/ide/news/*'"
+            }
+          }
+          post {
+            failure {
+              sendNotifications slack_channel: params.get('SLACK_CHANNEL', '#ide-builds'), slack_message: "${messagePrefix} FAILURE"
+            }
+          }
+        }
       }
     }
   }
