@@ -52,9 +52,29 @@ def dockerTag() {
   return "pro-${env.OS}-${ARCH}-${RSTUDIO_VERSION_FLOWER}"
 }
 
+@NonCPS
 def productEnv(Map product_map, String product_name) {
   def product = product_map[product_name]
   return "LIMELM_VERSION_GUID=${product.guid} LIMELM_STAGING_VERSION_GUID=${product.staging} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product.userspace} LICENSE_MANAGER_INSTALL_BIN=${product.install} LICENSE_MANAGER_DEFAULT_PORT=${product.port}"
+}
+
+// Helper function to perform versioning - extracted to reduce CPS method size
+def doVersioning(utils, daily) {
+  def versionInfo = utils.getVersion(!daily)
+  def flower = utils.getFlower()
+  def isPro = versionInfo[4].contains('pro')
+  def buildEnv = utils.getBuildEnv(!daily)
+  return [versionInfo, flower, isPro, buildEnv]
+}
+
+// Helper function to run the build step - extracted to reduce CPS method size
+def doBuild(envVars, productEnvVars, product, os) {
+  sh "${envVars} ${productEnvVars} ./make-monitor-package ${product} ${os}"
+}
+
+// Helper function to upload package - extracted to reduce CPS method size
+def doUploadPackage(utils, packageFile, awsPath) {
+  utils.uploadPackageToS3 packageFile, awsPath
 }
 
 pipeline {
@@ -125,16 +145,16 @@ pipeline {
         stage('Versioning') {
           steps {
             script {
-              (RSTUDIO_VERSION,
-                RSTUDIO_VERSION_MAJOR,
-                RSTUDIO_VERSION_MINOR,
-                RSTUDIO_VERSION_PATCH,
-                RSTUDIO_VERSION_SUFFIX) = utils.getVersion(!params.DAILY)
-              RSTUDIO_VERSION_FLOWER = utils.getFlower()
-              IS_PRO = RSTUDIO_VERSION_SUFFIX.contains('pro')
-              
-              // Set up environment for builds.
-              ENV = utils.getBuildEnv(!params.DAILY)
+              def result = doVersioning(utils, params.DAILY)
+              def versionInfo = result[0]
+              RSTUDIO_VERSION = versionInfo[0]
+              RSTUDIO_VERSION_MAJOR = versionInfo[1]
+              RSTUDIO_VERSION_MINOR = versionInfo[2]
+              RSTUDIO_VERSION_PATCH = versionInfo[3]
+              RSTUDIO_VERSION_SUFFIX = versionInfo[4]
+              RSTUDIO_VERSION_FLOWER = result[1]
+              IS_PRO = result[2]
+              ENV = result[3]
             }
             buildName "${RSTUDIO_VERSION}"
           }
@@ -216,7 +236,9 @@ pipeline {
                 steps {
                   dir('package/linux') {
                     withAWS(role: 'build', roleAccount: AWS_ACCOUNT_ID) {
-                      sh "${ENV} ${PRODUCT_ENV} ./make-monitor-package ${PRODUCT} ${OS}"
+                      script {
+                        doBuild(ENV, PRODUCT_ENV, PRODUCT, OS)
+                      }
                     }
                   }
                 }
@@ -238,7 +260,7 @@ pipeline {
                     withAWS(role: 'ide-build', region: 'us-east-1') {
                       retry(5) {
                         script {
-                          utils.uploadPackageToS3 "${PACKAGE_FILE}", "${AWS_PATH}"
+                          doUploadPackage(utils, PACKAGE_FILE, AWS_PATH)
                         }
                       }
                     }
