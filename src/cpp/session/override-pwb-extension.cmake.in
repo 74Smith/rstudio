@@ -1,0 +1,23 @@
+# override-pwb-extension.cmake.in
+#
+# CMake install script to override or validate the PWB extension bundled with Positron.
+# Configured at CMake configure time (variables substituted by configure_file),
+# executed at install time (by install(SCRIPT ...)).
+
+# DESTDIR is set by cpack to point at the staging directory.
+# install(DIRECTORY) respects it automatically, but execute_process does not,
+# so we must prepend it ourselves.
+set(_positron_dir "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/@RSTUDIO_INSTALL_BIN@/positron-server")
+
+execute_process(
+   COMMAND bash "@RSTUDIO_PROJECT_ROOT@/src/tools/override-pwb-extension.sh"
+      "${_positron_dir}"
+      "@RSTUDIO_BUILD_TYPE@"
+      "@CPACK_PACKAGE_VERSION_MAJOR@.@CPACK_PACKAGE_VERSION_MINOR@"
+      "@RSTUDIO_PACKAGE_BUILD@"
+   RESULT_VARIABLE _result
+)
+
+if(NOT _result EQUAL 0)
+   message(FATAL_ERROR "PWB extension override/validation failed")
+endif()
