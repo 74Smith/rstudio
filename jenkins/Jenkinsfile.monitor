@@ -1,8 +1,11 @@
 def utils
 
+// List of products to build - used in scripted loop to avoid matrix explosion
+def products = ['connect', 'positron', 'shiny-server', 'rstudio-pm', 'workbench-azureml', 'workbench-gcpw']
+
 /* 
  * This product map is used to provide information about each product to the build matrix
- * the top-level keys should match the PRODUCT matrix axis values
+ * the top-level keys should match the products list values
  */
 def product_map =  [
   'connect':            [guid:      '26cdb53e54884bf5e320f6.80122402',
@@ -65,6 +68,15 @@ def doVersioning(utils, daily) {
   def isPro = versionInfo[4].contains('pro')
   def buildEnv = utils.getBuildEnv(!daily)
   return [versionInfo, flower, isPro, buildEnv]
+}
+
+// Helper function to filter products based on PRODUCT_FILTER parameter
+@NonCPS
+def getFilteredProducts(allProducts, filter) {
+  if (filter == 'all' || filter == '') {
+    return allProducts
+  }
+  return allProducts.findAll { it =~ filter }
 }
 
 // Helper function to run the build step - extracted to reduce CPS method size
@@ -174,7 +186,7 @@ pipeline {
           }
         }
 
-        // matrix is at its limit. Adding any more values to any axis will trigger a MethodTooLargeException
+        // PRODUCT axis removed and converted to scripted loop to avoid MethodTooLargeException
         axes {
           axis {
             name 'OS'
@@ -183,10 +195,6 @@ pipeline {
           axis {
             name 'ARCH'
             values 'x86_64', 'arm64'
-          }
-          axis {
-            name 'PRODUCT'
-            values 'connect', 'positron', 'shiny-server', 'rstudio-pm', 'workbench-azureml', 'workbench-gcpw'  
           }
         }
 
@@ -221,7 +229,7 @@ pipeline {
                 }
               }
 
-              stage('Build') {
+              stage('Build All Products') {
                 agent {
                   docker {
                     image "jenkins/ide:${utils.getDockerTag()}"
@@ -230,37 +238,41 @@ pipeline {
                     reuseNode true
                   }
                 }
-                environment {
-                  PRODUCT_ENV = productEnv(product_map, "${PRODUCT}")
-                }
                 steps {
                   dir('package/linux') {
                     withAWS(role: 'build', roleAccount: AWS_ACCOUNT_ID) {
                       script {
-                        doBuild(ENV, PRODUCT_ENV, PRODUCT, OS)
+                        // Loop over products instead of using matrix axis
+                        def filteredProducts = getFilteredProducts(products, params.PRODUCT_FILTER)
+                        for (product in filteredProducts) {
+                          def productEnvVars = productEnv(product_map, product)
+                          doBuild(ENV, productEnvVars, product, OS)
+                        }
                       }
                     }
                   }
                 }
               }
 
-              stage("Upload Package") {
+              stage("Upload All Packages") {
                 when { expression { return params.PUBLISH } }
 
-                environment {
-                  PACKAGE_DIR = "package/linux/build-Monitor-${PRODUCT}-${OS}"
-                  PACKAGE_FILE = """${sh(
-                    script: "basename `ls ${PACKAGE_DIR}/*.tar.gz`",
-                    returnStdout: true).trim()
-                  }"""
-                  AWS_PATH= "monitor/${OS}/"
-                }
                 steps {
-                  dir("${PACKAGE_DIR}") {
-                    withAWS(role: 'ide-build', region: 'us-east-1') {
-                      retry(5) {
-                        script {
-                          doUploadPackage(utils, PACKAGE_FILE, AWS_PATH)
+                  script {
+                    // Loop over products instead of using matrix axis
+                    def filteredProducts = getFilteredProducts(products, params.PRODUCT_FILTER)
+                    for (product in filteredProducts) {
+                      def packageDir = "package/linux/build-Monitor-${product}-${OS}"
+                      def packageFile = sh(
+                        script: "basename `ls ${packageDir}/*.tar.gz`",
+                        returnStdout: true).trim()
+                      def awsPath = "monitor/${OS}/"
+                      
+                      dir("${packageDir}") {
+                        withAWS(role: 'ide-build', region: 'us-east-1') {
+                          retry(5) {
+                            doUploadPackage(utils, packageFile, awsPath)
+                          }
                         }
                       }
                     }
