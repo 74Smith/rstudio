@@ -144,17 +144,24 @@ def main():
         required=True,
         help="Current release branch name (e.g., apple-blossom)"
     )
+    parser.add_argument(
+        "--repo-root",
+        default=".",
+        help="Path to the repository root (default: current directory)"
+    )
 
     args = parser.parse_args()
 
     print(f"OS Version: {args.os_version}")
     print(f"Pro Version: {args.pro_version}")
     print(f"Release Branch: {args.current_release_branch}")
+    print(f"Repo Root: {args.repo_root}")
 
     success, message = update_release_notes(
         args.os_version,
         args.pro_version,
-        args.current_release_branch
+        args.current_release_branch,
+        repo_root=Path(args.repo_root)
     )
 
     if success:

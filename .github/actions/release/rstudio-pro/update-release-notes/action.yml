@@ -11,6 +11,10 @@ inputs:
   current-release-branch:
     description: 'Current release branch name (e.g., apple-blossom)'
     required: true
+  repo-path:
+    description: 'Path to the repository checkout containing docs content'
+    required: false
+    default: '.'
   dry-run:
     description: 'Run in dry-run mode (tests and updates, no PR)'
     required: false
@@ -48,5 +52,6 @@ runs:
         python ${{ github.action_path }}/update_release_notes.py \
           --os-version "${{ inputs.os-version }}" \
           --pro-version "${{ inputs.pro-version }}" \
-          --current-release-branch "${{ inputs.current-release-branch }}"
+          --current-release-branch "${{ inputs.current-release-branch }}" \
+          --repo-root "${{ inputs.repo-path }}"
         echo "updated=true" >> $GITHUB_OUTPUT

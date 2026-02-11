@@ -11,10 +11,6 @@ on:
         description: "Current release branch name (e.g., cherry-blossom)"
         required: true
         type: string
-      test-branch-name-override:
-        description: "Override the branch name used for testing (for rstudio steps)"
-        required: false
-        type: string
       dry-run:
         description: "Run in dry-run mode: runs all steps and their tests, but skips create PRs or publishing to various cloud services"
         required: false
@@ -155,7 +151,6 @@ jobs:
       current-release-branch: ${{ needs.setup.outputs.current-release-branch }}
       dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
       reviewers: ${{ needs.setup.outputs.reviewers }}
-      workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
 
   update-aws-main:
     needs: setup

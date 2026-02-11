@@ -15,10 +15,6 @@ on:
         description: 'Current release branch name (e.g., apple-blossom)'
         required: true
         type: string
-      test-branch-name-override:
-        description: 'Override the branch that this GHA is running on.'
-        required: false
-        type: string
       dry-run:
         description: 'Run in dry-run mode (tests only, no PR)'
         required: false
@@ -42,10 +38,6 @@ on:
         description: 'Current release branch name (e.g., apple-blossom)'
         required: true
         type: string
-      test-branch-name-override:
-        description: 'Override the branch that this GHA is running on.'
-        required: false
-        type: string
       dry-run:
         description: 'Run in dry-run mode (tests only, no PR)'
         required: false
@@ -53,10 +45,6 @@ on:
         default: true
       reviewers:
         description: 'Comma-separated list of GitHub usernames to request review from'
-        required: false
-        type: string
-      workflow-ref:
-        description: 'Git ref to checkout for workflow actions'
         required: false
         type: string
     outputs:
@@ -82,17 +70,22 @@ jobs:
       pr-number: ${{ steps.create-pr.outputs.pull-request-number }}
       result-url: ${{ steps.set-result-url.outputs.url }}
     steps:
-      - name: Check out rstudio-pro repository
+      - name: Check out rstudio-pro (actions)
+        uses: actions/checkout@v6
+
+      - name: Check out release branch (content)
         uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.workflow-ref || inputs.test-branch-name-override || format('rel-{0}', inputs.current-release-branch) }}
+          ref: rel-${{ inputs.current-release-branch }}
+          path: release-content
 
       - name: Update release notes
         uses: ./.github/actions/release/rstudio-pro/update-release-notes
         with:
           os-version: ${{ inputs.os-version }}
           pro-version: ${{ inputs.pro-version }}
-          current-release-branch:  ${{ inputs.current-release-branch }}
+          current-release-branch: ${{ inputs.current-release-branch }}
+          repo-path: release-content
           dry-run: ${{ inputs.dry-run }}
 
       - name: Update admin guide
@@ -101,6 +94,7 @@ jobs:
           os-version: ${{ inputs.os-version }}
           pro-version: ${{ inputs.pro-version }}
           current-release-branch: ${{ inputs.current-release-branch }}
+          repo-path: release-content
           dry-run: ${{ inputs.dry-run }}
 
       - name: Sanitize version for branch name
@@ -112,6 +106,7 @@ jobs:
 
       - name: Show changes (dry-run)
         if: ${{ inputs.dry-run == true }}
+        working-directory: release-content
         run: |
           echo "=== Modified files ==="
           git diff
@@ -124,6 +119,7 @@ jobs:
         uses: peter-evans/create-pull-request@v8.1.0
         if: ${{ inputs.dry-run == false }}
         with:
+          path: release-content
           commit-message: |
             Update rstudio-pro for release ${{ inputs.os-version }} / ${{ inputs.pro-version }}
 
