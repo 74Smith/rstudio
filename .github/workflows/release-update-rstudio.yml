@@ -3,8 +3,8 @@ name: Release - Update RStudio
 on:
   workflow_dispatch:
     inputs:
-      previous-release-branch:
-        description: "Release branch to bump (e.g., v2025.09)"
+      current-release-branch:
+        description: "Release branch to bump (e.g., apple-blossom)"
         required: true
         type: string
       dry-run:
@@ -14,8 +14,8 @@ on:
         default: true
   workflow_call:
     inputs:
-      previous-release-branch:
-        description: "Release branch to bump (e.g., v2025.09)"
+      current-release-branch:
+        description: "Release branch to bump (e.g., apple-blossom)"
         required: true
         type: string
       dry-run:
@@ -59,15 +59,6 @@ jobs:
       pr-number: ${{ steps.create-pr.outputs.pull-request-number }}
       result-url: ${{ steps.set-result-url.outputs.url }}
     steps:
-      - name: Validate branch name
-        run: |
-          BRANCH="${{ inputs.previous-release-branch }}"
-          if [[ ! "$BRANCH" =~ ^v[0-9]{4}\.[0-9]{2}$ ]]; then
-            echo "ERROR: Invalid branch name format: $BRANCH"
-            echo "Expected format: vYYYY.MM (e.g., v2025.09)"
-            exit 1
-          fi
-          echo "✓ Branch name format is valid: $BRANCH"
 
       - name: Generate GitHub App token
         id: app-token
@@ -89,7 +80,7 @@ jobs:
         with:
           repository: rstudio/rstudio
           token: ${{ steps.app-token.outputs.token }}
-          ref: ${{ inputs.previous-release-branch }}
+          ref: rel-${{ inputs.current-release-branch }}
           path: rstudio-repo
           fetch-depth: 0
 
@@ -97,7 +88,7 @@ jobs:
         run: |
           cd rstudio-repo
           CURRENT_BRANCH=$(git branch --show-current)
-          EXPECTED_BRANCH="${{ inputs.previous-release-branch }}"
+          EXPECTED_BRANCH="rel-${{ inputs.current-release-branch }}"
           if [ "$CURRENT_BRANCH" != "$EXPECTED_BRANCH" ]; then
             echo "ERROR: Not on expected branch"
             echo "Current: $CURRENT_BRANCH"
@@ -125,18 +116,19 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           path: rstudio-repo
           commit-message: |
-            Bump PATCH version for ${{ inputs.previous-release-branch }}
+            Bump PATCH version for ${{ inputs.current-release-branch }}
 
             Increments the PATCH version to prepare for building patches on the release branch.
-          branch: bump-version-${{ inputs.previous-release-branch }}
+          branch: bump-version-${{ inputs.current-release-branch }}
+          base: rev-${{ inputs.current-release-branch }}
           delete-branch: true
-          title: "Bump PATCH version for ${{ inputs.previous-release-branch }}"
+          title: "Bump PATCH version for ${{ inputs.current-release-branch }}"
           body: |
             ## Version Bump
 
             This PR bumps the PATCH version for the release branch:
 
-            - **Branch**: ${{ inputs.previous-release-branch }}
+            - **Branch**: ${{ inputs.current-release-branch }}
 
             ### Changes
 
@@ -171,7 +163,7 @@ jobs:
           else
             echo "### Pull Request Created ✓" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
-            echo "- Branch: \`${{ inputs.previous-release-branch }}\`" >> $GITHUB_STEP_SUMMARY
+            echo "- Branch: \`${{ inputs.current-release-branch }}\`" >> $GITHUB_STEP_SUMMARY
             echo "- PR: ${{ steps.create-pr.outputs.pull-request-url }}" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "Review and merge the PR to complete the version bump." >> $GITHUB_STEP_SUMMARY

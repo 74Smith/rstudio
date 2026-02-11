@@ -237,7 +237,7 @@ jobs:
     needs: setup
     uses: ./.github/workflows/release-update-rstudio.yml
     with:
-      previous-release-branch: ${{ needs.setup.outputs.current-release-branch }}
+      current-release-branch: ${{ needs.setup.outputs.current-release-branch }}
       dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
       reviewers: ${{ needs.setup.outputs.reviewers }}
       workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
