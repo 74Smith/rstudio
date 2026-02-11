@@ -45,7 +45,7 @@ class TestUploadContext:
     def test_package_name(self):
         """Test that package name is accessible."""
         file_config = FileConfig(
-            s3_type="server",
+            product_type="server",
             platform="jammy",
             arch="amd64",
             package_name="rstudio-server",
@@ -65,7 +65,7 @@ class TestUploadContext:
     def test_cloudsmith_version(self):
         """Test that cloudsmith version is stored correctly."""
         file_config = FileConfig(
-            s3_type="server",
+            product_type="server",
             platform="jammy",
             arch="amd64",
             package_name="rstudio-server",
@@ -84,7 +84,7 @@ class TestUploadContext:
     def test_owner_repo_property(self):
         """Test that owner_repo can be constructed."""
         file_config = FileConfig(
-            s3_type="server",
+            product_type="server",
             platform="jammy",
             arch="amd64",
             package_name="rstudio-server",
@@ -108,7 +108,7 @@ class TestSharedConfigModels:
     def test_file_config_with_cloudsmith(self):
         """Test FileConfig with cloudsmith configuration."""
         file_config = FileConfig(
-            s3_type="server",
+            product_type="server",
             platform="jammy",
             arch="amd64",
             package_name="rstudio-server",
@@ -124,7 +124,7 @@ class TestSharedConfigModels:
     def test_file_config_without_cloudsmith(self):
         """Test FileConfig without cloudsmith (stable release only)."""
         file_config = FileConfig(
-            s3_type="electron",
+            product_type="electron",
             platform="windows",
             arch=None,
             package_name="rstudio",
@@ -136,7 +136,7 @@ class TestSharedConfigModels:
     def test_file_config_is_oss_property(self):
         """Test is_oss property."""
         file_config = FileConfig(
-            s3_type="server",
+            product_type="server",
             platform="jammy",
             arch="amd64",
             package_name="rstudio-server",
@@ -148,7 +148,7 @@ class TestSharedConfigModels:
     def test_file_config_is_pro_property(self):
         """Test is_pro property."""
         file_config = FileConfig(
-            s3_type="server",
+            product_type="server",
             platform="jammy",
             arch="amd64",
             package_name="rstudio-workbench",
@@ -168,7 +168,7 @@ class TestSharedConfigModels:
             cloudsmith_org="posit",
             files=[
                 FileConfig(
-                    s3_type="server",
+                    product_type="server",
                     platform="jammy",
                     arch="amd64",
                     package_name="rstudio-server",
@@ -190,7 +190,7 @@ class TestUploadContextProperties:
     def test_filename_property(self):
         """Test that filename property returns correct value."""
         file_config = FileConfig(
-            s3_type="electron",
+            product_type="electron",
             platform="jammy",
             arch="amd64",
             package_name="rstudio",
@@ -209,7 +209,7 @@ class TestUploadContextProperties:
     def test_package_type_deb(self):
         """Test package type for .deb files."""
         file_config = FileConfig(
-            s3_type="server",
+            product_type="server",
             platform="jammy",
             arch="amd64",
             package_name="rstudio-server",
@@ -228,7 +228,7 @@ class TestUploadContextProperties:
     def test_package_type_rpm(self):
         """Test package type for .rpm files."""
         file_config = FileConfig(
-            s3_type="server",
+            product_type="server",
             platform="rhel9",
             arch="x86_64",
             package_name="rstudio-server-rhel",
@@ -247,7 +247,7 @@ class TestUploadContextProperties:
     def test_s3_path_property(self):
         """Test that s3_path property constructs correct path."""
         file_config = FileConfig(
-            s3_type="server",
+            product_type="server",
             platform="jammy",
             arch="amd64",
             package_name="rstudio-server",
@@ -278,7 +278,7 @@ class TestLoadBinariesConfig:
             "cloudsmith_org": "test-org",
             "files": [
                 {
-                    "s3_type": "server",
+                    "product_type": "server",
                     "platform": "jammy",
                     "arch": "amd64",
                     "package_name": "test-package",
@@ -348,7 +348,7 @@ class TestGetUploadContexts:
             "cloudsmith_org": "test-org",
             "files": [
                 {
-                    "s3_type": "electron",
+                    "product_type": "electron",
                     "platform": "jammy",
                     "arch": "amd64",
                     "package_name": "rstudio",
@@ -406,7 +406,7 @@ class TestGetUploadContexts:
             "cloudsmith_org": "test-org",
             "files": [
                 {
-                    "s3_type": "server",
+                    "product_type": "server",
                     "platform": "jammy",
                     "arch": "amd64",
                     "package_name": "rstudio-workbench",
@@ -454,7 +454,7 @@ class TestGetUploadContexts:
             "cloudsmith_org": "test-org",
             "files": [
                 {
-                    "s3_type": "electron",
+                    "product_type": "electron",
                     "platform": "windows",
                     "arch": None,
                     "package_name": "rstudio",
@@ -498,7 +498,7 @@ class TestGetUploadContexts:
             "cloudsmith_org": "test-org",
             "files": [
                 {
-                    "s3_type": "server",
+                    "product_type": "server",
                     "platform": "rhel9",
                     "arch": "x86_64",
                     "package_name": "rstudio-server-rhel",
@@ -543,7 +543,7 @@ class TestCloudsmithChecking:
         """Helper to create test UploadContext for checking tests."""
         target_string = f"{family}/{version}"
         file_config = FileConfig(
-            s3_type="server",
+            product_type="server",
             platform=platform,
             arch=arch,
             package_name="rstudio-server",

@@ -37,20 +37,20 @@ class TestPydanticModels:
     def test_file_config_valid_basic(self):
         """Test FileConfig model with basic config."""
         file_config = FileConfig(
-            s3_type="server",
+            product_type="server",
             platform="jammy",
             arch="amd64",
             package_name="rstudio-server",
             filename_template="rstudio-server-{version}-amd64.deb"
         )
-        assert file_config.s3_type == "server"
+        assert file_config.product_type == "server"
         assert file_config.platform == "jammy"
         assert file_config.package_name == "rstudio-server"
 
     def test_file_config_with_cloudsmith(self):
         """Test FileConfig with cloudsmith."""
         file_config = FileConfig(
-            s3_type="server",
+            product_type="server",
             platform="jammy",
             arch="amd64",
             package_name="rstudio-server",
@@ -65,7 +65,7 @@ class TestPydanticModels:
         """Test FileConfig fails with missing required field."""
         with pytest.raises(ValidationError):
             FileConfig(
-                s3_type="server",
+                product_type="server",
                 platform="jammy"
                 # Missing required fields
             )
@@ -81,7 +81,7 @@ class TestPydanticModels:
             cloudsmith_org="posit",
             files=[
                 FileConfig(
-                    s3_type="server",
+                    product_type="server",
                     platform="jammy",
                     arch="amd64",
                     package_name="rstudio-server",
@@ -95,7 +95,7 @@ class TestPydanticModels:
     def test_deployment_context_methods(self):
         """Test DeploymentContext delegation methods."""
         file_config = FileConfig(
-            s3_type="server",
+            product_type="server",
             platform="jammy",
             arch="amd64",
             package_name="rstudio-server",
@@ -125,7 +125,7 @@ class TestDeploymentGeneration:
             s3_debug_dest_bucket="rstudio-dbginfo",
             files=[
                 FileConfig(
-                    s3_type="server",
+                    product_type="server",
                     platform="jammy",
                     arch="amd64",
                     package_name="rstudio-server",
@@ -154,7 +154,7 @@ class TestDeploymentGeneration:
             s3_debug_dest_bucket="rstudio-dbginfo",
             files=[
                 FileConfig(
-                    s3_type="server",
+                    product_type="server",
                     platform="jammy",
                     arch="amd64",
                     package_name="rstudio-workbench",
@@ -182,7 +182,7 @@ class TestDeploymentGeneration:
             s3_debug_dest_bucket="rstudio-dbginfo",
             files=[
                 FileConfig(
-                    s3_type="server",
+                    product_type="server",
                     platform="jammy",
                     arch="amd64",
                     package_name="rstudio-server",
@@ -210,7 +210,7 @@ class TestDeploymentGeneration:
             s3_debug_dest_bucket="rstudio-dbginfo",
             files=[
                 FileConfig(
-                    s3_type="electron",
+                    product_type="electron",
                     platform="windows",
                     arch=None,
                     package_name="rstudio",
@@ -238,7 +238,7 @@ class TestDeploymentGeneration:
             s3_debug_dest_bucket="rstudio-dbginfo",
             files=[
                 FileConfig(
-                    s3_type="selinux",
+                    product_type="selinux",
                     platform="jammy",
                     arch="all",
                     package_name="rstudio-workbench-selinux",
@@ -267,14 +267,14 @@ class TestDeploymentGeneration:
             s3_debug_dest_bucket="rstudio-dbginfo",
             files=[
                 FileConfig(
-                    s3_type="server",
+                    product_type="server",
                     platform="jammy",
                     arch="amd64",
                     package_name="rstudio-server",
                     filename_template="rstudio-server-{version}-amd64.deb"
                 ),
                 FileConfig(
-                    s3_type="electron",
+                    product_type="electron",
                     platform="windows",
                     arch=None,
                     package_name="rstudio",
