@@ -11,10 +11,6 @@ on:
         description: "Current release branch name (e.g., cherry-blossom)"
         required: true
         type: string
-      next-release-branch:
-        description: "Next release branch name (e.g., ghost-orchid)"
-        required: true
-        type: string
       test-branch-name-override:
         description: "Override the branch name used for testing (for rstudio steps)"
         required: false
@@ -69,17 +65,24 @@ jobs:
             # Use test values for push trigger
             PRO_VERSION="2185.04.0+999.pro99"
             CURRENT_BRANCH="main"
-            NEXT_BRANCH="globemaster-allium"
             DRY_RUN="true"
             REVIEWERS=""
           else
             # Use workflow_dispatch inputs
             PRO_VERSION="${{ inputs.pro-version }}"
             CURRENT_BRANCH="${{ inputs.current-release-branch }}"
-            NEXT_BRANCH="${{ inputs.next-release-branch }}"
             DRY_RUN="${{ inputs.dry-run }}"
             REVIEWERS="${{ inputs.reviewers }}"
           fi
+
+          # Derive next release branch from version/RELEASE file
+          NEXT_BRANCH=$(python3 -c "
+          import sys
+          sys.path.insert(0, '.github/actions/release')
+          from release_name import get_next_release_branch
+          print(get_next_release_branch())
+          ")
+          echo "Derived next release branch: $NEXT_BRANCH from version/RELEASE file"
 
           # Compute OS version from Pro version
           OS_VERSION=$(python3 -c "
