@@ -5,9 +5,6 @@ inputs:
   pro-version:
     description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
     required: true
-  license-manager-version:
-    description: 'License Manager version (e.g., 2026.01.0+764.pro1)'
-    required: true
   repo-path:
     description: 'Path to the rstudio-docker-products repository'
     required: true
@@ -37,8 +34,7 @@ runs:
         REPO_PATH: ${{ inputs.repo-path }}
       run: |
         python ${{ github.action_path }}/update_versions.py \
-          --pro-version "${{ inputs.pro-version }}" \
-          --license-manager-version "${{ inputs.license-manager-version }}"
+          --pro-version "${{ inputs.pro-version }}"
         echo "updated=true" >> $GITHUB_OUTPUT
 
     - name: Run tests on updated files

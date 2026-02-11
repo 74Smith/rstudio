@@ -23,10 +23,6 @@ on:
         description: "Override the branch name used for testing (for rstudio steps)"
         required: false
         type: string
-      license-manager-version:
-        description: "License Manager version (optional, e.g., 2026.01.0+392.pro5)"
-        required: false
-        type: string
       dry-run:
         description: "Run in dry-run mode: runs all steps and their tests, but skips create PRs or publishing to various cloud services"
         required: false
@@ -48,6 +44,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  id-token: write
 
 jobs:
   setup:
@@ -59,7 +56,6 @@ jobs:
       next-release-branch: ${{ steps.set-values.outputs.next_branch }}
       dry-run: ${{ steps.set-values.outputs.dry_run }}
       reviewers: ${{ steps.set-values.outputs.reviewers }}
-      license-manager-version: ${{ steps.set-values.outputs.license_manager_version }}
       # workflow-ref: ${{ steps.set-values.outputs.workflow_ref }}
     steps:
       - name: Check out rstudio-pro repository
@@ -80,7 +76,6 @@ jobs:
             NEXT_BRANCH="globemaster-allium"
             DRY_RUN="true"
             REVIEWERS=""
-            LICENSE_MANAGER_VERSION="$PRO_VERSION"
           else
             # Use workflow_dispatch inputs
             PRO_VERSION="${{ inputs.pro-version }}"
@@ -88,10 +83,6 @@ jobs:
             NEXT_BRANCH="${{ inputs.next-release-branch }}"
             DRY_RUN="${{ inputs.dry-run }}"
             REVIEWERS="${{ inputs.reviewers }}"
-            LICENSE_MANAGER_VERSION="${{ inputs.license-manager-version }}"
-            if [ -z "$LICENSE_MANAGER_VERSION" ]; then
-              LICENSE_MANAGER_VERSION="$PRO_VERSION"
-            fi
           fi
 
           # Compute OS version
@@ -121,7 +112,6 @@ jobs:
           echo "next_branch=$NEXT_BRANCH" >> $GITHUB_OUTPUT
           echo "dry_run=$DRY_RUN" >> $GITHUB_OUTPUT
           echo "reviewers=$REVIEWERS" >> $GITHUB_OUTPUT
-          echo "license_manager_version=$LICENSE_MANAGER_VERSION" >> $GITHUB_OUTPUT
           echo "workflow_ref=$WORKFLOW_REF" >> $GITHUB_OUTPUT
 
   cloudsmith-upload:
@@ -216,7 +206,6 @@ jobs:
     uses: ./.github/workflows/release-update-docker-products.yml
     with:
       pro-version: ${{ needs.setup.outputs.pro-version }}
-      license-manager-version: ${{ needs.setup.outputs.license-manager-version }}
       dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
       reviewers: ${{ needs.setup.outputs.reviewers }}
       workflow-ref: ${{ needs.setup.outputs.workflow-ref }}

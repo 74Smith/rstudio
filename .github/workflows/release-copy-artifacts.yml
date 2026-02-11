@@ -4,43 +4,43 @@ on:
   workflow_dispatch:
     inputs:
       os-version:
-        description: 'RStudio OS version (e.g., 2026.01.0+392)'
+        description: "RStudio OS version (e.g., 2026.01.0+392)"
         required: true
         type: string
       pro-version:
-        description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+        description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
         required: true
         type: string
       current-release-branch:
-        description: 'Current release branch (e.g., globemaster-allium)'
+        description: "Current release branch (e.g., globemaster-allium)"
         required: true
         type: string
       dry-run:
-        description: 'Run in dry-run mode (show what would be done without making changes)'
+        description: "Run in dry-run mode (show what would be done without making changes)"
         required: false
         type: boolean
         default: true
   workflow_call:
     inputs:
       os-version:
-        description: 'RStudio OS version (e.g., 2026.01.0+392)'
+        description: "RStudio OS version (e.g., 2026.01.0+392)"
         required: true
         type: string
       pro-version:
-        description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+        description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
         required: true
         type: string
       current-release-branch:
-        description: 'Current release branch (e.g., globemaster-allium)'
+        description: "Current release branch (e.g., globemaster-allium)"
         required: true
         type: string
       dry-run:
-        description: 'Run in dry-run mode (show what would be done without making changes)'
+        description: "Run in dry-run mode (show what would be done without making changes)"
         required: false
         type: boolean
         default: true
       workflow-ref:
-        description: 'Git ref to checkout for workflow actions'
+        description: "Git ref to checkout for workflow actions"
         required: false
         type: string
     outputs:

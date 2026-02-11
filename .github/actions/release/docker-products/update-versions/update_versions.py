@@ -128,46 +128,12 @@ def update_dockerfile_labels(repo_path: Path, pro_version: str) -> bool:
     return True
 
 
-def update_license_manager_version(repo_path: Path, license_manager_version: str) -> bool:
-    """Update license manager version example in workbench README.
-
-    Args:
-        repo_path: Path to the docker-products repo
-        license_manager_version: Full license manager version (e.g., 2026.01.0+764.pro1)
-    """
-    readme = repo_path / "workbench" / "README.md"
-
-    if not readme.exists():
-        print(f"Error: {readme} does not exist")
-        return False
-
-    content = readme.read_text()
-
-    # Update the license manager version in the example output
-    # This appears in a code block showing example output
-    updated_content = re.sub(
-        r'RStudio License Manager \d{4}\.\d{2}\.\d+\+\d+\.pro\d+',
-        f'RStudio License Manager {license_manager_version}',
-        content
-    )
-
-    if content == updated_content:
-        print(
-            f"Warning: No changes made to license manager version in {readme}")
-        return False
-
-    readme.write_text(updated_content)
-    print(f"✓ Updated workbench/README.md with license manager version {license_manager_version}")
-    return True
-
-
-def update_versions(pro_version: str, license_manager_version: str) -> bool:
+def update_versions(pro_version: str) -> bool:
     """
     Update all version references in docker-products.
 
     Args:
         pro_version: Pro version (e.g., 2026.01.0+392.pro5)
-        license_manager_version: License Manager version (e.g., 2026.01.0+764.pro1)
 
     Returns:
         True if all files were updated successfully
@@ -195,7 +161,6 @@ def update_versions(pro_version: str, license_manager_version: str) -> bool:
         repo_path, "workbench-session-init/README.md", short_version)
     all_success &= update_readme_tags(
         repo_path, "workbench/README.md", short_version)
-    all_success &= update_license_manager_version(repo_path, license_manager_version)
 
     if all_success:
         print("\nAll version references updated successfully")
@@ -215,15 +180,10 @@ def main():
         required=True,
         help="Pro version (e.g., 2026.01.0+392.pro5)"
     )
-    parser.add_argument(
-        "--license-manager-version",
-        required=True,
-        help="License Manager version (e.g., 2026.01.0+764.pro1)"
-    )
 
     args = parser.parse_args()
 
-    success = update_versions(args.pro_version, args.license_manager_version)
+    success = update_versions(args.pro_version)
 
     if not success:
         sys.exit(1)

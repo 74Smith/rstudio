@@ -7,10 +7,6 @@ on:
         description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
         required: true
         type: string
-      license-manager-version:
-        description: "License Manager version (e.g., 2026.01.0+764.pro1)"
-        required: true
-        type: string
       dry-run:
         description: "Run in dry-run mode (tests only, no PR)"
         required: false
@@ -24,10 +20,6 @@ on:
     inputs:
       pro-version:
         description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
-        required: true
-        type: string
-      license-manager-version:
-        description: "License Manager version (e.g., 2026.01.0+764.pro1)"
         required: true
         type: string
       dry-run:
@@ -97,7 +89,6 @@ jobs:
         uses: ./rstudio-pro/.github/actions/release/docker-products/update-versions
         with:
           pro-version: ${{ inputs.pro-version }}
-          license-manager-version: ${{ inputs.license-manager-version }}
           repo-path: rstudio-docker-products
 
       - name: Show changes (dry-run)
@@ -124,7 +115,7 @@ jobs:
 
             - Updated RSW_VERSION in Justfile
             - Updated WORKBENCH_VERSION in docker-bake.hcl
-            - Updated version references in README files
+            - Updated version tags in README files
             - Updated Docker image version labels
           branch: update-docker-products-${{ steps.sanitize.outputs.branch_suffix }}
           delete-branch: true
@@ -135,7 +126,6 @@ jobs:
             This PR updates RStudio Workbench version references in docker-products:
 
             - **Pro Version**: ${{ inputs.pro-version }}
-            - **License Manager Version**: ${{ inputs.license-manager-version }}
 
             ### Files Updated
 
@@ -144,7 +134,7 @@ jobs:
             - `r-session-complete/README.md` - Supported tags
             - `workbench-for-microsoft-azure-ml/Dockerfile.ubuntu2204` - Image version label
             - `workbench-session-init/README.md` - Supported tags
-            - `workbench/README.md` - Supported tags and license manager version
+            - `workbench/README.md` - Supported tags
 
             ### Testing
 

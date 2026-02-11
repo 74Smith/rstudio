@@ -4,31 +4,31 @@ on:
   workflow_dispatch:
     inputs:
       previous-release-branch:
-        description: 'Release branch to bump (e.g., v2025.09)'
+        description: "Release branch to bump (e.g., v2025.09)"
         required: true
         type: string
       dry-run:
-        description: 'Run in dry-run mode (show changes without committing)'
+        description: "Run in dry-run mode (show changes without committing)"
         required: false
         type: boolean
         default: true
   workflow_call:
     inputs:
       previous-release-branch:
-        description: 'Release branch to bump (e.g., v2025.09)'
+        description: "Release branch to bump (e.g., v2025.09)"
         required: true
         type: string
       dry-run:
-        description: 'Run in dry-run mode (show changes without committing)'
+        description: "Run in dry-run mode (show changes without committing)"
         required: false
         type: boolean
         default: true
       reviewers:
-        description: 'Comma-separated list of GitHub usernames to request review from'
+        description: "Comma-separated list of GitHub usernames to request review from"
         required: false
         type: string
       workflow-ref:
-        description: 'Git ref to checkout for workflow actions'
+        description: "Git ref to checkout for workflow actions"
         required: false
         type: string
     outputs:
@@ -130,7 +130,7 @@ jobs:
             Increments the PATCH version to prepare for building patches on the release branch.
           branch: bump-version-${{ inputs.previous-release-branch }}
           delete-branch: true
-          title: 'Bump PATCH version for ${{ inputs.previous-release-branch }}'
+          title: "Bump PATCH version for ${{ inputs.previous-release-branch }}"
           body: |
             ## Version Bump
 

@@ -22,7 +22,6 @@ from update_versions import (
     update_docker_bake_hcl,
     update_readme_tags,
     update_dockerfile_labels,
-    update_license_manager_version,
 )
 
 
@@ -120,23 +119,11 @@ def test_update_dockerfile_labels():
     assert "org.opencontainers.image.version='2027.03.1+500.pro7'" in content
 
 
-def test_update_license_manager_version():
-    """Test updating license manager version in workbench README."""
-    readme = REPO_PATH / "workbench" / "README.md"
-    assert readme.exists(), "workbench README not found"
-
-    result = update_license_manager_version(REPO_PATH, "2027.03.1+800.pro3")
-
-    assert result is True
-    content = readme.read_text()
-    assert "RStudio License Manager 2027.03.1+800.pro3" in content
-
-
 def test_update_versions_full():
     """Test full update of all version references."""
     # Patch REPO_PATH to point to the real repo
     with patch('update_versions.REPO_PATH', str(REPO_PATH)):
-        result = update_versions("2027.03.1+500.pro7", "2027.03.1+800.pro3")
+        result = update_versions("2027.03.1+500.pro7")
 
     assert result is True
 
@@ -161,25 +148,6 @@ def test_update_versions_full():
     # Verify Dockerfile label
     dockerfile = REPO_PATH / "workbench-for-microsoft-azure-ml" / "Dockerfile.ubuntu2204"
     assert "org.opencontainers.image.version='2027.03.1+500.pro7'" in dockerfile.read_text()
-
-    # Verify license manager version
-    assert "RStudio License Manager 2027.03.1+800.pro3" in workbench_readme.read_text()
-
-
-def test_update_versions_with_different_license_manager():
-    """Test that license manager version can be different from pro version."""
-    with patch('update_versions.REPO_PATH', str(REPO_PATH)):
-        result = update_versions("2027.03.1+500.pro7", "2026.12.0+600.pro4")
-
-    assert result is True
-
-    # Verify pro version in Justfile
-    justfile = REPO_PATH / "Justfile"
-    assert 'RSW_VERSION := "2027.03.1+500.pro7"' in justfile.read_text()
-
-    # Verify license manager version is different
-    workbench_readme = REPO_PATH / "workbench" / "README.md"
-    assert "RStudio License Manager 2026.12.0+600.pro4" in workbench_readme.read_text()
 
 
 def test_repo_exists():
