@@ -7,10 +7,6 @@ on:
         description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
         required: true
         type: string
-      os-version:
-        description: "RStudio OS version (e.g., 2026.01.0+392) - optional, will be derived from pro-version if not provided"
-        required: false
-        type: string
       current-release-branch:
         description: "Current release branch name (e.g., cherry-blossom)"
         required: true
@@ -85,12 +81,8 @@ jobs:
             REVIEWERS="${{ inputs.reviewers }}"
           fi
 
-          # Compute OS version
-          if [ -n "${{ inputs.os-version }}" ] && [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            OS_VERSION="${{ inputs.os-version }}"
-            echo "Using provided OS version: $OS_VERSION"
-          else
-            OS_VERSION=$(python3 -c "
+          # Compute OS version from Pro version
+          OS_VERSION=$(python3 -c "
           import sys
           sys.path.insert(0, '.github/actions/release')
           from version_utils import parse_pro_version
@@ -99,8 +91,7 @@ jobs:
           os_version = f'{pro_ver.short_version}+{pro_ver.build_number}'
           print(os_version)
           ")
-            echo "Derived OS version: $OS_VERSION from Pro version: $PRO_VERSION"
-          fi
+          echo "Derived OS version: $OS_VERSION from Pro version: $PRO_VERSION"
 
           # Capture the current branch/ref for workflow calls
           WORKFLOW_REF="${{ github.ref }}"
