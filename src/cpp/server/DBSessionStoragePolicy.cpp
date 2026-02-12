@@ -372,6 +372,107 @@ core::Error getKeyForLicensedUsersTable(boost::shared_ptr<core::database::IConne
 
 namespace storage {
 
+std::string convertTimeToDB(const boost::posix_time::ptime& time)
+{
+   if (time == boost::posix_time::not_a_date_time)
+      return "";
+   return boost::posix_time::to_iso_string(time);
+}
+
+core::Result<std::optional<core::database::Query>> ProjectMetadataUpdate::translateToUpdateProjectMetadataQuery(boost::shared_ptr<core::database::IConnection> dbConnection, int licensedUserId) const
+{
+   if (!dbConnection)
+      return core::Unexpected(core::Error(boost::system::errc::invalid_argument, "Invalid database connection", ERROR_LOCATION));
+
+   std::string statement;
+   /**
+    Full query looks like this, but we will only include the fields that are being updated in the SET clause
+      "UPDATE project_metadata SET owner_id = :owner_id, name = :name, canonical_path = :canonical_path, display_path = :display_path, project_paths = :project_paths, display_name = :display_name, editors = :editors,"
+      " last_r_version = :last_r_version, last_python_version = :last_python_version, launch_parameters = :launch_parameters, created = :created "
+      "WHERE project_id = :project_id";
+      */
+
+   std::vector<std::string> setClauses;
+   if (name.has_value()) setClauses.push_back("name = :name");
+   if (canonicalPath.has_value()) setClauses.push_back("canonical_path = :canonical_path");
+   if (displayPath.has_value()) setClauses.push_back("display_path = :display_path");
+   if (projectPaths.has_value()) setClauses.push_back("project_paths = :project_paths");
+   if (displayName.has_value()) setClauses.push_back("display_name = :display_name");
+   if (editors.has_value()) setClauses.push_back("editors = :editors");
+   if (lastRVersion.has_value()) setClauses.push_back("last_r_version = :last_r_version");
+   if (lastPythonVersion.has_value()) setClauses.push_back("last_python_version = :last_python_version");
+
+   if (setClauses.empty())
+   {
+      // Indicate no error and no changes necessary by returning empty optional
+      return std::optional<core::database::Query>();
+   }
+   else
+   {
+      statement = "UPDATE project_metadata SET " + boost::algorithm::join(setClauses, ", ") + " WHERE project_id = :project_id AND owner_id = :owner_id";
+   }
+
+   auto query = dbConnection->query(statement);
+   query.withInput(projectId, "project_id");
+   query.withInput(licensedUserId, "owner_id");
+   if (name.has_value()) query.withInput(name.value(), "name");
+   if (canonicalPath.has_value()) query.withInput(canonicalPath.value(), "canonical_path");
+   if (displayPath.has_value()) query.withInput(displayPath.value(), "display_path");
+   if (projectPaths.has_value()) query.withInput(projectPaths.value().write(), "project_paths");
+   if (displayName.has_value()) query.withInput(displayName.value(), "display_name");
+   if (editors.has_value()) query.withInput(editors.value().write(), "editors");
+   if (lastRVersion.has_value()) query.withInput(lastRVersion.value(), "last_r_version");
+   if (lastPythonVersion.has_value()) query.withInput(lastPythonVersion.value(), "last_python_version");
+
+   core::Error error = dbConnection->execute(query);
+   if (error)
+      return core::Unexpected(error);
+
+   return query;
+}
+
+core::Result<std::optional<core::database::Query>> ProjectMetadataUpdate::translateToUpdateUserProjectQuery(boost::shared_ptr<core::database::IConnection> dbConnection, int licensedUserId) const
+{
+   std::string statement;
+   /**
+    Full query looks like this, but we will only include the fields that are being updated in the SET clause
+      "UPDATE user_projects SET user_id = :user_id, original_project_id = :original_project_id, project_id = :project_id, share_time = :share_time, last_session_id = :last_session_id, last_used = :last_used, last_editor = :last_editor, is_closed = :is_closed "
+      "WHERE project_id = :project_id AND user_id = :user_id";
+      */
+
+   std::vector<std::string> setClauses;
+   if (shareTime.has_value()) setClauses.push_back("share_time = :share_time");
+   if (lastSessionId.has_value()) setClauses.push_back("last_session_id = :last_session_id");
+   if (lastUsed.has_value()) setClauses.push_back("last_used = :last_used");
+   if (lastEditor.has_value()) setClauses.push_back("last_editor = :last_editor");
+   if (isClosed.has_value()) setClauses.push_back("is_closed = :is_closed");
+
+   if (setClauses.empty())
+   {
+      // Indicate no error and no changes necessary by returning empty optional
+      return std::optional<core::database::Query>();
+   }
+   else
+   {
+      statement = "UPDATE user_projects SET " + boost::algorithm::join(setClauses, ", ") + " WHERE project_id = :project_id AND user_id = :user_id";
+   }
+
+   auto query = dbConnection->query(statement);
+   query.withInput(licensedUserId, "user_id");
+   query.withInput(projectId, "project_id");
+   if (shareTime.has_value()) query.withInput(convertTimeToDB(shareTime.value()), "share_time");
+   if (lastSessionId.has_value()) query.withInput(lastSessionId.value(), "last_session_id");
+   if (lastUsed.has_value()) query.withInput(convertTimeToDB(lastUsed.value()), "last_used");
+   if (lastEditor.has_value()) query.withInput(lastEditor.value(), "last_editor");
+   if (isClosed.has_value()) query.withInput(isClosed.value() ? 1 : 0, "is_closed");
+
+   core::Error error = dbConnection->execute(query);
+   if (error)
+      return core::Unexpected(error);
+
+   return query;
+}
+
 core::Error recordSessionLaunch(const std::string& inputSessionId, core::system::UidType userId, const std::string& username,
                                 const std::string& workbench, const std::string& project, const core::FilePath& workingDir,
                                 const std::string& displayLabel, const core::json::Object & launchParamsJson, size_t * numAffectedRows)
@@ -1116,13 +1217,6 @@ core::Error getProjectMetadata(const std::string& username, std::vector<ProjectM
    return core::Success();
 }
 
-std::string convertTimeToDB(const boost::posix_time::ptime& time)
-{
-   if (time == boost::posix_time::not_a_date_time)
-      return "";
-   return boost::posix_time::to_iso_string(time);
-}
-
 core::Error insertProjectMetadata(const ProjectMetadata& project, const std::string& username)
 {
    int licensedUserFK = -1;
@@ -1150,6 +1244,7 @@ core::Error insertProjectMetadata(const ProjectMetadata& project, const std::str
    std::string launchParamsStr = project.launchParams.write();
    std::string editorsStr = project.editors.write();
    std::string createdStr = boost::posix_time::to_iso_string(project.created);
+   //2025-07-30T23:59:59.999999Z let's use this
 
    core::database::Query query = dbConnection->query(statement)
       .withInput(project.projectId, "project_id")
@@ -1163,7 +1258,7 @@ core::Error insertProjectMetadata(const ProjectMetadata& project, const std::str
       .withInput(project.lastRVersion, "last_r_version")
       .withInput(project.lastPythonVersion, "last_python_version")
       .withInput(launchParamsStr, "launch_parameters")
-      .withInput(createdStr, "created");
+      .withInputOrNull(createdStr, project.created.is_not_a_date_time(), "created");
 
    error = dbConnection->execute(query);
    if (error)
@@ -1185,7 +1280,7 @@ core::Error insertProjectMetadata(const ProjectMetadata& project, const std::str
          .withInput(project.projectId, "project_id")
          .withInputOrNull(shareTimeStr, project.shareTime.is_not_a_date_time(), "share_time")
          .withInput(project.lastSessionId, "last_session_id")
-         .withInput(lastUsedStr, "last_used")
+         .withInputOrNull(lastUsedStr, project.lastUsed.is_not_a_date_time(), "last_used")
          .withInput(project.lastEditor, "last_editor")
          .withInput(project.isClosed ? 1 : 0, "is_closed");
 
@@ -1199,6 +1294,50 @@ core::Error insertProjectMetadata(const ProjectMetadata& project, const std::str
    }
    // Not sure if anything could cause this...
    return systemError(boost::system::errc::invalid_argument, "no project row inserted", ERROR_LOCATION);
+}
+
+core::Result<int> updateProjectMetadata(const ProjectMetadataUpdate& project, const std::string& username)
+{
+   boost::shared_ptr<core::database::IConnection> dbConnection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
+      return core::Unexpected(systemError(boost::system::errc::timed_out, "database connection timed out", ERROR_LOCATION));
+
+   int licensedUserFK = -1;
+   core::Error error = getLicensedUserKeyForUsername(username, licensedUserFK);
+   if (error)
+      return core::Unexpected(error);
+
+   auto queryResult = project.translateToUpdateProjectMetadataQuery(dbConnection, licensedUserFK);
+   if (!queryResult)
+      return core::Unexpected(queryResult.error());
+
+   core::database::Transaction transaction(dbConnection);
+
+   // queryResult is an optional. If it's empty, but we didn't get an error that means
+   // there was no update to be made to the project_metadata table
+   size_t numRows = 0;
+   if (queryResult.value().has_value())
+   {
+      auto projectMetadataQuery = queryResult.value().value();
+      numRows = projectMetadataQuery.getAffectedRows();
+   }
+
+   queryResult = project.translateToUpdateUserProjectQuery(dbConnection, licensedUserFK);
+   if (!queryResult)
+      return core::Unexpected(queryResult.error());
+   
+   // queryResult is an optional. If it's empty, but we didn't get an error that means
+   // there was no update to be made to the user_projects table
+   if (queryResult.value().has_value())
+   {
+      auto userProjectsQuery = queryResult.value().value();
+      numRows += userProjectsQuery.getAffectedRows();
+   }
+      
+   if (numRows >= 1)
+      transaction.commit();
+
+   return numRows;
 }
 
 core::Error updateProjectClosedState(const std::string& username, const std::string& projectId, bool isClosed)
@@ -1705,6 +1844,34 @@ bool hasSessionWithId(const std::string& sessionId)
    return numSessions > 0;
 }
 
+core::Result<bool> hasProjectWithId(const std::string& projectId)
+{
+   boost::shared_ptr<rstudio::core::database::IConnection> connection;
+
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
+   {
+      return core::Unexpected(core::Error(boost::system::errc::invalid_argument, "No db connection for session looking for unique project id: " + projectId, ERROR_LOCATION));
+   }
+
+   const std::string statement = "SELECT COUNT(*) FROM project_metadata WHERE project_id = :project_id";
+   int numProjects = 0;
+
+   core::database::Query query = connection->query(statement)
+      .withInput(projectId, "project_id");
+
+   query.withOutput(numProjects);
+
+   bool dataReturned = false;
+   core::Error error = connection->execute(query, &dataReturned);
+   if (error || !dataReturned)
+   {
+      LOG_DEBUG_MESSAGE("Failed to execute query for looking up project metadata: " + error.asString());
+      return core::Unexpected(error);
+   }
+
+   return numProjects > 0;
+}
+
 std::string allocateSessionId()
 {
    // generate a new id (loop until we find a unique one)
@@ -1717,6 +1884,30 @@ std::string allocateSessionId()
          id = candidateId;
    }
    return id;
+}
+
+core::Result<std::string> allocateProjectId(const std::string& proposedProjectId)
+{
+   std::string projectId;
+   std::string candidateId = proposedProjectId.empty() ? core::r_util::generateScopeId() : proposedProjectId;
+   while (projectId.empty())
+   {
+      auto hasProjectResult = hasProjectWithId(candidateId);
+      if (!hasProjectResult)
+      {
+         return core::Unexpected(hasProjectResult.error());
+      }
+
+      if (!hasProjectResult.value())
+      {
+         projectId = candidateId;
+         break;
+      }
+
+      candidateId = core::r_util::generateScopeId();
+   }
+
+   return projectId;
 }
 
 std::string getSessionActivityState(const std::string& sessionId, const std::string& username) 

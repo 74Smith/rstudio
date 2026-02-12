@@ -178,6 +178,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    snowflake/ServerSnowflakeAuth.cpp
    snowflake/SnowflakeApiClient.cpp
    snowflake/SnowflakeConfig.cpp
+   session/ServerSessionProjectStorage.cpp
    auth/api/AuthTokenStore.cpp
    user_service/NssConfig.cpp
    user_service/scim/ScimClient.cpp

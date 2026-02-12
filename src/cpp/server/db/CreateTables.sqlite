@@ -707,4 +707,4 @@ CREATE TABLE IF NOT EXISTS rpc_cookies (
    FOREIGN KEY (refresh_token_key) REFERENCES session_refresh_tokens(refresh_token_key) ON DELETE CASCADE
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20260127232033656140313', 'Globemaster Allium');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20260210230220284283222', 'Globemaster Allium');

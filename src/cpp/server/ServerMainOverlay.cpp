@@ -41,6 +41,7 @@
 
 #include <server/session/ServerSessionRpc.hpp>
 #include <server/session/SessionRefreshTokenManager.hpp>
+#include <server/session/ServerSessionProjectStorage.hpp>
 
 #include <session/SessionScopes.hpp>
 
@@ -392,6 +393,7 @@ Error initialize(const boost::optional<system::User>& serverUser)
       (server::vscode::initialize)
       (server::positron::initialize)
       (server::session::rpc_refresh::initialize)
+      (server::session::project_storage::initialize)
       (metrics::initialize)
       (databricks::initialize)
       (snowflake::initialize)

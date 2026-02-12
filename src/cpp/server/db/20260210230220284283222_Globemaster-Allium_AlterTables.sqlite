@@ -1,0 +1,136 @@
+-- Add suspend_size column to active_session_metadata.
+DROP TABLE IF EXISTS active_session_metadata_copy;
+CREATE TABLE active_session_metadata_copy AS SELECT * FROM active_session_metadata;
+DROP TABLE IF EXISTS active_session_metadata;
+CREATE TABLE active_session_metadata(
+
+   /* Id of the session which this row describes */
+   session_id text NOT NULL,
+
+   /* Id of the row in licensed_users which corresponds to the user that owns this session */
+   user_id integer NOT NULL,
+
+   /* Type of workbench for this session */
+   workbench text NOT NULL,
+
+   /* Time at which this session was first created. Milliseconds since Epoch UTC */
+   created text NOT NULL,
+
+   /* Time at which this session entered the running state. ISO-8601 */
+   running_timestamp text DEFAULT NULL,
+
+   /* Time at which this session was last used. Milliseconds since Epoch UTC */
+   last_used text NOT NULL,
+
+   /* Version of R in use, if this session's workbench type is R */
+   r_version text,
+
+   /* Label of the version of R in use, if this session's workbench type is R */
+   r_version_label text,
+
+   /* R home of the version of R in use, if this session's workbench type is R */
+   r_version_home text,
+
+   /* Open project, if any */
+   project text,
+
+   /* Absolute path to the working directory of the session */
+   working_directory text,
+
+   /* State of the session (launching, pending, running, executing, suspended) */
+   activity_state text NOT NULL,
+
+   /* Display label for this session */
+   label text NOT NULL,
+
+   /* Parameters with which this session was launched */
+   launch_parameters text NOT NULL,
+
+   /* Whether or not a save prompt is required. 1 or 0 as text. The default is not_required because of historical reasons. Be sure to check for != "1" in code, rather than == "0" */
+   save_prompt_required text NOT NULL DEFAULT 'not_required',
+
+   /* Whether the session is currently executing R code. 1 or 0 as text */
+   executing TEXT,
+
+   /* Whether the session is currently running. 1 or 0 as text */
+   running TEXT,
+
+   /* Time last session state updated. Milliseconds since Epoch UTC */
+   last_state_updated TEXT,
+
+   /* Whether or not this is the initial metadata for the session. 1 or 0 as text */
+   initial TEXT,
+
+   /* Time the session was last resumed. ISO-8601 */
+   last_resumed TEXT,
+
+   /* Things which are blocking the suspension of the session, if any */
+   blocking_suspend TEXT,
+
+   /* Time at which the session suspended. ISO-8601 */
+   suspend_timestamp TEXT,
+
+   /* The size, in bytes, of the suspended state data */
+   suspend_size INTEGER,
+
+   PRIMARY KEY (session_id),
+   
+   /* User entries should not be deleted, but if they are, remove all of that user's sessions */
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
+);
+
+INSERT INTO active_session_metadata (
+    session_id,
+    user_id,
+    workbench,
+    created,
+    running_timestamp,
+    last_used,
+    r_version,
+    r_version_label,
+    r_version_home,
+    project,
+    working_directory,
+    activity_state,
+    label,
+    launch_parameters,
+    save_prompt_required,
+    executing,
+    running,
+    last_state_updated,
+    initial,
+    last_resumed,
+    blocking_suspend,
+    suspend_timestamp
+)
+SELECT session_id,
+    user_id,
+    workbench,
+    created,
+    running_timestamp,
+    last_used,
+    r_version,
+    r_version_label,
+    r_version_home,
+    project,
+    working_directory,
+    activity_state,
+    label,
+    launch_parameters,
+    save_prompt_required,
+    executing,
+    running,
+    last_state_updated,
+    initial,
+    last_resumed,
+    blocking_suspend,
+    suspend_timestamp
+FROM active_session_metadata_copy;
+DROP TABLE active_session_metadata_copy;
+
+CREATE INDEX IF NOT EXISTS project_metadata_display_path ON project_metadata(display_path);
+CREATE INDEX IF NOT EXISTS project_metadata_canonical_path ON project_metadata(canonical_path);
+
+CREATE INDEX IF NOT EXISTS user_projects_original_project_id_index ON user_projects(original_project_id);
+
+UPDATE schema_version SET current_version = '20260210230220284283222', release_name = 'Globemaster Allium';

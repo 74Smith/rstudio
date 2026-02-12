@@ -95,6 +95,33 @@ struct ProjectMetadata
    boost::posix_time::ptime lastUsed;
    std::string lastEditor;
    bool isClosed;
+   std::optional<core::json::Array> sharedUsers;
+};
+
+// Same struct as ProjectMetadata but with all fields optional, for use in project updates where only some fields may be updated
+struct ProjectMetadataUpdate
+{
+   core::Result<std::optional<core::database::Query>> translateToUpdateProjectMetadataQuery(boost::shared_ptr<core::database::IConnection> dbConnection, int licensedUserId) const;
+
+   core::Result<std::optional<core::database::Query>> translateToUpdateUserProjectQuery(boost::shared_ptr<core::database::IConnection> dbConnection, int licensedUserId) const;
+
+   std::string projectId;
+   std::optional<std::string> name;
+   std::optional<int> ownerId;
+   std::optional<int> userId; 
+   std::optional<std::string> canonicalPath;
+   std::optional<std::string> displayPath;
+   std::optional<core::json::Array> projectPaths;
+   std::optional<std::string> displayName;
+   std::optional<core::json::Array> editors;
+   std::optional<std::string> lastRVersion;
+   std::optional<std::string> lastPythonVersion;
+   std::optional<boost::posix_time::ptime> shareTime;
+   std::optional<std::string> lastSessionId;
+   std::optional<boost::posix_time::ptime> lastUsed;
+   std::optional<std::string> lastEditor;
+   std::optional<bool> isClosed;
+   std::optional<core::json::Array> sharedUsers;
 };
 
 /*
@@ -354,6 +381,8 @@ core::Error getProjectMetadata(const std::string& username, std::vector<ProjectM
 
 core::Error insertProjectMetadata(const ProjectMetadata& project, const std::string& username);
 
+core::Result<int> updateProjectMetadata(const ProjectMetadataUpdate& project, const std::string& username);
+
 core::Error updateProjectClosedState(const std::string& username, const std::string& projectId, bool isClosed);
 
 core::Error recordSessionResuming(const std::string& username, const std::string& sessionId, const std::string& launchParams);
@@ -366,6 +395,8 @@ std::string getProjectPath(const std::string& projectId,
 std::string getProjectIdForPath(const std::string& projectPath, const core::system::User& user);
 
 std::string allocateSessionId();
+
+core::Result<std::string> allocateProjectId(const std::string& proposedProjectId = "");
 
 
 } // namespace storage

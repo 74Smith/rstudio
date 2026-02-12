@@ -803,7 +803,8 @@ core::Error Rowset::getISO8601StrValue(RowsetIterator & row, const std::string& 
 
    if( !optionalPtime.has_value() )
    {
-      return core::Error(boost::system::errc::invalid_argument, "Column " + columnName + " is NULL", ERROR_LOCATION);
+      *result = boost::posix_time::not_a_date_time;
+      return core::Success();
    }
 
    *result = optionalPtime.value();

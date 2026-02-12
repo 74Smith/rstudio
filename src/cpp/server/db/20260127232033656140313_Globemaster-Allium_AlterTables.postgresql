@@ -1,8 +1,0 @@
-ALTER TABLE active_session_metadata ADD COLUMN IF NOT EXISTS suspend_size BIGINT;
-
-CREATE INDEX IF NOT EXISTS project_metadata_display_path ON project_metadata(display_path);
-CREATE INDEX IF NOT EXISTS project_metadata_canonical_path ON project_metadata(canonical_path);
-
-CREATE INDEX IF NOT EXISTS user_projects_original_project_id_index ON user_projects(original_project_id);
-
-UPDATE schema_version SET current_version = '20260127232033656140313', release_name = 'Globemaster Allium';
