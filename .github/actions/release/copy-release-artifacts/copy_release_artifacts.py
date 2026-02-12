@@ -111,6 +111,7 @@ def verify_all_source_objects(
         print(f"Verifying: s3://{source_bucket}/{ctx.s3_source_path}")
         cmd = ["aws", "s3", "ls", f"s3://{source_bucket}/{ctx.s3_source_path}"]
         if not run_aws_command(cmd, dry_run=False):
+            print(f"ERROR: Source file does not exist: s3://{source_bucket}/{ctx.s3_source_path}", file=sys.stderr)
             all_exist = False
 
     return all_exist
@@ -225,10 +226,12 @@ def run_deployment(args) -> bool:
 
     # Verify all source files exist
     if not verify_all_source_objects(config.s3_source_bucket, deployments):
+        print("\nERROR: One or more source files are missing. Aborting deployment.")
         return False
 
     # Process deployments
     if not process_deployments(config.s3_source_bucket, deployments, args.dry_run):
+        print("\nERROR: Deployment failed during file copy. Aborting.")
         return False
 
     # Update current.ver
@@ -238,6 +241,7 @@ def run_deployment(args) -> bool:
         args.pro_version,
         args.dry_run
     ):
+        print("\nERROR: Failed to update current.ver. Aborting.")
         return False
 
     # Copy debug symbols
@@ -248,6 +252,7 @@ def run_deployment(args) -> bool:
         args.pro_version,
         args.dry_run
     ):
+        print("\nERROR: Failed to copy debug symbols. Aborting.")
         return False
 
     print("\n✓ Deployment completed successfully")
