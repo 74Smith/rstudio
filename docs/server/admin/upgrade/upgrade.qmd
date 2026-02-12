@@ -153,7 +153,7 @@ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel
 sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
-## Ubuntu 24 / 22 | Debian 12
+## Ubuntu 24 / 22 | Debian 13 / 12
 
 ``` bash
 curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
