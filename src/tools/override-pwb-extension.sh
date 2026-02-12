@@ -5,16 +5,16 @@
 #
 # Overrides or validates the Posit Workbench extension bundled with Positron.
 #
-# For Daily builds: downloads the latest extension from CDN and replaces the
+# For Daily/Hourly builds: downloads the latest extension from CDN and replaces the
 # bundled version in the Positron install directory.
 #
-# For non-Daily builds (Release, Preview, etc.): validates that the bundled
+# For non-Daily/Hourly builds (Release, Preview, etc.): validates that the bundled
 # extension version matches the Workbench calendar version.
 #
 # Usage: override-pwb-extension.sh <positron-dir> <build-type> <calendar-version> [package-build]
 #
 #   positron-dir     - Path to the installed positron-server directory
-#   build-type       - Build type (e.g., "Daily", "Release", "Preview")
+#   build-type       - Build type (e.g., "Daily", "Release", etc.)
 #   calendar-version - Workbench calendar version (e.g., "2026.04")
 #   package-build    - "1" if this is a CI package build, empty/unset for local dev builds.
 #                      Controls error strictness: CDN failures are fatal for package builds,
@@ -64,8 +64,8 @@ get_extension_calendar_version() {
     echo "$version" | cut -d. -f1,2
 }
 
-if [ "$BUILD_TYPE" = "Daily" ]; then
-    echo "PWB Extension Override: Daily build detected, downloading latest extension from CDN..."
+if [ "$BUILD_TYPE" = "Daily" ] || [ "$BUILD_TYPE" = "Hourly" ]; then
+    echo "PWB Extension Override: ${BUILD_TYPE} build detected, downloading latest extension from CDN..."
 
     # Fetch latest.json to discover the current extension version
     LATEST_JSON=$(curl -sfL "${CDN_BASE}/latest.json") || {
@@ -130,7 +130,7 @@ if [ "$BUILD_TYPE" = "Daily" ]; then
     echo "PWB Extension Override: Successfully installed extension version ${EXT_VERSION}"
 
 else
-    echo "PWB Extension Validation: Non-daily build (${BUILD_TYPE}), validating extension version..."
+    echo "PWB Extension Validation: Non-Daily build (${BUILD_TYPE}), validating extension version..."
 
     BUNDLED_VERSION=$(get_extension_version)
     BUNDLED_CAL=$(get_extension_calendar_version "$BUNDLED_VERSION")
