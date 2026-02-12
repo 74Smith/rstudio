@@ -687,6 +687,12 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         ${CMAKE_INSTALL_PREFIX}/bin/inspection-cli "$@"
         ;;
 
+    upgrade)
+        shift
+        # Pass all arguments directly to the upgrade-cli CLI
+        ${CMAKE_INSTALL_PREFIX}/bin/upgrade-cli "$@"
+        ;;
+
     *)
         echo -e "Usage: rstudio-server <command> <args>"
         echo -e "       rstudio-server <command> --help\n"
@@ -711,6 +717,8 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         echo "   Interpreter management (see interpreters --help for more information):"
         echo "      interpreters add, interpreters list, interpreters remove"
         echo "      preview: interpreters inspect"
+        echo "   Component upgrades (see upgrade --help for more information):"
+        echo "      upgrade positron"
         echo ""
         echo "See the Posit Workbench Administration Guide or run 'man rstudio-server' for documentation on supported commands."
         exit 2
