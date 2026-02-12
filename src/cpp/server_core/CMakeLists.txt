@@ -42,6 +42,7 @@ endif()
 # pro-specific source files
 set (SERVER_CORE_SOURCE_FILES ${SERVER_CORE_SOURCE_FILES}
    ConnectionContext.cpp
+   FileReader.cpp
    PyVersionsScanner.cpp
    SecureDictionary.cpp
    sessions/ActiveSessions.cpp

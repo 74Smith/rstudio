@@ -79,6 +79,8 @@ website:
             contents:
               - text: "Single Server"
                 href: admin/reference-architectures/azure/azure-single-server.qmd
+              - text: "Load Balanced"
+                href: admin/reference-architectures/azure/azure-load-balanced.qmd
 
           - text: "Architecture FAQs"
             href: admin/reference-architectures/architecture-faqs.qmd
@@ -561,7 +563,7 @@ format:
     lightbox: true
     include-in-header:
       - assets/_version-toast.html
-      - "assets/_kapa-ai.html"    
+      - "assets/_kapa-ai.html"
 
 
 version-badge:
