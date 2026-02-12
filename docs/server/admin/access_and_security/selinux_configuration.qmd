@@ -42,7 +42,7 @@ $ sudo yum install rstudio-workbench-selinux-rhel8-{{< var version >}}-noarch.rp
 ## Ubuntu
 These policy modules are compatible with the base policy provided by the `selinux-policy-default` package.
 
-#### Ubuntu 24 / 22 | Debian 12
+#### Ubuntu 24 / 22 | Debian 13 / 12
 ```bash
 $ curl -O https://download2.rstudio.org/server/jammy/all/rstudio-workbench-selinux-jammy-{{< var version >}}-all.deb
 $ sudo apt-get install ./rstudio-workbench-selinux-jammy-{{< var version >}}-all.deb
