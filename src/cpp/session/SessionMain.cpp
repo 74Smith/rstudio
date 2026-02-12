@@ -385,7 +385,7 @@ Error suspendForRestart(const core::json::JsonRpcRequest& request,
    // stop the offline service thread -- we don't want to service any
    // more incoming requests while preparing to restart
    offlineService().stop();
-   
+
    // when launcher sessions restart, they need to set a special exit code
    // to ensure that the rsession-run script restarts the rsession process
    // instead of having to submit an entirely new launcher session
@@ -402,7 +402,7 @@ Error suspendForRestart(const core::json::JsonRpcRequest& request,
             "after_restart", &(options.afterRestartCommand));
    if (error)
       return error;
-   
+
    // read optional build library path (ignore errors)
    json::readObjectParam(
             request.params, 0,
@@ -415,7 +415,7 @@ Error suspendForRestart(const core::json::JsonRpcRequest& request,
 void consoleWriteInput(const std::string& input)
 {
    using namespace console_input;
-   
+
    std::string prompt = rstudio::r::options::getOption<std::string>("prompt");
    consoleInput(prompt + input);
 }
@@ -433,15 +433,15 @@ Error isAuthenticated(const core::json::JsonRpcRequest& request,
 Error initializeSessionState()
 {
    using namespace rstudio::r::session;
-   
+
    state::SessionStateCallbacks callbacks;
    callbacks.consoleWriteInput = consoleWriteInput;
    state::initialize(callbacks);
-   
+
    return Success();
 }
 
-   
+
 Error startClientEventService()
 {
    return clientEventService().start(rsession::persistentState().activeClientId());
@@ -586,7 +586,7 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
 
       // client event service
       (startClientEventService)
-         
+
       // session state
       (initializeSessionState)
 
@@ -597,7 +597,7 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
 
       // signal handlers
       (registerSignalHandlers)
-         
+
       // main module context
       (module_context::initialize)
 
@@ -629,7 +629,7 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
 
       // console processes
       (console_process::initialize)
-         
+
       // http methods
       (http_methods::initialize)
 
@@ -859,7 +859,7 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
    bool isTesting =
          rsession::options().runTests() ||
          rsession::options().runAutomation();
-   
+
    if (!isTesting)
    {
       rsession::persistentState().setAbend(true);
@@ -1515,10 +1515,10 @@ void rRunTests()
 {
    // run tests
    int status = tests::run();
-   
+
    // try to clean up session
    rCleanup(true);
-   
+
    // exit if we haven't already
    exitEarly(status);
 }
@@ -2131,7 +2131,7 @@ int main(int argc, char * const argv[])
 
       // save fallback library path
       s_fallbackLibraryPath = core::system::getenv("RSTUDIO_FALLBACK_LIBRARY_PATH");
-      
+
       // sleep on startup if requested (mainly for debugging)
       std::string sleepOnStartup = core::system::getenv("RSTUDIO_SESSION_SLEEP_ON_STARTUP");
       if (!sleepOnStartup.empty())
@@ -2142,11 +2142,11 @@ int main(int argc, char * const argv[])
             boost::this_thread::sleep(boost::posix_time::seconds(sleepDuration));
          }
       }
-      
+
       // initialize thread id
       core::thread::initializeMainThreadId(boost::this_thread::get_id());
       core::system::setEnableCallbacksRequireMainThread(true);
-      
+
       // initialize PATH -- needs to happen early on to avoid stomping on environment
       // variables set in a users .Renviron or .Rprofile
       {
@@ -2181,11 +2181,11 @@ int main(int argc, char * const argv[])
          }
       }
 #endif
-      
+
       // initialize log so we capture all errors including ones which occur
       // reading the config file (if we are in desktop mode then the log
       // will get re-initialized below)
-      
+
       std::string programId = "rsession-" + core::system::username();
       core::log::setProgramId(programId);
       core::system::initializeLog(programId,
@@ -2346,7 +2346,7 @@ int main(int argc, char * const argv[])
       // Mirror the R getOptions("width") value in an environment variable
       core::system::setenv("RSTUDIO_CONSOLE_WIDTH",
                safe_convert::numberToString(rstudio::r::options::kDefaultWidth));
- 
+
       // set the rstudio user identity environment variable (can differ from
       // username in debug configurations). this is provided so that
       // rpostback knows what local stream to connect back to
@@ -2691,13 +2691,13 @@ int main(int argc, char * const argv[])
       rCallbacks.showHelp = rShowHelp;
       rCallbacks.showMessage = rShowMessage;
       rCallbacks.serialization = rSerialization;
-      
+
       // set test callback if enabled
       if (options.runTests())
       {
          rCallbacks.runTests = rRunTests;
       }
-     
+
       // set automation callback if enabled
       if (options.runAutomation())
          rCallbacks.runAutomation = rRunAutomation;

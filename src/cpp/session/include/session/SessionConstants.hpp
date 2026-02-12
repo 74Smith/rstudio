@@ -53,6 +53,7 @@
 #define kPositronEnvVar                   "POSITRON"
 #define kVSCodeIdleTimeoutEnvVar          "VSCODE_IDLE_TIMEOUT"
 #define kPositronIdleTimeoutEnvVar        "POSITRON_IDLE_TIMEOUT"
+#define kSessionRpcStorageEnvVar          "WORKBENCH_SESSION_RPC_STORAGE"
 
 #define kSessionSslCertEnvVar             "RS_SESSION_SSL_CERT"
 #define kSessionSslCertKeyEnvVar          "RS_SESSION_SSL_CERT_KEY"
@@ -129,7 +130,7 @@
 #define kProjectMruList     "project_mru"
 
 // stores project file path and optional name separated by kProjectNameSepChar
-#define kProjectNameMruList "project_name_mru" 
+#define kProjectNameMruList "project_name_mru"
 #define kProjectNameSepChar '\t' // must match PROJECT_NAME_SEP in GWT code
 
 #define kServerHomeSetting     "showUserHomePage"

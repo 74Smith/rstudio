@@ -1700,8 +1700,8 @@ Error setProfile(const std::string& sessionUrl,
    pProfile->config.environment.push_back({kPositProductEnvVar, kProductName});
 
    // Insert the RPC auth cookie into the session's environment variables
-   // The auth cookie is tied to the session via Refresh Tokens so that 
-   // the auth cookie can be refreshed by the session and so all auth 
+   // The auth cookie is tied to the session via Refresh Tokens so that
+   // the auth cookie can be refreshed by the session and so all auth
    // cookies for a session can be invalidated when the session ends
    addRpcEnvVars(rpcCookie,
                  pProfile->config.environment);
@@ -1758,6 +1758,14 @@ Error setProfile(const std::string& sessionUrl,
              std::make_pair(kSessionSslCertKeyPathEnvVar,
                             getServerStringOption(kSessionSslCertKeyPath)));
       }
+   }
+
+   if (getServerBoolOption(kSessionUseFileStorage) == false)
+   {
+      pProfile->config.environment.emplace_back(
+         kSessionRpcStorageEnvVar,
+         "1"
+      );
    }
 
    if (isJupyter)
@@ -2841,7 +2849,7 @@ Error launchSession(
             user_profiles::UserProfile userProfile = user_profiles::profileForUser(profile.context.username);
             if (userProfile.positronEnforcedSettings != nullptr)
             {
-               job.environment.push_back(std::make_pair(kPositronEnforcedSettingsEnvVar, 
+               job.environment.push_back(std::make_pair(kPositronEnforcedSettingsEnvVar,
                   userProfile.positronEnforcedSettings->write()));
 
                ILOGF("Positron enforced settings from file: {} for user {} when launching session {}, passed to Positron.",
@@ -2861,7 +2869,7 @@ Error launchSession(
          if (userSession)
          {
             const std::string sessionId = profile.context.scope.id(); // Don't use session id, which is the long version of concat ids
-            
+
             const std::string userName = profile.context.username;
             const std::string project = profile.context.scope.project();
             const core::system::UidType userId = user.getUserId();
@@ -3484,7 +3492,7 @@ void addRpcEnvVars(const http::Cookie& cookie,
    // which works because validateSecureCookie() will de-HTTP-ize the
    // cookie header before validating it with the database value
    env.push_back({kRstudioRpcCookieEnvVar, cookie.cookieHeaderValue()});
-      
+
    std::string addr = getServerStringOption(kLauncherSessionsCallbackAddress);
    if (addr.rfind("http", 0) != 0)
    {
