@@ -16,7 +16,7 @@ from pydantic import ValidationError
 import sys
 
 # Import version utilities and shared config models
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from version_utils import parse_pro_version, parse_os_version
 from binaries.binaries_config import (
     BinariesConfig,

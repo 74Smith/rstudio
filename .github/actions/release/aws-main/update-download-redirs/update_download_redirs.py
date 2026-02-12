@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 # Add release actions directory to path for version_utils import
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from version_utils import parse_pro_version
 
 # File path relative to aws-main repo root

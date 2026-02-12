@@ -1,0 +1,61 @@
+name: 'Resolve Tag Commits'
+description: 'Resolve the Pro and OS commit SHAs for tagging a release version'
+
+inputs:
+  pro-version:
+    description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+    required: true
+  current-release-branch:
+    description: 'Release branch name (lowercase with hyphens, e.g., cherry-blossom)'
+    required: true
+  github-token:
+    description: 'GitHub token for API access'
+    required: true
+  dry-run:
+    description: 'Run in dry-run mode (tests only, no API calls)'
+    required: false
+    default: 'true'
+
+outputs:
+  pro-sha:
+    description: 'Pro commit SHA'
+    value: ${{ steps.resolve.outputs.pro-sha }}
+  os-sha:
+    description: 'OS commit SHA'
+    value: ${{ steps.resolve.outputs.os-sha }}
+  pro-tag:
+    description: 'Pro tag name (e.g., v2026.01.0+392.pro5)'
+    value: ${{ steps.resolve.outputs.pro-tag }}
+  os-tag:
+    description: 'OS tag name (e.g., v2026.01.0+392)'
+    value: ${{ steps.resolve.outputs.os-tag }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        pip install -r ${{ github.action_path }}/requirements.txt
+
+    - name: Run tests
+      if: ${{ inputs.dry-run == 'true' }}
+      shell: bash
+      run: |
+        cd ${{ github.action_path }}
+        pytest resolve_tag_commits_test.py -v
+
+    - name: Resolve tag commits
+      id: resolve
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: |
+        python ${{ github.action_path }}/resolve_tag_commits.py \
+          --pro-version "${{ inputs.pro-version }}" \
+          --current-release-branch "${{ inputs.current-release-branch }}"

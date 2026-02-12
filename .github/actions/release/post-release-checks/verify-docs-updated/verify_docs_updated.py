@@ -13,7 +13,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 # Add parent directory to path to import version_utils
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from version_utils import parse_pro_version
 
 

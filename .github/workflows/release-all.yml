@@ -16,14 +16,6 @@ on:
         required: false
         type: boolean
         default: true
-      os-tag-commit:
-        description: "The Open Source commit to tag with the release version"
-        required: false
-        type: string
-      pro-tag-commit:
-        description: "The Pro commit to tag with the release version"
-        required: false
-        type: string
       reviewers:
         description: "Comma-separated list of GitHub usernames to request review from for PRs"
         required: false
@@ -253,6 +245,18 @@ jobs:
       RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
       SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 
+  tag-repos:
+    needs: setup
+    uses: ./.github/workflows/release-tag-repos.yml
+    with:
+      pro-version: ${{ needs.setup.outputs.pro-version }}
+      current-release-branch: ${{ needs.setup.outputs.current-release-branch }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      workflow-ref: ${{ needs.setup.outputs.workflow-ref }}
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
   summary:
     needs:
       - setup
@@ -268,6 +272,7 @@ jobs:
       - copy-artifacts
       - update-rstudio
       - generate-sbom
+      - tag-repos
     runs-on: ubuntu-latest
     if: always()
     steps:
@@ -322,6 +327,10 @@ jobs:
           echo "generate-sbom:"
           echo "  result: ${{ needs.generate-sbom.result }}"
           echo "  outputs: ${{ toJSON(needs.generate-sbom.outputs) }}"
+          echo ""
+          echo "tag-repos:"
+          echo "  result: ${{ needs.tag-repos.result }}"
+          echo "  outputs: ${{ toJSON(needs.tag-repos.outputs) }}"
           echo ""
           echo "=== End Debug ==="
 
@@ -411,4 +420,10 @@ jobs:
             echo "| **Generate SBOM** | ✓ | [${{ needs.generate-sbom.outputs.result-url }}](${{ needs.generate-sbom.outputs.result-url }}) |" >> $GITHUB_STEP_SUMMARY
           else
             echo "| **Generate SBOM** | × | Failed |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.tag-repos.result }}" = "success" ]; then
+            echo "| **Tag Repos** | ✓ | [${{ needs.tag-repos.outputs.result-url }}](${{ needs.tag-repos.outputs.result-url }}) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **Tag Repos** | × | Failed |" >> $GITHUB_STEP_SUMMARY
           fi

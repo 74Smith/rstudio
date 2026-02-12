@@ -83,6 +83,35 @@ Each composite action directory should contain:
 - Python script(s) for the implementation
 - `*_test.py` - Unit tests
 - `requirements.txt` - Python dependencies
+- `.snyk` - Snyk policy file to exclude scripts from static analysis (see Snyk section below)
+
+### Python Path Imports in Release Actions
+
+Shared modules (`version_utils`, `release_name`, `binaries/binaries_config`) live at `.github/actions/release/`. When importing them from scripts in subdirectories, always use `Path(__file__).resolve().parents[N]` where `N` is the number of directory levels between the script and `.github/actions/release/`:
+
+```python
+# Script at .github/actions/release/foo/script.py (1 level deep)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+# Script at .github/actions/release/foo/bar/script.py (2 levels deep)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+```
+
+Do NOT use chained `.parent.parent.parent` -- always use the `.resolve().parents[N]` form for consistency.
+
+### Snyk Policy Files
+
+Each composite action directory with Python scripts should include a `.snyk` policy file to exclude scripts from Snyk static code analysis. These scripts run in GitHub Actions CI with controlled inputs, so Snyk findings about path traversal or SSRF from env vars / CLI args are false positives in this context.
+
+```yaml
+# Snyk (https://snyk.io) policy file, patches or ignores known vulnerabilities.
+version: v1.25.0
+ignore: {}
+patch: {}
+exclude:
+  global:
+    - ./script_name.py
+```
 
 ## Build & Test Commands
 

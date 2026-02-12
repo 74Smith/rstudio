@@ -1,0 +1,154 @@
+name: Release - Tag Repos
+
+on:
+  workflow_dispatch:
+    inputs:
+      pro-version:
+        description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
+        required: true
+        type: string
+      current-release-branch:
+        description: "Release branch name (lowercase with hyphens, e.g., cherry-blossom)"
+        required: true
+        type: string
+      dry-run:
+        description: "Run in dry-run mode (resolve SHAs and show plan, but skip tag creation)"
+        required: false
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      pro-version:
+        description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
+        required: true
+        type: string
+      current-release-branch:
+        description: "Release branch name (lowercase with hyphens, e.g., cherry-blossom)"
+        required: true
+        type: string
+      dry-run:
+        description: "Run in dry-run mode (resolve SHAs and show plan, but skip tag creation)"
+        required: false
+        type: boolean
+        default: true
+      workflow-ref:
+        description: "Git ref to checkout for workflow actions"
+        required: false
+        type: string
+    outputs:
+      result-url:
+        description: "URL of the created tags or the repository tags page in dry-run mode"
+        value: ${{ jobs.release-tag-repos.outputs.result-url }}
+      pro-tag:
+        description: "Pro tag name (e.g., v2026.01.0+392.pro5)"
+        value: ${{ jobs.release-tag-repos.outputs.pro-tag }}
+      os-tag:
+        description: "OS tag name (e.g., v2026.01.0+392)"
+        value: ${{ jobs.release-tag-repos.outputs.os-tag }}
+      pro-sha:
+        description: "Pro commit SHA that was tagged"
+        value: ${{ jobs.release-tag-repos.outputs.pro-sha }}
+      os-sha:
+        description: "OS commit SHA that was tagged"
+        value: ${{ jobs.release-tag-repos.outputs.os-sha }}
+    secrets:
+      RELEASE_APP_ID:
+        required: true
+      RELEASE_APP_PRIVATE_KEY:
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release-tag-repos:
+    runs-on: ubuntu-latest
+    outputs:
+      result-url: ${{ steps.set-result-url.outputs.url }}
+      pro-tag: ${{ steps.resolve.outputs.pro-tag }}
+      os-tag: ${{ steps.resolve.outputs.os-tag }}
+      pro-sha: ${{ steps.resolve.outputs.pro-sha }}
+      os-sha: ${{ steps.resolve.outputs.os-sha }}
+    steps:
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: rstudio
+          repositories: rstudio,rstudio-pro,latest-builds
+
+      - name: Check out rstudio-pro repository
+        uses: actions/checkout@v6
+        with:
+          path: rstudio-pro
+          ref: ${{ inputs.workflow-ref }}
+
+      - name: Resolve tag commits
+        id: resolve
+        uses: ./rstudio-pro/.github/actions/release/tag-repos/resolve-tag-commits
+        with:
+          pro-version: ${{ inputs.pro-version }}
+          current-release-branch: ${{ inputs.current-release-branch }}
+          github-token: ${{ steps.app-token.outputs.token }}
+          dry-run: ${{ inputs.dry-run }}
+
+      - name: Write summary
+        run: |
+          PRO_TAG="${{ steps.resolve.outputs.pro-tag }}"
+          OS_TAG="${{ steps.resolve.outputs.os-tag }}"
+          PRO_SHA="${{ steps.resolve.outputs.pro-sha }}"
+          OS_SHA="${{ steps.resolve.outputs.os-sha }}"
+          DRY_RUN="${{ inputs.dry-run }}"
+
+          echo "# Tag Repos Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| | Tag | SHA |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|-----|-----|" >> $GITHUB_STEP_SUMMARY
+          echo "| **rstudio-pro** | \`${PRO_TAG}\` | \`${PRO_SHA}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| **rstudio (OS)** | \`${OS_TAG}\` | \`${OS_SHA}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "> **Dry run** — tags were NOT created." >> $GITHUB_STEP_SUMMARY
+          else
+            echo "> Tags created successfully." >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: Create Pro tag
+        if: ${{ inputs.dry-run == false }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          PRO_TAG="${{ steps.resolve.outputs.pro-tag }}"
+          PRO_SHA="${{ steps.resolve.outputs.pro-sha }}"
+
+          echo "Creating tag ${PRO_TAG} on rstudio/rstudio-pro at ${PRO_SHA}..."
+          gh api "repos/rstudio/rstudio-pro/git/refs" \
+            -f "ref=refs/tags/${PRO_TAG}" \
+            -f "sha=${PRO_SHA}"
+          echo "Created tag: https://github.com/rstudio/rstudio-pro/releases/tag/${PRO_TAG}"
+
+      - name: Create OS tag
+        if: ${{ inputs.dry-run == false }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          OS_TAG="${{ steps.resolve.outputs.os-tag }}"
+          OS_SHA="${{ steps.resolve.outputs.os-sha }}"
+
+          echo "Creating tag ${OS_TAG} on rstudio/rstudio at ${OS_SHA}..."
+          gh api "repos/rstudio/rstudio/git/refs" \
+            -f "ref=refs/tags/${OS_TAG}" \
+            -f "sha=${OS_SHA}"
+          echo "Created tag: https://github.com/rstudio/rstudio/releases/tag/${OS_TAG}"
+
+      - name: Set result URL
+        id: set-result-url
+        run: |
+          PRO_TAG="${{ steps.resolve.outputs.pro-tag }}"
+          if [ "${{ inputs.dry-run }}" = "true" ]; then
+            echo "url=https://github.com/rstudio/rstudio-pro/tags" >> $GITHUB_OUTPUT
+          else
+            echo "url=https://github.com/rstudio/rstudio-pro/releases/tag/${PRO_TAG}" >> $GITHUB_OUTPUT
+          fi

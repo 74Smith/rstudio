@@ -1,0 +1,9 @@
+# Snyk (https://snyk.io) policy file, patches or ignores known vulnerabilities.
+version: v1.25.0
+ignore: {}
+patch: {}
+exclude:
+  global:
+    # Inputs validated via parse_pro_version() and validate_branch_name();
+    # GITHUB_OUTPUT is set by the GitHub Actions runner.
+    - ./resolve_tag_commits.py
