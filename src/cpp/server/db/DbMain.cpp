@@ -283,7 +283,7 @@ Error listNodes()
    // first set each width to the length of the title
    size_t idWidth = 2;
    size_t hostWidth = 4;
-   size_t ipv4Width = 4;
+   size_t ipWidth = 4;
    size_t portWidth = 4;
    size_t lastSeenWidth = 9;
    size_t statusWidth = 6;
@@ -328,8 +328,8 @@ Error listNodes()
          idWidth = nodeObj["id"].getString().size();
       if (nodeObj["host"].getString().size() > hostWidth)
          hostWidth = nodeObj["host"].getString().size();
-      if (nodeObj["ipv4"].getString().size() > ipv4Width)
-         ipv4Width = nodeObj["ipv4"].getString().size();
+      if (nodeObj["ipv4"].getString().size() > ipWidth)
+         ipWidth = nodeObj["ipv4"].getString().size();
       if (nodeObj["port"].getString().size() > portWidth)
          portWidth = nodeObj["port"].getString().size();
       if (nodeObj["lastSeen"].getString().size() > lastSeenWidth)
@@ -353,7 +353,7 @@ Error listNodes()
          std::cout << std::setfill(' ') 
                    << std::setw(idWidth + padding) << std::left << "ID"
                    << std::setw(hostWidth + padding) << std::left << "Host"
-                   << std::setw(ipv4Width + padding) << std::left << "IPv4"
+                   << std::setw(ipWidth + padding) << std::left << "IP"
                    << std::setw(portWidth + padding) << std::left << "Port"
                    << std::setw(statusWidth + padding) << std::left << "Status"
                    << std::setw(lastSeenWidth + padding) << std::left << "Last Seen"
@@ -362,14 +362,14 @@ Error listNodes()
 
       std::string id = nodeObj["id"].getString();
       std::string host = nodeObj["host"].getString();
-      std::string ipv4 = nodeObj["ipv4"].getString();
+      std::string ip = nodeObj["ipv4"].getString();
       std::string port = nodeObj["port"].getString();
       std::string lastSeen = nodeObj["lastSeen"].getString();
       std::string status = nodeObj["status"].getString();
 
       std::cout << std::setw(idWidth + padding) << std::left << id
                 << std::setw(hostWidth + padding) << std::left << host
-                << std::setw(ipv4Width + padding) << std::left << ipv4
+                << std::setw(ipWidth + padding) << std::left << ip
                 << std::setw(portWidth + padding) << std::left << port
                 << std::setw(statusWidth + padding) << std::left << status
                 << std::setw(lastSeenWidth + padding) << std::left << lastSeen << std::endl;

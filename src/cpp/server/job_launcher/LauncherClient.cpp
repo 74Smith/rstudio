@@ -18,6 +18,7 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/http/Cookie.hpp>
+#include <core/http/URL.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
@@ -27,6 +28,8 @@
 
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/sessions/SessionSignature.hpp>
+
+#include <server/ServerOptionsOverlay.hpp>
 
 #include "LauncherKey.hpp"
 
@@ -785,12 +788,12 @@ void LauncherClient::sendRequestToEndpoints(const boost::shared_ptr<SessionEndpo
 
    SharedThis instance = shared_from_this();
 
-   LOG_DEBUG_MESSAGE("In sendRequestToEndpoints - trying endpoint: " + endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + pRequest->uri());
+   LOG_DEBUG_MESSAGE("In sendRequestToEndpoints - trying endpoint: " + core::http::URL::formatAddress(endpoint.protocol, endpoint.host, endpoint.port) + pRequest->uri());
 
    pClient->execute(onResponse,
     [=](const Error& error)
     {
-       LOG_DEBUG_MESSAGE("Error: " + error.asString() + " from endpoint: " + endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + pRequest->uri());
+       LOG_DEBUG_MESSAGE("Error: " + error.asString() + " from endpoint: " + core::http::URL::formatAddress(endpoint.protocol, endpoint.host, endpoint.port) + pRequest->uri());
 
        // keep trying all other endpoints
        instance->sendRequestToEndpoints(pEndpoints, pRequest, sessionId, sessionSslCert, verifyCerts, verifyAddress, connectionTimeout, onResponse, onError);
@@ -1197,25 +1200,9 @@ void LauncherClient::handleGetJobNetworkResponse(const http::Response& response,
          ipAddresses.push_back(ipAddr.getString());
    }
 
-   // sort the IP addresses to ensure IPv4 comes first (prefer IPv4)
-   std::sort(ipAddresses.begin(), ipAddresses.end(), [](const std::string& ip1, const std::string& ip2)
-   {
-      boost::system::error_code err;
-      boost::asio::ip::address addr = boost::asio::ip::make_address(ip1, err);
-      if (err)
-         return false; // put invalid IPs at the back (shouldn't happen)
-
-      boost::asio::ip::address addr2 = boost::asio::ip::make_address(ip2, err);
-      if (err)
-         return true; // put invalid IPs at the back
-
-      if (addr.is_v4() && addr2.is_v6())
-         return true;
-      else if (addr.is_v6() && addr.is_v4())
-         return false;
-      else // they are both ipv4 or ipv6
-         return ip1 < ip2;
-   });
+   // sort the IP addresses to prefer IPv4 or IPv6 based on configuration
+   bool preferIpv6 = server::getServerStringOption(kLoadBalancerIpType) == "ipv6";
+   sortIpAddresses(ipAddresses, preferIpv6);
 
    onComplete(ipAddresses);
 }
@@ -1630,6 +1617,34 @@ std::string getJobEnvVar(const rstudio::job_launcher::impls::JobPtr pJob, const 
          return env.second;
    }
    return std::string();
+}
+
+bool compareIpAddresses(const std::string& ip1, const std::string& ip2, bool preferIpv6)
+{
+   boost::system::error_code err1, err2;
+   boost::asio::ip::address addr = boost::asio::ip::make_address(ip1, err1);
+   boost::asio::ip::address addr2 = boost::asio::ip::make_address(ip2, err2);
+
+   if (err1)
+      return false; // put invalid IPs at the back
+   if (err2)
+      return true; // put invalid IPs at the back
+
+   if (addr.is_v4() && addr2.is_v6())
+      return !preferIpv6;
+   else if (addr.is_v6() && addr2.is_v4())
+      return preferIpv6;
+   else // both IPv4 or both IPv6
+      return ip1 < ip2;
+}
+
+void sortIpAddresses(std::vector<std::string>& ipAddresses, bool preferIpv6)
+{
+   std::sort(ipAddresses.begin(), ipAddresses.end(),
+             [preferIpv6](const std::string& ip1, const std::string& ip2)
+             {
+                return compareIpAddresses(ip1, ip2, preferIpv6);
+             });
 }
 
 } // namespace client

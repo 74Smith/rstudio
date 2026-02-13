@@ -190,7 +190,7 @@ std::string nodeStatusDebug(const std::vector<NodeStatus>& nodeStatusList)
       else
          first = false;
 
-      res += nodeStatus.node.host + ":" + nodeStatus.node.port + "(sessions=" + std::to_string(nodeStatus.sessions.size()) + ",load5=" + std::to_string(nodeStatus.load5) + ")";
+      res += nodeStatus.node.toString() + "(sessions=" + std::to_string(nodeStatus.sessions.size()) + ",load5=" + std::to_string(nodeStatus.load5) + ")";
    }
    return res;
 }

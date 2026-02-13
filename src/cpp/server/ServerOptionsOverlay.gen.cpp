@@ -109,6 +109,9 @@ void Options::addOverlayOptions(
       (kResolveLoadBalancerNodes,
       value<std::string>(&overlayOptions_[kResolveLoadBalancerNodes])->default_value("0"),
       "Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the IP address is in the CN/SAN.")
+      (kLoadBalancerIpType,
+      value<std::string>(&overlayOptions_[kLoadBalancerIpType])->default_value("ipv4"),
+      "Controls the IP address family used when resolving load balancer node hostnames. Accepted values are 'ipv4' (resolve only IPv4 addresses), 'ipv6' (resolve only IPv6 addresses), or 'any' (resolve both IPv4 and IPv6 addresses).")
       (kServerBalancerPath,
       value<std::string>(&overlayOptions_[kServerBalancerPath])->default_value("bin/rserver-balancer"),
       "The relative path from the RStudio installation directory, or absolute path where the custom load balancing script is located.")

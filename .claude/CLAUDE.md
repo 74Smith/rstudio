@@ -123,10 +123,10 @@ The C++ services are more complex and should always be built using the CMake bui
 
 ```bash
 # 1. Build all targets (wait for completion)
-/usr/local/bin/cmake --build /build --config Debug --target all -j 7 -- 
+/usr/local/bin/cmake --build /build --config Debug --target all -j $(nproc) -- 
 
 # 2. Install all targets (only after successful build)
-/usr/local/bin/cmake --build /build --config Debug --target install -j 7 -- 
+/usr/local/bin/cmake --build /build --config Debug --target install -j $(nproc) -- 
 
 # 3. Restart services (only after successful install)
 supervisorctl restart all

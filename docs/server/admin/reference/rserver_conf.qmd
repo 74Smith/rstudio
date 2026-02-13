@@ -231,15 +231,23 @@ Enforce the user limit as specified by the license. Suppresses any additional al
 Type: bool  
 Default: `0  `
   
-#### **resolve-load-balancer-nodes** 
+#### **resolve-load-balancer-nodes**
 {{< tier Workbench >}}
-  
-Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the IP address is in the CN/SAN.  
-  
-Type: bool  
+
+Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the IP address is in the CN/SAN.
+
+Type: bool
 Default: `0  `
-  
-#### **server-balancer-path** 
+
+#### **load-balancer-ip-type**
+{{< tier Workbench >}}
+
+Controls the IP address family used when resolving load balancer node hostnames. Accepted values are 'ipv4' (resolve only IPv4 addresses), 'ipv6' (resolve only IPv6 addresses), or 'any' (resolve both IPv4 and IPv6 addresses).
+
+Type: string
+Default: `ipv4  `
+
+#### **server-balancer-path**
 {{< tier Workbench >}}
   
 The relative path from the RStudio installation directory, or absolute path where the custom load balancing script is located.  

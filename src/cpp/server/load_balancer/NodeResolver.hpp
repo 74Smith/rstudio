@@ -26,15 +26,19 @@ namespace rstudio {
 namespace server {
 namespace load_balancer {
 
+constexpr const char* kIpTypeV4 = "ipv4";
+constexpr const char* kIpTypeV6 = "ipv6";
+constexpr const char* kIpTypeAny = "any";
+
 Cluster resolveCluster(const std::string& launcherPub, const std::string& launcherPem,
                        bool sslEnabled, bool verifySslCerts);
 core::Error resolveLauncherKeys(Cluster* pCluster);
 
 int getNextId(const std::vector<Node>& nodes);
 
-core::Error getDefaultHost(const Cluster& cluster, std::string* pHost, std::string* pIpv4=nullptr);
+core::Error getDefaultHost(const Cluster& cluster, std::string* pHost, std::string* pIp=nullptr);
 void getDefaultPort(const Cluster& cluster, std::string* pPort);
-core::Error resolveIpv4(Node* pNode, const std::string& logDesc);
+core::Error resolveIp(Node* pNode, const std::string& logDesc);
 
 Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText);
                

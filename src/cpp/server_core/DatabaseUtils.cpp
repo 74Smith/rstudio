@@ -27,6 +27,7 @@
 #include <boost/regex.hpp>
 
 #include <core/Database.hpp>
+#include <core/http/URL.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
 #include <core/http/URL.hpp>

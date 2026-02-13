@@ -312,7 +312,7 @@ void handleJsonStatus(std::vector<NodeStatus> nodeStatusList,
       nodeJson["id"] = node.id;
       nodeJson["clusterId"] = node.clusterId;
       nodeJson["host"] = node.host;
-      nodeJson["ipv4"] = node.ipv4;
+      nodeJson["ipv4"] = node.ip;
       nodeJson["port"] = node.port;
       nodeJson["lastSeen"] = node.lastSeen;
       nodeJson["reachable"] = nodeStatus.reachable;

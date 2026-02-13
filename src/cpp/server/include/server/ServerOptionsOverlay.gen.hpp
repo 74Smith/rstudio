@@ -55,6 +55,7 @@
 #define kServerLicenseWarningDays                    "license-warning-days"
 #define kStrictUsersEnforcement                      "strict-users-enforcement"
 #define kResolveLoadBalancerNodes                    "resolve-load-balancer-nodes"
+#define kLoadBalancerIpType                          "load-balancer-ip-type"
 #define kServerBalancerPath                          "server-balancer-path"
 #define kServerWorkspacesPath                        "server-workspaces-path"
 #define kWorkspacesWwwPath                           "workspaces-www-path"

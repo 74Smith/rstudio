@@ -400,6 +400,15 @@ private:
 
 std::string getJobEnvVar(const rstudio::job_launcher::impls::JobPtr pJob, const std::string envName);
 
+// Compare two IP address strings, ordering by address family preference.
+// When preferIpv6 is true, IPv6 addresses sort before IPv4; otherwise IPv4 sorts first.
+// Within the same family, addresses are sorted lexicographically.
+// Invalid addresses (that fail to parse) sort to the back.
+bool compareIpAddresses(const std::string& ip1, const std::string& ip2, bool preferIpv6);
+
+// Sort a vector of IP address strings by family preference then lexicographically.
+void sortIpAddresses(std::vector<std::string>& ipAddresses, bool preferIpv6);
+
 } // namespace client
 } // namespace job_launcher
 } // namespace rstudio

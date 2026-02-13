@@ -25,6 +25,7 @@
 #include <boost/regex.hpp>
 
 #include <core/Algorithm.hpp>
+#include <core/http/URL.hpp>
 #include <core/DateTime.hpp>
 #include <core/DistributedEvents.hpp>
 #include <core/FileSerializer.hpp>
@@ -343,7 +344,7 @@ Error Config::read(bool reloadingConfig)
                // note that we need to use the node we found in the cluster
                // (not the temporary node) since it will have the external
                // hostname
-               wwwHostName = clusterNode->host + ":" + clusterNode->port;
+               wwwHostName = core::http::URL::formatHostPort(clusterNode->host, clusterNode->port);
                LOG_INFO_MESSAGE("Load balanced node name configured from legacy nodes list: " + wwwHostName);
                break;
             }
@@ -737,7 +738,7 @@ std::set<std::string> Config::ipAddresses() const
    {
       for (const Node& node: nodes_)
       {
-         ipAddresses.insert(node.ipv4);
+         ipAddresses.insert(node.ip);
       }
    }
    END_LOCK_MUTEX
@@ -1130,12 +1131,12 @@ Error Config::initLocalNode(const std::string& wwwHostName, boost::shared_ptr<IC
       if (error)
          return error;
 
-      std::string originalIpv4 = localNode_.ipv4;
-      error = resolveIpv4(&localNode_, "resolving local node's load balanced info");
+      std::string originalIp = localNode_.ip;
+      error = resolveIp(&localNode_, "resolving local node's load balanced info");
 
       if (error)
       {
-         // if resolveIpv4 returned an error without updating the status on the node,
+         // if resolveIp returned an error without updating the status on the node,
          // update it to reflect a generic resolve failure
          if (localNode_.dbStatus == DbNodeStatus::Starting)
             localNode_.dbStatus = DbNodeStatus::FailedToResolve;
@@ -1143,16 +1144,16 @@ Error Config::initLocalNode(const std::string& wwwHostName, boost::shared_ptr<IC
          return error;
       }
 
-      if (originalIpv4 != localNode_.ipv4)
+      if (originalIp != localNode_.ip)
       {
-         Error error = execAndProcessQuery(dbConnection, updateNodeIpv4(&localNode_));
+         Error error = execAndProcessQuery(dbConnection, updateNodeIp(&localNode_));
          if (error)
          {
             // We only log the error message here instead of returning it so the server will still
             // come online. This node will pass its correct IP to any servers already Online. 
             error.addProperty("description",
                               "Could not update IP address for node " + localNode_.id +
-                              " from " + originalIpv4 + " to " + localNode_.ipv4);
+                              " from " + originalIp + " to " + localNode_.ip);
             LOG_ERROR(error);
          }
       }
@@ -1180,7 +1181,7 @@ bool Config::localNodeInitialized(const std::string& wwwHostName, boost::shared_
       if (nodes.size() > 1)
       {
          LOG_WARNING_MESSAGE("Attempted to read node with with address " +
-                             node.host + ":" + node.port +
+                             core::http::URL::formatHostPort(node.host, node.port) +
                              ", and found multiple nodes in database. Using first node ID " +
                              localNode_.id);
       }
@@ -1411,7 +1412,7 @@ bool Config::findNodeForJobEndpoint(const session_proxy::overlay::SessionJobInfo
       {
          for (rstudio::job_launcher::client::SessionEndpoint endpoint : jobInfo.endpoints)
          {
-            if (node.host == endpoint.host || node.ipv4 == endpoint.host)
+            if (node.host == endpoint.host || node.ip == endpoint.host)
             {
                *pNode = node;
                found = true;
@@ -1435,7 +1436,7 @@ bool Config::findNodeForHost(const std::string& host, Node* pNode)
    {
       for(const Node& node : nodes_)
       {
-         if (node.host == host || node.ipv4 == host)
+         if (node.host == host || node.ip == host)
          {
             *pNode = node;
             found = true;

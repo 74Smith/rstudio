@@ -174,6 +174,12 @@
             "description": "Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the IP address is in the CN/SAN."
          },
          {
+            "name": {"constant": "kLoadBalancerIpType", "value": "load-balancer-ip-type"},
+            "type": "string",
+            "defaultValue": "ipv4",
+            "description": "Controls the IP address family used when resolving load balancer node hostnames. Accepted values are 'ipv4' (resolve only IPv4 addresses), 'ipv6' (resolve only IPv6 addresses), or 'any' (resolve both IPv4 and IPv6 addresses)."
+         },
+         {
             "name": {"constant": "kServerBalancerPath", "value": "server-balancer-path"},
             "type": "string",
             "defaultValue": "bin/rserver-balancer",

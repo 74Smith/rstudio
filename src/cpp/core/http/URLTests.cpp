@@ -121,6 +121,7 @@ TEST(HttpTest, CanParseIPv6LoopbackDefaultPort)
    EXPECT_EQ("80", url.portStr());
    EXPECT_EQ(80, url.port());
    EXPECT_EQ("/path", url.path());
+   EXPECT_EQ("[::1]:80", url.hostWithPort());
 }
 
 TEST(HttpTest, CanParseIPv6LoopbackWithPort)
@@ -133,6 +134,7 @@ TEST(HttpTest, CanParseIPv6LoopbackWithPort)
    EXPECT_EQ("9443", url.portStr());
    EXPECT_EQ(9443, url.port());
    EXPECT_EQ("/path", url.path());
+   EXPECT_EQ("[::1]:9443", url.hostWithPort());
 }
 
 TEST(HttpTest, CanParseIPv6FullAddressWithPortAndQuery)
@@ -145,6 +147,7 @@ TEST(HttpTest, CanParseIPv6FullAddressWithPortAndQuery)
    EXPECT_EQ("8080", url.portStr());
    EXPECT_EQ(8080, url.port());
    EXPECT_EQ("/path?query=1", url.path());
+   EXPECT_EQ("[2001:db8::1]:8080", url.hostWithPort());
 }
 
 TEST(HttpTest, CanParseIPv4MappedIPv6Address)
@@ -157,12 +160,15 @@ TEST(HttpTest, CanParseIPv4MappedIPv6Address)
    EXPECT_EQ("3000", url.portStr());
    EXPECT_EQ(3000, url.port());
    EXPECT_EQ("/", url.path());
+   EXPECT_EQ("[::ffff:192.168.1.1]:3000", url.hostWithPort());
 }
 
 TEST(HttpTest, FormatHostPortIPv4)
 {
    EXPECT_EQ("192.168.1.1:8080", URL::formatHostPort("192.168.1.1", "8080"));
    EXPECT_EQ("example.com:443", URL::formatHostPort("example.com", "443"));
+   EXPECT_EQ("localhost:3000", URL::formatHostPort("localhost", "3000"));
+   EXPECT_EQ("server1.example.com:8787", URL::formatHostPort("server1.example.com", "8787"));
 }
 
 TEST(HttpTest, FormatHostPortBareIPv6)
@@ -182,6 +188,9 @@ TEST(HttpTest, FormatAddress)
    EXPECT_EQ("http://192.168.1.1:80", URL::formatAddress("http", "192.168.1.1", "80"));
    EXPECT_EQ("https://[::1]:443", URL::formatAddress("https", "::1", "443"));
    EXPECT_EQ("http://[2001:db8::1]:8080", URL::formatAddress("http", "2001:db8::1", "8080"));
+   EXPECT_EQ("http://localhost:8787", URL::formatAddress("http", "localhost", "8787"));
+   EXPECT_EQ("https://[::1]:9443", URL::formatAddress("https", "::1", "9443"));
+   EXPECT_EQ("http://[2001:db8::1]:80", URL::formatAddress("http", "2001:db8::1", "80"));
 }
 
 TEST(HttpTest, CanCompleteIPv6Urls)

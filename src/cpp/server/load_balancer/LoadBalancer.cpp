@@ -463,7 +463,7 @@ json::Object nodeAsJson(const Node& node)
    json::Object obj;
    obj["id"] = node.id;
    obj["host"] = node.host;
-   obj["ipv4"] = node.ipv4;
+   obj["ipv4"] = node.ip;
    obj["port"] = node.port;
    obj["lastSeen"] = node.lastSeen;
    obj["status"] = node.getDbStatus();
@@ -726,35 +726,54 @@ bool proxyJobSessionRpcRequest(boost::shared_ptr<http::Request> pSessionRequest,
    return proxySessionRpcRequest(pServerRequest, sessionId, username, onResponse, onError);
 }
 
+std::vector<std::string> extractForwardedIps(const std::string& forwarded)
+{
+   std::vector<std::string> ips;
+
+   // Match RFC 7239 "for=" directive with either:
+   //   Group 1: bare IPv4 address (for=192.0.2.60)
+   //   Group 2: bracketed IPv6 address with optional quotes and optional port
+   //            (for="[2001:db8::1]" or for=[2001:db8::1] or for="[2001:db8::1]:8787")
+   boost::regex forRegex("for=(?:(\\d+\\.\\d+\\.\\d+\\.\\d+)|\"?\\[([^\\]]+)\\](?::\\d+)?\"?)");
+   boost::smatch matches;
+
+   std::string::const_iterator start = forwarded.begin();
+   std::string::const_iterator end = forwarded.end();
+   while (boost::regex_search(start, end, matches, forRegex))
+   {
+      if (matches[1].matched)
+         ips.push_back(matches[1]);
+      else if (matches[2].matched)
+         ips.push_back(matches[2]);
+
+      start = matches[0].second;
+   }
+
+   return ips;
+}
+
 bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Response> pResponse)
 {
    std::string originator = pRequest->forwarded();
    std::vector<Node> nodes = config().nodes();
-   std::string ip;
 
-   // regexes for different types of addresses
-   boost::regex ipRegex("for=(\\d+\\.\\d+\\.\\d+\\.\\d+)");
-   boost::smatch matches;
+   std::vector<std::string> ips = extractForwardedIps(originator);
 
-   std::string::const_iterator start = originator.begin();
-   std::string::const_iterator end = originator.end();
-   while (boost::regex_search(start, end, matches, ipRegex))
+   for (const std::string& ip : ips)
    {
-      std::string ip = matches[1];
-   
       // Accept messages from ourselves
       if (ip == "127.0.0.1" || ip == "::1")
          return true;
-   
+
       // Otherwise, first search our list of known nodes for the request's IP
       auto it = std::find_if(nodes.begin(), nodes.end(),
-                             [ip](const Node& value)
-                             { return value.ipv4 == ip; });
+                             [&ip](const Node& value)
+                             { return value.ip == ip; });
       if (it != nodes.end())
       {
          return true;
       }
-   
+
       // If we didn't find it, reread the nodes from the internal database and search the list again
       Error error = config().rereadNodes(&nodes);
       if (error)
@@ -765,13 +784,12 @@ bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Respon
       }
 
       it = std::find_if(nodes.begin(), nodes.end(),
-                        [ip](const Node& value)
-                        { return value.ipv4 == ip; });
+                        [&ip](const Node& value)
+                        { return value.ip == ip; });
       if (it != nodes.end())
       {
          return true;
       }
-      start = matches[0].second;
    }
    LOG_ERROR_MESSAGE("Attempt to validate request with Forwarded header: " + originator + " to " +
                      pRequest->debugInfo() + " failed. The request's IP could not be verified." );
@@ -993,11 +1011,11 @@ void handleDistributedEvent(const DistributedEvent& event)
    if (event.type() == DistEvtServerNodeUpdate)
    {
       LOG_INFO_MESSAGE("Received node update distributed event");
-      std::string id, host, ipv4, port, lastSeen, status;
+      std::string id, host, ip, port, lastSeen, status;
       Error error = json::readObject(data,
                                      "id", id,
                                      "host", host,
-                                     "ipv4", ipv4,
+                                     "ipv4", ip,
                                      "port", port,
                                      "lastSeen", lastSeen,
                                      "status", status);
@@ -1007,7 +1025,7 @@ void handleDistributedEvent(const DistributedEvent& event)
          return;
       }
 
-      Node node(id, host, ipv4, port, lastSeen, status);
+      Node node(id, host, ip, port, lastSeen, status);
       config().readNodeUpdate(node);
 
       syncLauncherLoadBalancerNodeState();

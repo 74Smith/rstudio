@@ -122,7 +122,7 @@ Error readNodes(const std::string& host,
       node.clusterId = getRowStringValue(row, kNodeClusterId);
       node.host = getRowStringValue(row, kNodeHost);
       node.port = getRowStringValue(row, kNodePort);
-      node.ipv4 = getRowStringValue(row, kNodeIpv4);
+      node.ip = getRowStringValue(row, kNodeIpv4);
       node.lastSeen = getRowStringValue(row, kNodeLastSeen);
       node.setDbStatus(getRowStringValue(row, kNodeStatus));
       
@@ -277,7 +277,7 @@ std::string insertNodeSQL(const Node& node)
                                      node.clusterId + "', '" +
                                      node.host + "', '" +
                                      node.port + "', '" +
-                                     node.ipv4 + "', '" +
+                                     node.ip + "', '" +
                                      node.lastSeen + "', '" +
                                      node.getDbStatus() + "')");
 }
@@ -341,11 +341,11 @@ std::string selectNodeSQL(const std::string& host,
    return query;
 }
 
-std::string updateNodeIpv4(Node* pNode)
+std::string updateNodeIp(Node* pNode)
 {
    resolveNodeLastSeen(pNode);
    std::string query("UPDATE " + kNodeTable +
-                     " SET " + kNodeIpv4 + " = '" + pNode->ipv4 + "', " +
+                     " SET " + kNodeIpv4 + " = '" + pNode->ip + "', " +
                                kNodeLastSeen + " = '" + pNode->lastSeen + "'" +
                      " WHERE " + kNodeId + " = '" + pNode->id + "' ");
    return query;

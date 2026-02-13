@@ -553,7 +553,7 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
                                  const rstudio::job_launcher::client::SessionEndpoint& endpoint)
 {
    LOG_DEBUG_MESSAGE("--- launcher proxy response from: " +
-                     endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + pContext->request()->debugInfoFinal() +
+                     core::http::URL::formatAddress(endpoint.protocol, endpoint.host, endpoint.port) + pContext->request()->debugInfoFinal() +
                      " with status: " + std::to_string(response.statusCode()) + " - " + response.statusMessage());
 
    // cache the endpoint for this particular session so future requests
@@ -808,10 +808,10 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
 
    // proxy the request
    emitConnectionStatusInfo(pContext,
-                            "Connecting to session at " + endpoint.host + ":" + endpoint.port);
+                            "Connecting to session at " + core::http::URL::formatHostPort(endpoint.host, endpoint.port));
 
    LOG_DEBUG_MESSAGE("- Start proxy to launcher endpoint: " +
-                     endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port +
+                     core::http::URL::formatAddress(endpoint.protocol, endpoint.host, endpoint.port) +
                      pContext->request()->debugInfo() + (isAsync ? " (async)" : "") + (isLocal ? " (local)" : ""));
 
    boost::shared_ptr<http::ChunkProxy> chunkProxy;
@@ -840,7 +840,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
       if (pSessionEndpoints->size() != 0)
       {
          LOG_DEBUG_MESSAGE("--- Error from launcher endpoint (retrying): " +
-                           endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + 
+                           core::http::URL::formatAddress(endpoint.protocol, endpoint.host, endpoint.port) +
                            " error: " + error.getSummary());
 
          proxyToLauncherEndpoints(pContext, pSessionEndpoints, errorHandler);
@@ -848,7 +848,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
       else
       {
          LOG_DEBUG_MESSAGE("--- Final error from launcher endpoint: " +
-                           endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + 
+                           core::http::URL::formatAddress(endpoint.protocol, endpoint.host, endpoint.port) +
                            " error: " + error.getSummary());
 
          errorHandler(error);
@@ -1564,7 +1564,7 @@ void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,
       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
                new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
 
-      LOG_DEBUG_MESSAGE("Proxy to launcher session with cached endpoint: " + sessionEndpoint.protocol + "://" + sessionEndpoint.host + ":" + sessionEndpoint.port + "/" + pContext->request()->debugInfo());
+      LOG_DEBUG_MESSAGE("Proxy to launcher session with cached endpoint: " + core::http::URL::formatAddress(sessionEndpoint.protocol, sessionEndpoint.host, sessionEndpoint.port) + "/" + pContext->request()->debugInfo());
 
       implicitlyProxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
    }
@@ -3005,7 +3005,7 @@ bool proxyLocalhostRequest(
                                                                      boost::posix_time::time_duration(boost::posix_time::pos_infin) :
                                                                      boost::posix_time::seconds(connectionTimeout);
           // set the host
-          pRequest->setHost(sessionEndpoint.host + ":" + proxyPort);
+          pRequest->setHost(core::http::URL::formatHostPort(sessionEndpoint.host, proxyPort));
 
           // set the proxying port so the session proxy knows where to forward the request
           pRequest->setHeader(kRStudioSessionProxyPort, port);
@@ -3015,7 +3015,7 @@ bool proxyLocalhostRequest(
           boost::shared_ptr<http::IAsyncClient> pClient;
           if (isSessionSslEnabled(context.scope.isVSCode()))
           {
-             LOG_DEBUG_MESSAGE("Proxy request: " + (*pRequest).debugInfo() + " to localhost port of https://" + sessionEndpoint.host + ":" + proxyPort);
+             LOG_DEBUG_MESSAGE("Proxy request: " + (*pRequest).debugInfo() + " to localhost port of " + core::http::URL::formatAddress("https", sessionEndpoint.host, proxyPort));
              pClient.reset(new server_core::http::LocalhostAsyncClientSsl(ptrConnection->ioContext(),
                                                                           sessionEndpoint.host,
                                                                           proxyPort,
@@ -3027,7 +3027,7 @@ bool proxyLocalhostRequest(
           }
           else
           {
-             LOG_DEBUG_MESSAGE("Proxy request: " + (*pRequest).debugInfo() + " to localhost port of http://" + sessionEndpoint.host + ":" + proxyPort);
+             LOG_DEBUG_MESSAGE("Proxy request: " + (*pRequest).debugInfo() + " to localhost port of " + core::http::URL::formatAddress("http", sessionEndpoint.host, proxyPort));
              pClient.reset(new server_core::http::LocalhostAsyncClient(ptrConnection->ioContext(),
                                                                        sessionEndpoint.host,
                                                                        proxyPort,

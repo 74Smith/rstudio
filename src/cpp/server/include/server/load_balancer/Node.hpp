@@ -23,6 +23,7 @@
 #include <boost/foreach.hpp>
 
 #include <core/StringUtils.hpp>
+#include <core/http/URL.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <shared_core/DateTime.hpp>
 
@@ -120,29 +121,46 @@ struct Node
    {
    }
 
-   Node(const std::string& host, const std::string& ipv4, const std::string& port)
-      : host(host), ipv4(ipv4), port(port)
+   Node(const std::string& host, const std::string& ip, const std::string& port)
+      : host(host), ip(ip), port(port)
    {
    }
 
-   Node(const std::string& id, const std::string& host, const std::string& ipv4,
+   Node(const std::string& id, const std::string& host, const std::string& ip,
         const std::string& port, const std::string& lastSeen, const std::string& statusString)
-      : id(id), host(host), ipv4(ipv4), port(port), lastSeen(lastSeen)
+      : id(id), host(host), ip(ip), port(port), lastSeen(lastSeen)
    {
       setDbStatus(statusString);
    }
 
    Node(const std::string& node)
    {
-      size_t idx = node.find(':');
-      if (idx != std::string::npos)
+      if (!node.empty() && node[0] == '[')
       {
-         host = node.substr(0, idx);
-         port = node.substr(idx+1);
+         size_t bracket = node.find(']');
+         if (bracket != std::string::npos)
+         {
+            host = node.substr(1, bracket - 1);
+            if (bracket + 1 < node.size() && node[bracket + 1] == ':')
+               port = node.substr(bracket + 2);
+         }
+         else
+         {
+            host = node;
+         }
       }
       else
       {
-         host = node;
+         size_t idx = node.find(':');
+         if (idx != std::string::npos)
+         {
+            host = node.substr(0, idx);
+            port = node.substr(idx + 1);
+         }
+         else
+         {
+            host = node;
+         }
       }
    }
 
@@ -155,8 +173,8 @@ struct Node
    // The node's host, either a hostname (e.g. server1.corpname.com) or a raw IP
    std::string host;
 
-   // The node's IP address (currently ipv4 only)
-   std::string ipv4;
+   // The node's resolved IP address
+   std::string ip;
 
    // The node's TCP port (e.g., 8787)
    std::string port;
@@ -174,7 +192,7 @@ struct Node
       if (empty())
          return std::string();
       else
-         return host + ":" + port;
+         return core::http::URL::formatHostPort(host, port);
    }
 
    std::string toDebugString() const
@@ -184,7 +202,7 @@ struct Node
 
    bool operator==(const Node& other) const
    {
-      if (ipv4.empty() || other.ipv4.empty())
+      if (ip.empty() || other.ip.empty())
       {
          // if we haven't resolved both nodes, compare based on the address/host
          return host == other.host &&
@@ -192,7 +210,7 @@ struct Node
       }
 
       // if both nodes are resolved, compare IP addresses directly
-      return ipv4 == other.ipv4 &&
+      return ip == other.ip &&
              port == other.port;
    }
 
@@ -334,8 +352,8 @@ struct NodeStatus
 inline std::ostream& operator<<(std::ostream& os, const NodeStatus& status)
 {
    os << status.node.toString();
-   if (!status.node.ipv4.empty() && status.node.host != status.node.ipv4)
-      os << " - " << status.node.ipv4;
+   if (!status.node.ip.empty() && status.node.host != status.node.ip)
+      os << " - " << status.node.ip;
    if (!status.reachable)
       os << " (unreachable)";
    else if (!status.online)

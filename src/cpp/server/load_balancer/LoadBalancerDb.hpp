@@ -69,7 +69,7 @@ std::string selectNodeSQL(const std::string& host,
                           const std::string& port,
                           const std::string& status);
 
-std::string updateNodeIpv4(Node* pNode);
+std::string updateNodeIp(Node* pNode);
 std::string updateNodeStatusSQL(Node* pNode);
 
 Error verifyConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pConnection, const std::string& message);

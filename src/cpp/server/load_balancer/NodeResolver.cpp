@@ -88,24 +88,24 @@ void getDefaultPort(const Cluster& cluster, std::string* pPort)
 
 Error getDefaultHost(const Cluster& cluster,
                      std::string* pHost,
-                     std::string* pIpv4)
+                     std::string* pIp)
 {
    // When a host is not explicitly defined, we need to do some guess work
    // to determine the address other nodes can reach us at
 
    // First check if wwwAddress and wwwRootPath have been set
    *pHost = server::options().wwwAddress();
-   if (*pHost != "0.0.0.0")
+   if (*pHost != "0.0.0.0" && *pHost != "::")
    {
       if (server::options().wwwRootPath() != kRequestDefaultRootPath)
          pHost->append(server::options().wwwRootPath());
-      if (pIpv4 != nullptr)
+      if (pIp != nullptr)
       {
          Node node;
          node.host = *pHost;
          getDefaultPort(cluster, &node.port);
-         resolveIpv4(&node, "Failed to resolve address for load balanced node using default for missing www-host-name when configured with www-address: " + *pHost);
-         *pIpv4 = node.ipv4;
+         resolveIp(&node, "Failed to resolve address for load balanced node using default for missing www-host-name when configured with www-address: " + *pHost);
+         *pIp = node.ip;
       }
       std::string port;
       getDefaultPort(cluster, &port);
@@ -123,12 +123,12 @@ Error getDefaultHost(const Cluster& cluster,
       Node node;
       node.host = hostname;
       getDefaultPort(cluster, &node.port);
-      Error error = resolveIpv4(&node, "Unable to resolve ip-address for system hostname: " + hostname + " - in default check for missing www-host-name. Using system ip-address. ");
+      Error error = resolveIp(&node, "Unable to resolve ip-address for system hostname: " + hostname + " - in default check for missing www-host-name. Using system ip-address. ");
       if (!error)
       {
          *pHost = hostname;
-         if (pIpv4 != nullptr)
-            *pIpv4 = node.ipv4;
+         if (pIp != nullptr)
+            *pIp = node.ip;
          LOG_INFO_MESSAGE("Load balancer default for missing www-host-name using system hostname: " + *pHost + ":" + node.port);
          return Success();
       }
@@ -136,7 +136,7 @@ Error getDefaultHost(const Cluster& cluster,
 
    // TODO: If using SSL, attempt to resolve the hostname from the installed certificate
    
-   // Iterate over raw IP addresses and choose first IPv4 non-local
+   // Iterate over raw IP addresses and choose first non-local
 
    std::vector<core::system::posix::IpAddress> addresses;
    Error error = core::system::ipAddresses(&addresses);
@@ -147,17 +147,24 @@ Error getDefaultHost(const Cluster& cluster,
       return error;
    }
 
+   std::string ipType = getServerStringOption(kLoadBalancerIpType);
    for (const core::system::posix::IpAddress& ip : addresses)
    {
       // TODO: Do we need to pass and check 'ec' here?
-      boost::asio::ip::address address =
-          boost::asio::ip::make_address(ip.Address);
-      if (address.is_v4() && !address.is_loopback() && !address.is_multicast())
+      boost::asio::ip::address address = boost::asio::ip::make_address(ip.Address);
+      
+      // skip addresses that don't match the configured IP family
+      if (ipType == kIpTypeV6 && !address.is_v6())
+         continue;
+      if (ipType == kIpTypeV4 && !address.is_v4())
+         continue;
+
+      if (!address.is_loopback() && !address.is_multicast())
       {
          *pHost = ip.Address;
-         if (pIpv4 != nullptr)
+         if (pIp != nullptr)
          {
-            *pIpv4 = ip.Address;
+            *pIp = ip.Address;
          }
          std::string port;
          getDefaultPort(cluster, &port);
@@ -167,14 +174,22 @@ Error getDefaultHost(const Cluster& cluster,
    return Success();
 }
 
-Error resolveIpv4(Node* pNode, const std::string& logDesc)
+Error resolveIp(Node* pNode, const std::string& logDesc)
 {
    using namespace boost::asio::ip;
    boost::asio::io_context ioContext;
    tcp::resolver resolver(ioContext);
 
    boost::system::error_code ec;
-   auto results = resolver.resolve(tcp::v4(), pNode->host, pNode->port, ec);
+   std::string ipType = getServerStringOption(kLoadBalancerIpType);
+
+   tcp::resolver::results_type results;
+   if (ipType == kIpTypeV6)
+      results = resolver.resolve(tcp::v6(), pNode->host, pNode->port, ec);
+   else if (ipType == kIpTypeAny)
+      results = resolver.resolve(pNode->host, pNode->port, ec);
+   else
+      results = resolver.resolve(tcp::v4(), pNode->host, pNode->port, ec);
    if (ec)
    {
       pNode->dbStatus = DbNodeStatus::FailedToResolve;
@@ -219,7 +234,7 @@ Error resolveIpv4(Node* pNode, const std::string& logDesc)
                               "' to '" + endpointAddress + "'");
   
             // Save the resolved IP
-            pNode->ipv4 = endpointAddress;
+            pNode->ip = endpointAddress;
             if (getServerBoolOption(kResolveLoadBalancerNodes))
             {
                // If enabled by preference, use the resolved form of the
@@ -259,7 +274,7 @@ Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText)
    {
       // resolve host before setting any variables so if we fail, an empty node
       // is returned
-      Error error = getDefaultHost(cluster, &node.host, &node.ipv4);
+      Error error = getDefaultHost(cluster, &node.host, &node.ip);
       if (error)
       {
          node.dbStatus = DbNodeStatus::FailedToResolve;
@@ -271,39 +286,57 @@ Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText)
    }
    else
    {
-      // regexes for different types of addresses
-      boost::regex reHost("([^:]+)(:\\d+)?");
-      boost::regex reIP("(\\d+\\.\\d+\\.\\d+\\.\\d+)(:\\d+)?");
-
-      // look for ip first
-      boost::smatch matches;
-
-      if (boost::regex_match(nodeText, matches, reIP))
+      // IPv6 bracketed address: [addr] or [addr]:port
+      if (nodeText[0] == '[')
       {
-         // ip and host are the same in this case
-         node.host = matches[1];
-         node.ipv4 = matches[1];
-         if (matches[2].matched)
-            node.port = std::string(matches[2]).substr(1);
+         size_t bracket = nodeText.find(']');
+         if (bracket != std::string::npos)
+         {
+            node.host = nodeText.substr(1, bracket - 1);
+            if (bracket + 1 < nodeText.size() && nodeText[bracket + 1] == ':')
+               node.port = nodeText.substr(bracket + 2);
+         }
+         else
+         {
+            node.host = nodeText;
+         }
       }
-      // now look for host
-      else if (boost::regex_match(nodeText, matches, reHost))
+      else
       {
-         // get the host and port
-         node.host = matches[1];
-         if (matches[2].matched)
-            node.port = std::string(matches[2]).substr(1);
+         // regexes for different types of addresses
+         boost::regex reHost("([^:]+)(:\\d+)?");
+         boost::regex reIP("(\\d+\\.\\d+\\.\\d+\\.\\d+)(:\\d+)?");
+
+         // look for ip first
+         boost::smatch matches;
+
+         if (boost::regex_match(nodeText, matches, reIP))
+         {
+            // ip and host are the same in this case
+            node.host = matches[1];
+            node.ip = matches[1];
+            if (matches[2].matched)
+               node.port = std::string(matches[2]).substr(1);
+         }
+         // now look for host
+         else if (boost::regex_match(nodeText, matches, reHost))
+         {
+            // get the host and port
+            node.host = matches[1];
+            if (matches[2].matched)
+               node.port = std::string(matches[2]).substr(1);
+         }
       }
    }
 
    if (node.port.empty())
       getDefaultPort(cluster, &node.port);
 
-   if (node.ipv4.empty())
+   if (node.ip.empty())
    {
       // do a DNS lookup on it so we can route traffic to/from the node
       // without incurring a lookup every time
-      resolveIpv4(&node, "Failed to resolve load balanced cluster node");
+      resolveIp(&node, "Failed to resolve load balanced cluster node");
    }
 
    node.id = std::to_string(id);

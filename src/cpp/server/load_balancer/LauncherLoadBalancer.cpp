@@ -18,6 +18,7 @@
 #include <atomic>
 
 #include <core/ExponentialBackoff.hpp>
+#include <core/http/URL.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
 #include <core/system/Crypto.hpp>
@@ -373,7 +374,7 @@ std::string getJobDebugInfo(const session_proxy::overlay::SessionJobInfo& jobInf
    {
       if (!first)
          result += ", ";
-      result += endpoint.host + ":" + endpoint.port;
+      result += core::http::URL::formatHostPort(endpoint.host, endpoint.port);
       first = false;
    }
    return result;

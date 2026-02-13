@@ -52,6 +52,7 @@ core::Error initialize();
 void stopNode();
 core::Error deleteNode(const std::string& nodeId);
 
+std::vector<std::string> extractForwardedIps(const std::string& forwarded);
 bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Response> pResponse);
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                     const core::r_util::SessionContext& context);
