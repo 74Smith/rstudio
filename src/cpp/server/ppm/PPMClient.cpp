@@ -228,7 +228,7 @@ core::Result<std::vector<Repo>> PPMClient::listRepos(const std::string type) con
    getRequest.setUri(url_.absoluteURL() + "/__api__/repos?type=" + type);
    getRequest.setHeader("Content-Type", "application/json");
    getRequest.setHeader("Accept", "application/json");
-   getRequest.setHeader("Host", url_.hostname() + ":" + std::to_string(url_.port()));
+   getRequest.setHeader("Host", url_.hostWithPort());
 
    if (authKeyPath_)
    {

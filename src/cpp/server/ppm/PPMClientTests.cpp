@@ -223,6 +223,44 @@ TEST(PPMClientTest, HandlesNonExistentAuthKeyPath)
    EXPECT_TRUE(result);
 }
 
+TEST(PPMClientTest, IPv6HostHeader)
+{
+   const core::http::URL url("http://[::1]:8080");
+   const std::string& emptyBody = kEmptyRepoJson;
+
+   PPMClient ppmClient(
+      [&](const http::Request& request, http::Response* response)
+      {
+         EXPECT_EQ("[::1]:8080", request.headerValue("Host"));
+
+         response->setStatusCode(http::status::Ok);
+         response->setBody(emptyBody);
+         return Success();
+      }, url);
+
+   core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
+   EXPECT_TRUE(result);
+}
+
+TEST(PPMClientTest, IPv6FullAddressHostHeader)
+{
+   const core::http::URL url("https://[2001:db8::1]:9443/api");
+   const std::string& emptyBody = kEmptyRepoJson;
+
+   PPMClient ppmClient(
+      [&](const http::Request& request, http::Response* response)
+      {
+         EXPECT_EQ("[2001:db8::1]:9443", request.headerValue("Host"));
+
+         response->setStatusCode(http::status::Ok);
+         response->setBody(emptyBody);
+         return Success();
+      }, url);
+
+   core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
+   EXPECT_TRUE(result);
+}
+
 } // namespace ppm
 } // namespace server
 } // namespace rstudio

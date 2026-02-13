@@ -99,18 +99,7 @@ void sendApiLaunchSession(boost::shared_ptr<core::http::AsyncConnection> pConnec
                                         proxyResult, _1, _2, _3, _4), startHooks, stopHooks, environment, openFile);
 }
 
-std::string getRootPrefix(const core::http::Request& request)
-{
-   // The protocol:://host of the external request accessing the api
-   core::http::URL url(request.proxiedUri());
-   std::string rootPrefix = url.protocol() + "://" + url.hostname();
-   if (url.port() != 80 && url.port() != 443)
-      rootPrefix += ":" + std::to_string(url.port());
-
-   return rootPrefix;
-}
-
-void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, 
+void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                                  const json::Value& launchParams,
                                  bool hasLaunchParams,
                                  const std::string& username,
@@ -150,7 +139,7 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
 
    json::Object proxyResult = proxyVal.getObject();
 
-   std::string rootPrefix = getRootPrefix(ptrConnection->request());
+   std::string rootPrefix = rootPrefixFromUrl(ptrConnection->request().proxiedUri());
 
    std::string sessionUrl, sessionId, projectId;
    error = json::readObject(proxyResult, 
@@ -181,8 +170,15 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
    }
 }
 
-} // anon namespace 
+} // anon namespace
 
+std::string rootPrefixFromUrl(const std::string& urlStr)
+{
+   core::http::URL url(urlStr);
+   if (url.port() != 80 && url.port() != 443)
+      return core::http::URL::formatAddress(url.protocol(), url.hostname(), url.portStr());
+   return core::http::URL::formatAddress(url.protocol(), url.hostname());
+}
 
 void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {

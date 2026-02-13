@@ -193,6 +193,23 @@ TEST(HttpTest, FormatAddress)
    EXPECT_EQ("http://[2001:db8::1]:80", URL::formatAddress("http", "2001:db8::1", "80"));
 }
 
+TEST(HttpTest, FormatHost)
+{
+   EXPECT_EQ("192.168.1.1", URL::formatHost("192.168.1.1"));
+   EXPECT_EQ("localhost", URL::formatHost("localhost"));
+   EXPECT_EQ("[::1]", URL::formatHost("::1"));
+   EXPECT_EQ("[2001:db8::1]", URL::formatHost("2001:db8::1"));
+   EXPECT_EQ("[::1]", URL::formatHost("[::1]"));
+}
+
+TEST(HttpTest, FormatAddressWithoutPort)
+{
+   EXPECT_EQ("http://192.168.1.1", URL::formatAddress("http", "192.168.1.1"));
+   EXPECT_EQ("https://localhost", URL::formatAddress("https", "localhost"));
+   EXPECT_EQ("http://[::1]", URL::formatAddress("http", "::1"));
+   EXPECT_EQ("https://[2001:db8::1]", URL::formatAddress("https", "2001:db8::1"));
+}
+
 TEST(HttpTest, CanCompleteIPv6Urls)
 {
    EXPECT_EQ("http://[::1]/foo", URL::complete("http://[::1]", "foo"));

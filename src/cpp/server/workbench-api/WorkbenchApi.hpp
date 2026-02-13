@@ -119,6 +119,8 @@ core::json::Object getVersionJson();
  */
 core::Result<core::json::Object> convertJobToPwbSupervisor(const core::json::Object& job, const std::string& requestUser, bool isAudited = false);
 
+std::string rootPrefixFromUrl(const std::string& urlStr);
+
 void initializeUserModel(boost::asio::io_context& ioContext);
 
 void handleUserJobStatusEvent(const std::string& username);

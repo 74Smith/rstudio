@@ -297,8 +297,8 @@ Error invokeServerRpc(
    {
       // not a valid url - we assume this is just a hostname or IP address
       std::string tcpPort = options().getOverlayOption(kRServerTcpPort);
-      LOG_DEBUG_MESSAGE("Invoking rserver RPC '" + endpoint + "' on host " + 
-         serverAddress + ":" + tcpPort);
+      LOG_DEBUG_MESSAGE("Invoking rserver RPC '" + endpoint + "' on host " +
+         core::http::URL::formatHostPort(serverAddress, tcpPort));
       return socket_rpc::invokeRpc(
          serverAddress, 
          tcpPort, 
@@ -347,8 +347,8 @@ void invokeServerRpcAsync(
    {
       // not a valid url - we assume this is just a hostname or IP address
       std::string tcpPort = options().getOverlayOption(kRServerTcpPort);
-      LOG_DEBUG_MESSAGE("Invoking async rserver RPC '" + endpoint + "' on host " + 
-         serverAddress + ":" + tcpPort);
+      LOG_DEBUG_MESSAGE("Invoking async rserver RPC '" + endpoint + "' on host " +
+         core::http::URL::formatHostPort(serverAddress, tcpPort));
       return socket_rpc::invokeRpcAsync(ioContext,
                                         serverAddress,
                                         tcpPort,

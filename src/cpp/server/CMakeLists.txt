@@ -593,6 +593,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      runtimes/RuntimeJsonTests.cpp
      runtimes/RuntimeStoreTests.cpp
      vscode/VSCodeTests.cpp
+     workbench-api/RootPrefixTests.cpp
      auth/ServerAuthHandlerOverlayTests.cpp
   )
 

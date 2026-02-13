@@ -227,6 +227,10 @@ void initializeClusterCache(const std::string& username);
 boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>
 createLauncherClient(boost::asio::io_context& ioContext);
 
+std::string formatCallbackAddress(const std::string& rawAddress,
+                                  bool sslEnabled,
+                                  const std::string& defaultPort);
+
 void addRpcEnvVars(const core::http::Cookie& rpcCookie,
                    core::system::Options& env);
 

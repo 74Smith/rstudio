@@ -3483,6 +3483,28 @@ createLauncherClient(boost::asio::io_context& ioContext)
    }
 }
 
+std::string formatCallbackAddress(const std::string& rawAddress,
+                                  bool sslEnabled,
+                                  const std::string& defaultPort)
+{
+   std::string addr = rawAddress;
+   if (addr.rfind("http", 0) != 0)
+   {
+      std::string scheme = sslEnabled ? "https://" : "http://";
+      if (addr.find(':') != std::string::npos && addr[0] != '[')
+         addr = scheme + "[" + addr + "]";
+      else
+         addr.insert(0, scheme);
+   }
+   const boost::regex urlRegex(R"(https?://(\[[^\]]+\]|[^/:]+)(:[0-9]+)?(/.*)?)");
+   boost::smatch match;
+   if (!boost::regex_match(addr, match, urlRegex) || !match[2].matched)
+   {
+      addr.append(":" + defaultPort);
+   }
+   return addr;
+}
+
 void addRpcEnvVars(const http::Cookie& cookie,
                    system::Options& env)
 {
@@ -3493,17 +3515,10 @@ void addRpcEnvVars(const http::Cookie& cookie,
    // cookie header before validating it with the database value
    env.push_back({kRstudioRpcCookieEnvVar, cookie.cookieHeaderValue()});
 
-   std::string addr = getServerStringOption(kLauncherSessionsCallbackAddress);
-   if (addr.rfind("http", 0) != 0)
-   {
-      // Handle raw hostnames or IP addresses.
-      addr.insert(0, getServerBoolOption(kSslEnabled) ? "https://" : "http://");
-   }
-   const boost::regex urlRegex("(http(s)?://[^/:]+)(:[0-9]+)?(/.*)?");
-   if (!boost::regex_match(addr, urlRegex))
-   {
-      addr.append(":" + options().wwwPort());
-   }
+   std::string addr = formatCallbackAddress(
+      getServerStringOption(kLauncherSessionsCallbackAddress),
+      getServerBoolOption(kSslEnabled),
+      options().wwwPort());
    env.push_back({kServerAddressEnvVar, addr});
 }
 

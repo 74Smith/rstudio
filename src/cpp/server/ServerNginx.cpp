@@ -27,6 +27,7 @@
 #include <shared_core/FilePath.hpp>
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/http/URL.hpp>
 #include <core/text/TemplateFilter.hpp>
 
 #include <core/system/PosixSystem.hpp>
@@ -215,7 +216,7 @@ Error writeNginxConfigFile()
    std::map<std::string,std::string> vars;
    std::string rootPath = options.wwwRootPath();
    bool sslEnabled = getServerBoolOption(kSslEnabled);
-   vars[kVarsWwwAddress] = options.wwwAddress();
+   vars[kVarsWwwAddress] = core::http::URL::formatHost(options.wwwAddress());
    std::string wwwPort = options.wwwPort(sslEnabled);
    vars[kVarsWwwPort] = wwwPort;
    vars[kVarsSsl] = "";
@@ -242,7 +243,7 @@ Error writeNginxConfigFile()
       {
          std::ostringstream ostr;
          ostr << "server {" << std::endl
-                 << indent << "listen " << options.wwwAddress() << ":80;" << std::endl
+                 << indent << "listen " << core::http::URL::formatHostPort(options.wwwAddress(), "80") << ";" << std::endl
                  << indent << "return 308 https://$host$request_uri;" << std::endl
                  << halfindent << "}";
          vars[kVarsSslRedirectHttp] = ostr.str();
@@ -458,7 +459,7 @@ Error writeNginxConfigFile()
          LOG_DEBUG_MESSAGE("No metrics server directives file found, using default");
          std::ostringstream metricsOstr;
          metricsOstr << "server {" << std::endl
-                     << indent << "listen " << metricsAddress << ":" << metricsPort << metricsSsl << ";" << std::endl;
+                     << indent << "listen " << core::http::URL::formatHostPort(metricsAddress, std::to_string(metricsPort)) << metricsSsl << ";" << std::endl;
 
          if (!metricsSsl.empty())
             metricsOstr << std::endl << indent << vars[kVarsSslDirectives] << std::endl << std::endl;

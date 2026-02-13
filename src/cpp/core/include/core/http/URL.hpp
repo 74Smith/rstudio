@@ -105,14 +105,17 @@ public:
       return formatHostPort(hostname(), portStr());
    }
 
+   static std::string formatHost(const std::string& host)
+   {
+      if (host.find(':') != std::string::npos && host[0] != '[')
+         return "[" + host + "]";
+      return host;
+   }
+
    static std::string formatHostPort(const std::string& host,
                                      const std::string& port)
    {
-      if (host.find(':') != std::string::npos && host[0] != '[')
-         return "[" + host + "]:" + port;
-      if (!host.empty() && host[0] == '[')
-         return host + ":" + port;
-      return host + ":" + port;
+      return formatHost(host) + ":" + port;
    }
 
    static std::string formatAddress(const std::string& protocol,
@@ -120,6 +123,12 @@ public:
                                     const std::string& port)
    {
       return protocol + "://" + formatHostPort(host, port);
+   }
+
+   static std::string formatAddress(const std::string& protocol,
+                                    const std::string& host)
+   {
+      return protocol + "://" + formatHost(host);
    }
    
    void split(std::string* pBaseURL, std::string* pQueryParams) const;

@@ -14,6 +14,7 @@
  */
 
 #include <gtest/gtest.h>
+
 #include "../ServerJobLauncher.hpp"
 
 namespace rstudio {
@@ -48,6 +49,104 @@ TEST(IsLocalAddressTest, EmptyString)
 TEST(IsLocalAddressTest, RemoteHostname)
 {
    EXPECT_FALSE(isLocalAddress("launcher.example.com"));
+}
+
+// Tests for formatCallbackAddress, which normalizes the
+// launcher-sessions-callback-address config value into a full URL.
+// Typical documented input: "http://localhost:8787"
+
+TEST(FormatCallbackAddressTest, FullUrlPassedThrough)
+{
+   EXPECT_EQ("http://localhost:8787",
+      formatCallbackAddress("http://localhost:8787", false, "8787"));
+}
+
+TEST(FormatCallbackAddressTest, HttpsUrlPassedThrough)
+{
+   EXPECT_EQ("https://server.example.com:443",
+      formatCallbackAddress("https://server.example.com:443", true, "443"));
+}
+
+TEST(FormatCallbackAddressTest, FullUrlWithPathPreservesPath)
+{
+   EXPECT_EQ("http://server.example.com:8787/rpc",
+      formatCallbackAddress("http://server.example.com:8787/rpc", false, "8787"));
+}
+
+TEST(FormatCallbackAddressTest, IPv4FullUrlPreserved)
+{
+   EXPECT_EQ("http://192.168.1.1:8787",
+      formatCallbackAddress("http://192.168.1.1:8787", false, "8787"));
+}
+
+TEST(FormatCallbackAddressTest, BracketedIPv6FullUrlPreserved)
+{
+   EXPECT_EQ("https://[::1]:8787",
+      formatCallbackAddress("https://[::1]:8787", true, "8787"));
+}
+
+TEST(FormatCallbackAddressTest, BracketedIPv6WithPathPreserved)
+{
+   EXPECT_EQ("https://[2001:db8::1]:9443/rpc",
+      formatCallbackAddress("https://[2001:db8::1]:9443/rpc", true, "9443"));
+}
+
+// Bare hostnames (no scheme) get scheme prepended and port appended
+TEST(FormatCallbackAddressTest, BareHostnameGetsSchemeAndPort)
+{
+   EXPECT_EQ("http://myserver:8787",
+      formatCallbackAddress("myserver", false, "8787"));
+}
+
+TEST(FormatCallbackAddressTest, BareHostnameSslGetsHttps)
+{
+   EXPECT_EQ("https://myserver:443",
+      formatCallbackAddress("myserver", true, "443"));
+}
+
+TEST(FormatCallbackAddressTest, BareIPv4GetsSchemeAndPort)
+{
+   EXPECT_EQ("http://192.168.1.1:8787",
+      formatCallbackAddress("192.168.1.1", false, "8787"));
+}
+
+// Bare IPv6 addresses get brackets, scheme, and port
+TEST(FormatCallbackAddressTest, BareIPv6LoopbackGetsBracketed)
+{
+   EXPECT_EQ("http://[::1]:8787",
+      formatCallbackAddress("::1", false, "8787"));
+}
+
+TEST(FormatCallbackAddressTest, BareIPv6FullAddressGetsBracketed)
+{
+   EXPECT_EQ("https://[2001:db8::1]:443",
+      formatCallbackAddress("2001:db8::1", true, "443"));
+}
+
+TEST(FormatCallbackAddressTest, BareIPv4MappedIPv6GetsBracketed)
+{
+   EXPECT_EQ("http://[::ffff:192.168.1.1]:8787",
+      formatCallbackAddress("::ffff:192.168.1.1", false, "8787"));
+}
+
+// Already-bracketed bare IPv6 (no scheme) gets scheme and port
+TEST(FormatCallbackAddressTest, BracketedIPv6NoSchemeGetsSchemeAndPort)
+{
+   EXPECT_EQ("http://[::1]:8787",
+      formatCallbackAddress("[::1]", false, "8787"));
+}
+
+// URL with scheme but no port gets port appended
+TEST(FormatCallbackAddressTest, UrlWithoutPortGetsPortAppended)
+{
+   EXPECT_EQ("http://myserver:8787",
+      formatCallbackAddress("http://myserver", false, "8787"));
+}
+
+TEST(FormatCallbackAddressTest, BracketedIPv6UrlWithoutPortGetsPortAppended)
+{
+   EXPECT_EQ("https://[::1]:443",
+      formatCallbackAddress("https://[::1]", true, "443"));
 }
 
 } // namespace job_launcher
