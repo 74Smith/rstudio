@@ -139,12 +139,30 @@ jobs:
 
           echo "PATH=/usr/local/go/bin:${GOPATH}/bin:$PATH" >> $GITHUB_ENV
 
+      - name: Cache Rust toolchain and cargo tools
+        uses: actions/cache@v4
+        id: rust-cache
+        with:
+          path: |
+            ~/.rustup
+            ~/.cargo/bin
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git
+          key: ${{ runner.os }}-rust-cargo-cyclonedx-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-rust-cargo-cyclonedx-
+
       - name: Install Rust and cargo tools
+        if: steps.rust-cache.outputs.cache-hit != 'true'
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-          echo "PATH=$HOME/.cargo/bin:$PATH" >> $GITHUB_ENV
           source $HOME/.cargo/env
           cargo install cargo-cyclonedx --force --locked
+
+      - name: Set Rust PATH
+        run: |
+          echo "PATH=$HOME/.cargo/bin:$PATH" >> $GITHUB_ENV
 
       - name: Install Snyk CLI
         run: |
@@ -160,7 +178,19 @@ jobs:
           # Install patchelf which is also provided by the install-dependencies script
           sudo apt-get install -y patchelf
 
+      - name: Cache dependency directories
+        uses: actions/cache@v4
+        id: deps-cache
+        with:
+          path: |
+            /opt/rstudio-build
+            /opt/rstudio-tools/x86_64
+          key: ${{ runner.os }}-rstudio-deps-${{ hashFiles('dependencies/**', 'src/gwt/lib/quarto/yarn.lock', 'src/gwt/lib/quarto/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-rstudio-deps-
+
       - name: Set up dependency directories
+        if: steps.deps-cache.outputs.cache-hit != 'true'
         run: |
           # Create required directories
           sudo mkdir -p /opt/rstudio-build/dependencies
@@ -202,11 +232,42 @@ jobs:
           tar xzf soci-4.0.3.tar.gz
           rm soci-4.0.3.tar.gz
 
+      - name: Set up symlinks for cached dependencies
+        if: steps.deps-cache.outputs.cache-hit == 'true'
+        run: |
+          # Ensure proper permissions after cache restore
+          sudo chown -R $USER:$USER /opt/rstudio-build
+          sudo chown -R $USER:$USER /opt/rstudio-tools/x86_64
+
+          # Recreate symlinks between runtime and build-time locations
+          mkdir -p "${REPO_ROOT}/src/gwt/lib"
+          ln -sf /opt/rstudio-build/src/gwt/lib/quarto "${REPO_ROOT}/src/gwt/lib/quarto" || echo "Warning: Quarto symlink creation may have failed"
+
       - name: Configure CMake
         run: |
           cd $REPO_ROOT
           mkdir -p build && cd build
           cmake ../src/cpp/ext/CMakeLists.txt
+
+      - name: Cache prepare-deps outputs
+        uses: actions/cache@v4
+        id: prepare-deps-cache
+        with:
+          path: |
+            ${{ github.workspace }}/rstudio-pro/build.nginx
+            ${{ github.workspace }}/rstudio-pro/build.boost
+            ${{ github.workspace }}/rstudio-pro/dependencies/common/overlay
+            ${{ github.workspace }}/rstudio-pro/src/go/user_service/store/CreateTables.sqlite
+            ${{ github.workspace }}/rstudio-pro/src/go/user_service/store/CreateTables.postgresql
+          key: ${{ runner.os }}-prepare-deps-${{ hashFiles('src/node/snyk-scan/prepare-*.sh', 'dependencies/common/install-overlay', 'src/cpp/server/nginx/**', 'src/cpp/server/db/CreateTables.*') }}
+          restore-keys: |
+            ${{ runner.os }}-prepare-deps-
+
+      - name: Run prepare-deps scripts
+        if: steps.prepare-deps-cache.outputs.cache-hit != 'true'
+        run: |
+          cd src/node/snyk-scan
+          ./prepare-deps.sh
 
       - name: Generate SBOM
         env:
@@ -233,8 +294,8 @@ jobs:
           # Install snyk-scan npm dependencies
           npm ci
 
-          # Generate the SBOM
-          npm run boms
+          # Generate the SBOM (run directly to skip preboms script since we ran prepare-deps separately)
+          npx tsc && node ./out/snyk-boms.js
 
       - name: Verify SBOM was generated
         run: |

@@ -1,0 +1,241 @@
+name: Snyk Monitor
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * 1"
+
+env:
+  RSTUDIO_NODE_VERSION: "22.x"
+  GO_VERSION: "1.24.0"
+
+jobs:
+  snyk-monitor:
+    name: Run Snyk Monitor
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}/rstudio-pro
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          path: ${{ github.workspace }}/rstudio-pro
+
+      - name: Set up environment variables
+        run: |
+          echo "DEBIAN_FRONTEND=noninteractive" >> $GITHUB_ENV
+          echo "REPO_ROOT=$(pwd)" >> $GITHUB_ENV
+          echo "GOPATH=$HOME/go" >> $GITHUB_ENV
+          echo "GOFLAGS=-buildvcs=false" >> $GITHUB_ENV
+          echo "RSTUDIO_TOOLS_ROOT=/opt/rstudio-tools/x86_64" >> $GITHUB_ENV
+
+      - name: Install base system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            curl \
+            git \
+            wget \
+            ca-certificates \
+            gnupg \
+            lsb-release \
+            jq \
+            libssl-dev \
+            libcurl4-openssl-dev \
+            zlib1g-dev
+
+      - name: Install Node.js 22.x
+        run: |
+          curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash -
+          sudo apt-get install -y nodejs
+
+          # Create Node.js directory structure and symlinks
+          sudo mkdir -p /opt/rstudio-tools/dependencies/common/node/22.x/bin
+          sudo ln -s /usr/bin/node /opt/rstudio-tools/dependencies/common/node/22.x/bin/node
+          sudo ln -s /usr/bin/npm /opt/rstudio-tools/dependencies/common/node/22.x/bin/npm
+          sudo ln -s /usr/bin/npx /opt/rstudio-tools/dependencies/common/node/22.x/bin/npx
+
+          # Set permissions for runner user
+          sudo chown -R $USER:$USER /opt/rstudio-tools/dependencies/common/node
+
+          # Enable corepack for yarn
+          sudo corepack enable
+
+      - name: Install Go 1.24
+        run: |
+          wget -q https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz
+          sudo tar -C /usr/local -xzf go${GO_VERSION}.linux-amd64.tar.gz
+          rm go${GO_VERSION}.linux-amd64.tar.gz
+
+          sudo mkdir -p /opt/rstudio-tools/dependencies/common/overlay/go/bin
+          sudo ln -s /usr/local/go/bin/go /opt/rstudio-tools/dependencies/common/overlay/go/bin/go
+
+          # Set permissions for runner user
+          sudo chown -R $USER:$USER /opt/rstudio-tools/dependencies/common/overlay/go
+
+          echo "PATH=/usr/local/go/bin:${GOPATH}/bin:$PATH" >> $GITHUB_ENV
+
+      - name: Cache Rust toolchain and cargo tools
+        uses: actions/cache@v4
+        id: rust-cache
+        with:
+          path: |
+            ~/.rustup
+            ~/.cargo/bin
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git
+          key: ${{ runner.os }}-rust-cargo-cyclonedx-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-rust-cargo-cyclonedx-
+
+      - name: Install Rust and cargo tools
+        if: steps.rust-cache.outputs.cache-hit != 'true'
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+          source $HOME/.cargo/env
+          cargo install cargo-cyclonedx --force --locked
+
+      - name: Set Rust PATH
+        run: |
+          echo "PATH=$HOME/.cargo/bin:$PATH" >> $GITHUB_ENV
+
+      - name: Install Snyk CLI
+        run: |
+          npm install -g snyk@1.1301.2
+
+      - name: Install CMake
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "3.25.2"
+
+      - name: Install patchelf
+        run: |
+          # Install patchelf which is also provided by the install-dependencies script
+          sudo apt-get install -y patchelf
+
+      - name: Cache dependency directories
+        uses: actions/cache@v4
+        id: deps-cache
+        with:
+          path: |
+            /opt/rstudio-build
+            /opt/rstudio-tools/x86_64
+          key: ${{ runner.os }}-rstudio-deps-${{ hashFiles('dependencies/**', 'src/gwt/lib/quarto/yarn.lock', 'src/gwt/lib/quarto/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-rstudio-deps-
+
+      - name: Set up dependency directories
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: |
+          # Create required directories
+          sudo mkdir -p /opt/rstudio-build/dependencies
+          sudo mkdir -p /opt/rstudio-build/src/gwt/lib
+          sudo mkdir -p /opt/rstudio-tools/x86_64
+
+          # Set permissions for runner user
+          sudo chown -R $USER:$USER /opt/rstudio-build
+          sudo chown -R $USER:$USER /opt/rstudio-tools/x86_64
+
+          # Copy dependencies to build directory (no sudo needed now)
+          cp -a dependencies/. /opt/rstudio-build/dependencies/
+
+          # Verify the common directory exists
+          if [ ! -d "/opt/rstudio-build/dependencies/common" ]; then
+            echo "ERROR: Failed to create dependencies/common directory!"
+            exit 1
+          fi
+
+          # Install panmirror
+          cd /opt/rstudio-build/dependencies/common
+          ./install-panmirror || echo "Warning: Install panmirror may have had issues"
+
+          # Install Quarto dependencies with yarn
+          if [ -d "/opt/rstudio-build/src/gwt/lib/quarto" ]; then
+            cd /opt/rstudio-build/src/gwt/lib/quarto
+            yarn install --frozen-lockfile || echo "Warning: Yarn install may have had issues"
+          else
+            echo "Quarto directory not found, skipping yarn install"
+          fi
+
+          # Create symlinks between runtime and build-time locations
+          mkdir -p "${REPO_ROOT}/src/gwt/lib"
+          ln -sf /opt/rstudio-build/src/gwt/lib/quarto "${REPO_ROOT}/src/gwt/lib/quarto" || echo "Warning: Quarto symlink creation may have failed"
+
+          # Download soci source
+          cd /opt/rstudio-tools/x86_64
+          wget -q https://rstudio-buildtools.s3.amazonaws.com/soci-4.0.3.tar.gz
+          tar xzf soci-4.0.3.tar.gz
+          rm soci-4.0.3.tar.gz
+
+      - name: Set up symlinks for cached dependencies
+        if: steps.deps-cache.outputs.cache-hit == 'true'
+        run: |
+          # Ensure proper permissions after cache restore
+          sudo chown -R $USER:$USER /opt/rstudio-build
+          sudo chown -R $USER:$USER /opt/rstudio-tools/x86_64
+
+          # Recreate symlinks between runtime and build-time locations
+          mkdir -p "${REPO_ROOT}/src/gwt/lib"
+          ln -sf /opt/rstudio-build/src/gwt/lib/quarto "${REPO_ROOT}/src/gwt/lib/quarto" || echo "Warning: Quarto symlink creation may have failed"
+
+      - name: Configure CMake
+        run: |
+          cd $REPO_ROOT
+          mkdir -p build && cd build
+          cmake ../src/cpp/ext/CMakeLists.txt
+
+      - name: Cache prepare-deps outputs
+        uses: actions/cache@v4
+        id: prepare-deps-cache
+        with:
+          path: |
+            ${{ github.workspace }}/rstudio-pro/build.nginx
+            ${{ github.workspace }}/rstudio-pro/build.boost
+            ${{ github.workspace }}/rstudio-pro/dependencies/common/overlay
+            ${{ github.workspace }}/rstudio-pro/src/go/user_service/store/CreateTables.sqlite
+            ${{ github.workspace }}/rstudio-pro/src/go/user_service/store/CreateTables.postgresql
+          key: ${{ runner.os }}-prepare-deps-${{ hashFiles('src/node/snyk-scan/prepare-*.sh', 'dependencies/common/install-overlay', 'src/cpp/server/nginx/**', 'src/cpp/server/db/CreateTables.*') }}
+          restore-keys: |
+            ${{ runner.os }}-prepare-deps-
+
+      - name: Run prepare-deps scripts
+        if: steps.prepare-deps-cache.outputs.cache-hit != 'true'
+        run: |
+          cd src/node/snyk-scan
+          ./prepare-deps.sh
+
+      - name: Run Snyk Monitor
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          cd src/node/snyk-scan
+
+          # Verify tools are installed
+          echo "=== Verifying tools ==="
+          node --version
+          npm --version
+          go version
+          cargo --version
+          rustc --version
+          snyk --version
+          cmake --version
+
+          # Authenticate with Snyk
+          echo "=== Authenticating with Snyk ==="
+          snyk auth $SNYK_TOKEN
+
+          # Install snyk-scan npm dependencies
+          npm ci
+
+          # Run snyk monitor to upload project snapshots (run directly to skip premonitor script since we ran prepare-deps separately)
+          npx tsc && node ./out/snyk-monitor.js
+
+      - name: Upload results summary
+        if: always()
+        run: |
+          echo "Snyk monitor completed at $(date -u +"%Y-%m-%d %H:%M:%S UTC")"
+          echo "View results in your Snyk dashboard"
