@@ -586,6 +586,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      audited_jobs/OutputFileStorageTests.cpp
      audited_jobs/JobJsonBuilderTests.cpp
      job_launcher/LauncherClientTests.cpp
+     job_launcher/ServerJobLauncherTests.cpp
      load_balancer/LauncherLoadBalancerTests.cpp
      load_balancer/LoadBalancerTests.cpp
      load_balancer/NodeResolverTests.cpp

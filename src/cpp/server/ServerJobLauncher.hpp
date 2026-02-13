@@ -206,6 +206,8 @@ constexpr unsigned CHECK_ALL = 0b11111111;
 
 bool launcherJobsEnabled(unsigned checkFlags);
 
+bool isLocalAddress(const std::string& address);
+
 bool isLauncherLocal();
 
 core::Error

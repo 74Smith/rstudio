@@ -3625,10 +3625,16 @@ Error initialize()
    return Success();
 }
 
+bool isLocalAddress(const std::string& address)
+{
+   return address == "localhost" ||
+          address == "127.0.0.1" ||
+          address == "::1";
+}
+
 bool isLauncherLocal()
 {
-   std::string launcherAddress = getServerStringOption(kLauncherAddress);
-   return launcherAddress == "localhost" || launcherAddress == "127.0.0.1";
+   return isLocalAddress(getServerStringOption(kLauncherAddress));
 }
 
 } // namespace job_launcher
