@@ -59,6 +59,9 @@ namespace system {
 namespace user {
 namespace tests {
 
+// User and Group tests not supported on MacOS
+#ifndef __APPLE__
+
 namespace {
 // Helper function to delete a user
 Error deleteUser(const std::string& username)
@@ -324,8 +327,7 @@ bool RootPermissionTest::createdTestGroup = false;
 // Other projects (Launcher) also run the server_core unit, and they don't do not run these tests in docker step. In order for these tests to 
 // run successfully they need root access.
 
-// User and Group tests not supported on MacOS
-#ifndef __APPLE__
+
 
 // Creating Users Tests
 
