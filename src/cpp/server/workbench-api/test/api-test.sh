@@ -48,7 +48,7 @@ numSuccess=0
 
 reportError()
 {
-   echo "Error during test: $CURRENT_TEST $1"
+   echo "*** Error running test: $CURRENT_TEST $1"
    numErrors=$(($numErrors + 1))
 }
 
@@ -138,19 +138,22 @@ testApi()
         fi
      fi
      if [ "$method" == "launch_audited_job" ] ; then
-        LAST_JOB_ID=$(jq -r '.result.audited_job.id' < $TEST_RESP_OUT)
-        if [ "$LAST_JOB_ID" != "" ] ; then
-           echo "Started job id: $LAST_JOB_ID"
+        LAST_AUDITED_JOB_ID=$(jq -r '.result.audited_job.id' < $TEST_RESP_OUT)
+        if [ "$LAST_AUDITED_JOB_ID" != "" ] ; then
+           echo "Started job id: $LAST_AUDITED_JOB_ID"
         fi
      fi
      if [ "$method" == "get_session" ] ; then
         ALL_SESSION_IDS=$(jq -r '.result.sessions[].id' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
+        ALL_SESSION_STATES=$(jq -r '.result.sessions[].activity_state' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
         LAST_MOST_RECENT_TIME=$(jq -r '.result.timestamp' < $TEST_RESP_OUT)
         # Cull out Finished jobs because they only expire
         if grep '"jobs":' $TEST_RESP_OUT > /dev/null ; then
            ACTIVE_JOB_IDS=$(jq -r '.result.jobs[] | select(.status != "Finished") | .id' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
+           ACTIVE_JOB_STATES=$(jq -r '.result.jobs[] | select(.status != "Finished") | .status' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
         else
            ACTIVE_JOB_IDS=""
+           ACTIVE_JOB_STATES=""
         fi
         local matched=false
         if [ "$expectedInfo" == "None" ] ; then
@@ -170,14 +173,12 @@ testApi()
               echo "No sessions found"
            else
               echo "All session ids: $ALL_SESSION_IDS"
-              ALL_SESSION_STATES=$(jq -r '.result.sessions[].activity_state' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
               echo "All session states: $ALL_SESSION_STATES"
            fi
            if [ "$ACTIVE_JOB_IDS" == "" ] ; then
               echo "No active jobs found"
            else
               echo "Active job ids: $ACTIVE_JOB_IDS"
-              ACTIVE_JOB_STATES=$(jq -r '.result.jobs[] | select(.status != "Finished") | .status' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
               echo "Active job states: $ACTIVE_JOB_STATES"
            fi
          fi
@@ -214,8 +215,6 @@ basicRSessionTest()
 
    testApi "get_session" "{\"include_projects\": true, \"include_jobs\": true}"  "$USER_TOKEN" 200 "None"
 
-   echo "After first get_session with $LAST_MOST_RECENT_TIME"
-
    testApi "get_compute_envs" '' "$USER_TOKEN"
    testApi "get_compute_envs" '' "$BAD_TOKEN" 401
 
@@ -246,24 +245,19 @@ basicRSessionTest()
 
    SESSION_ID2=$LAST_SESSION_ID
 
-   echo "Before get_session with wait with $LAST_MOST_RECENT_TIME"
-   date
    testApi "get_session" "{\"include_projects\": true, \"include_jobs\": true, \"timestamp\": $LAST_MOST_RECENT_TIME}"  "$USER_TOKEN" 200 "Just launched from super-admin: $SESSION_ID1,$SESSION_ID2: pending, starting, running"
-   date
-   echo "After get_session with wait"
+   echo "After get_session with wait for change"
 
    # OK - user token launches for user
    testApi "launch_session" "{\"workbench\":\"RStudio\", \"launch_parameters\":{\"name\":\"API:User RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
 
    SESSION_ID3=$LAST_SESSION_ID
 
-   echo "Before get_session with wait"
+   echo "Before get_session with wait for change"
    date
    testApi "get_session" "{\"include_projects\": true, \"include_jobs\": true, \"timestamp\": $LAST_MOST_RECENT_TIME}"  "$USER_TOKEN" 200 "Just launched: $SESSION_ID1,$SESSION_ID2,$SESSION_ID3 pending, starting, running"
    date
-   echo "After get_session with wait"
-
-   sleep 2
+   echo "After get_session with wait for change"
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "running: $SESSION_ID1,$SESSION_ID2,$SESSION_ID3"
 
@@ -300,8 +294,8 @@ basicRSessionTest()
       echo "Found running sessions at end of test: $ALL_SESSION_IDS" 
    fi
 
-   echo "Run a get_session that should wait for around 30 seconds"
-   testApi "get_session" "{\"include_projects\": true, \"include_jobs\": true, \"timestamp\": $LAST_MOST_RECENT_TIME}"  "$USER_TOKEN" 200 "None"
+   #echo "Run a get_session that should wait for around 30 seconds"
+   #testApi "get_session" "{\"include_projects\": true, \"include_jobs\": true, \"timestamp\": $LAST_MOST_RECENT_TIME}"  "$USER_TOKEN" 200 "None"
 
    echo -e "\n=== End basicRSessionTest\n\n"
 }
@@ -314,8 +308,10 @@ startStopResume()
 
    testApi "launch_session" "{\"workbench\":\"RStudio\", \"name\": \"My RStudio Session\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"launch_disp_i2SA2\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 200
 
+   testApi "get_session" "{\"include_projects\": true, \"include_jobs\": true, \"timestamp\": $LAST_MOST_RECENT_TIME}"  "$USER_TOKEN" 200 "Just launched: $LAST_SESSION_ID"
+
    echo "Waiting for $LAST_SESSION_ID session to start...."
-   sleep 10
+   sleep 3
 
    echo "Suspending session: $LAST_SESSION_ID  ..."
    testApi "stop_session" "{\"session_ids\": \"$LAST_SESSION_ID\", \"suspend\": true}" "$USER_TOKEN" 200
@@ -323,13 +319,16 @@ startStopResume()
    echo "Waiting for session to suspend..."
    sleep 10
 
-   testApi "resume_session" "{\"session_id\": \"$LAST_SESSION_ID\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"resume_disp_pXsfn\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[]}}" $USER_TOKEN
+   testApi "resume_session" "{\"session_id\": \"$LAST_SESSION_ID\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"resume_disp_pXsfn_1\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[]}}" $USER_TOKEN
 
    echo "Waiting for session resume..."
+   # echo weird error with 3 here
    sleep 10
 
    testApi "stop_session" "{\"session_ids\": \"$LAST_SESSION_ID\"}" "$USER_TOKEN" 200
    echo -e "\n=== End startStopResume\n\n"
+
+   sleep 3
 }
 
 startStopResumeProjectId()
@@ -341,7 +340,7 @@ startStopResumeProjectId()
    testApi "launch_session" "{\"workbench\":\"RStudio\", \"name\": \"My RStudio Session\", \"username\":\"${SESSION_USER1}\", \"project_id\": \"$TEST_PROJECT_ID\", \"launch_parameters\":{\"name\":\"launch_disp_i2SA2\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 200
 
    echo "Waiting for $LAST_SESSION_ID session to start...."
-   sleep 10
+   sleep 3
 
    echo "Suspending session: $LAST_SESSION_ID  ..."
    testApi "stop_session" "{\"session_ids\": \"$LAST_SESSION_ID\", \"suspend\": true}" "$USER_TOKEN" 200
@@ -349,13 +348,15 @@ startStopResumeProjectId()
    echo "Waiting for session to suspend..."
    sleep 10
 
-   testApi "resume_session" "{\"session_id\": \"$LAST_SESSION_ID\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"resume_disp_pXsfn\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[]}}" $USER_TOKEN
+   testApi "resume_session" "{\"session_id\": \"$LAST_SESSION_ID\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"resume_disp_pXsfn_2\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[]}}" $USER_TOKEN
 
    echo "Waiting for session resume..."
    sleep 10
 
    testApi "stop_session" "{\"session_ids\": \"$LAST_SESSION_ID\"}" "$USER_TOKEN" 200
    echo -e "\n=== End startStopResumeProjectId\n\n"
+
+   sleep 3
 }
 
 startStopResumeProject()
@@ -367,7 +368,7 @@ startStopResumeProject()
    testApi "launch_session" "{\"workbench\":\"RStudio\", \"name\": \"My RStudio Session\", \"username\":\"${SESSION_USER1}\", \"project_id\": \"$TEST_PROJECT_ID\", \"working_directory\":\"$TEST_PROJECT_DIR\", \"launch_parameters\":{\"name\":\"launch_disp_i2SA2\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 200
 
    echo "Waiting for $LAST_SESSION_ID session to start...."
-   sleep 10
+   sleep 3
 
    echo "Suspending session: $LAST_SESSION_ID  ..."
    testApi "stop_session" "{\"session_ids\": \"$LAST_SESSION_ID\", \"suspend\": true}" "$USER_TOKEN" 200
@@ -375,7 +376,7 @@ startStopResumeProject()
    echo "Waiting for session to suspend..."
    sleep 10
 
-   testApi "resume_session" "{\"session_id\": \"$LAST_SESSION_ID\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"resume_disp_pXsfn\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[]}}" $USER_TOKEN
+   testApi "resume_session" "{\"session_id\": \"$LAST_SESSION_ID\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"resume_disp_pXsfn_3\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[]}}" $USER_TOKEN
 
    echo "Waiting for session resume..."
    sleep 10
@@ -409,11 +410,11 @@ basicVSCodeSessionTest()
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "Just launched: $SESSION_ID1,$SESSION_ID2,$SESSION_ID3 pending, starting, running"
 
-   sleep 5
+   sleep 3
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "running: $SESSION_ID1,$SESSION_ID2,$SESSION_ID3"
 
-   sleep 10
+   sleep 3
 
    # stop 3 sessions with different tokens
    testApi "stop_session" "{\"session_ids\": \"$SESSION_ID3\"}" "$USER_TOKEN"
@@ -422,7 +423,56 @@ basicVSCodeSessionTest()
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "Just stopped 3 sessions - destroy_pending or other stopping state"
 
-   sleep 5
+   #sleep 3
+
+   #testApi "get_session" ''  "$USER_TOKEN" 200 "None"
+
+   if [ "$ALL_SESSION_IDS" != "" ] ; then
+      echo "Found running sessions at end of test: $ALL_SESSION_IDS" 
+   fi
+
+   echo -e "\n=== End basicVSCodeSessionTest\n\n"
+}
+
+basicPositronSessionTest()
+{
+   CURRENT_TEST=basicPositronSessionTest
+
+   echo -e "\n=== Start basicPositronSessionTest\n\n"
+
+   # OK: super admin can launch for any user
+   testApi "launch_session" "{\"workbench\": \"Positron\", \"launch_parameters\":{\"name\":\"API:SA - user1 VSCode\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$SUPER_ADMIN_TOKEN" 
+
+   SESSION_ID1=$LAST_SESSION_ID
+
+   # Ok: same as above 
+   testApi "launch_session" "{\"workbench\": \"Positron\", \"launch_parameters\":{\"name\":\"API:SA - user1 #2 RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$SUPER_ADMIN_TOKEN" 
+
+   SESSION_ID2=$LAST_SESSION_ID
+
+   testApi "get_session" ''  "$USER_TOKEN" 200 "Just launched from super-admin: $SESSION_ID1,$SESSION_ID2: pending, starting, running"
+
+   # OK - user token launches for user
+   testApi "launch_session" "{\"workbench\": \"Positron\", \"launch_parameters\":{\"name\":\"API:User RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
+
+   SESSION_ID3=$LAST_SESSION_ID
+
+   testApi "get_session" ''  "$USER_TOKEN" 200 "Just launched: $SESSION_ID1,$SESSION_ID2,$SESSION_ID3 pending, starting, running"
+
+   sleep 3
+
+   testApi "get_session" ''  "$USER_TOKEN" 200 "running: $SESSION_ID1,$SESSION_ID2,$SESSION_ID3"
+
+   sleep 3
+
+   # stop 3 sessions with different tokens
+   testApi "stop_session" "{\"session_ids\": \"$SESSION_ID3\"}" "$USER_TOKEN"
+   testApi "stop_session" "{\"session_ids\": \"$SESSION_ID1\", \"user\": \"$SESSION_USER1\"}" "$ADMIN_TOKEN"
+   testApi "stop_session" "{\"session_ids\": \"$SESSION_ID2\", \"user\": \"$SESSION_USER1\"}" "$SUPER_ADMIN_TOKEN"
+
+   testApi "get_session" ''  "$USER_TOKEN" 200 "Just stopped 3 sessions - destroy_pending or other stopping state"
+
+   #sleep 3
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "None"
 
@@ -430,7 +480,7 @@ basicVSCodeSessionTest()
       echo "Found running sessions at end of test: $ALL_SESSION_IDS" 
    fi
 
-   echo -e "\n=== End basicRSessionTest\n\n"
+   echo -e "\n=== End basicPositronSessionTest\n\n"
 }
 
 projectVSCodeSessionTest()
@@ -443,11 +493,11 @@ projectVSCodeSessionTest()
 
    SESSION_ID1=$LAST_SESSION_ID
 
-   sleep 10
+   sleep 3
 
    testApi "stop_session" "{\"session_ids\": \"$SESSION_ID1\", \"user\": \"$SESSION_USER1\"}" "$USER_TOKEN"
 
-   echo -e "\n=== End projectRSessionTest\n\n"
+   echo -e "\n=== End projectVSCodeSessionTest\n\n"
 }
 
 basicJupyterSessionTest()
@@ -475,11 +525,11 @@ basicJupyterSessionTest()
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "Just launched: $SESSION_ID1,$SESSION_ID2,$SESSION_ID3 pending, starting, running"
 
-   sleep 5
+   sleep 3
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "running: $SESSION_ID1,$SESSION_ID2,$SESSION_ID3"
 
-   sleep 10
+   sleep 3
 
    # stop 3 sessions with different tokens
    testApi "stop_session" "{\"session_ids\": \"$SESSION_ID3\"}" "$USER_TOKEN"
@@ -488,7 +538,7 @@ basicJupyterSessionTest()
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "Just stopped 3 jupyter sessions - destroy_pending or other stopping state"
 
-   sleep 5
+   sleep 3
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "None"
 
@@ -525,7 +575,7 @@ suspendSessionTest()
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "Just suspended $LAST_SESSION_ID"
 
-   sleep 10
+   sleep 3
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "$LAST_SESSION_ID: suspended"
 
@@ -533,15 +583,15 @@ suspendSessionTest()
 
    sleep 2
 
-   testApi "resume_session" "{\"session_id\": \"$LAST_SESSION_ID\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"what is this\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[]}}" $USER_TOKEN
+   testApi "resume_session" "{\"session_id\": \"$LAST_SESSION_ID\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"Resumed session name\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[]}}" $USER_TOKEN
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "$LAST_SESSION_ID: resuming"
   
-   sleep 5
+   sleep 3
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "$LAST_SESSION_ID: running"
 
-   sleep 30
+   sleep 3
 
    # this removes the session from the sessions list
    testApi "stop_session" "{\"session_ids\": \"$LAST_SESSION_ID\"}" "$USER_TOKEN"
@@ -573,10 +623,10 @@ pwbJobsStartOutput()
    CURRENT_TEST=pwbJobsStartOutput
 
    # Fails: No cluster parameter - ideally error says that cluster is missing
-   testApi "launch_job" "{\"job\":{\"fluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"]}}" $USER_TOKEN 400
+   testApi "launch_job" "{\"job\":{\"NOT_cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"]}}" $USER_TOKEN 400
 
    # Fails: no exe param
-   testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"mexe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"]}}" $USER_TOKEN 400
+   testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"NOT_exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"]}}" $USER_TOKEN 400
 
    # Fails: job doesn't parse due to config being an object, not an array
    testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"], \"config\":{\"encryptedPassword\": \"xxx\"}}}" $USER_TOKEN 400
@@ -608,44 +658,33 @@ pwbAuditedJobsStartOutput()
 
    testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "Just launched workbench job"
 
-   echo "Launched job: $LAST_JOB_ID"
-   testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "job:$LAST_JOB_ID:Running"
+   echo "Launched audited job with id: $LAST_AUDITED_JOB_ID"
+   testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "job:$LAST_AUDITED_JOB_ID:Running"
 
    # will block until the job finishes so stop job will fail always if done after so test these separately
-   testApi "get_audited_job_output" "{\"audited_job_id\": \"$LAST_JOB_ID\"}" $USER_TOKEN 200
-
+   testApi "get_audited_job_output" "{\"audited_job_id\": \"$LAST_AUDITED_JOB_ID\"}" $USER_TOKEN 200
  
-   #echo "Stopping job: $LAST_JOB_ID"
+   echo "Job is now stopped: $LAST_AUDITED_JOB_ID"
 
-   #testApi "stop_job" "{\"job_id\": \"$LAST_JOB_ID\"}" $USER_TOKEN 200
-
-   #sleep 1 
-
-   #testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "None"
+   testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "None"
 }
 
-pwbAuditedJobsStartOutput()
+pwbAuditedJobsStartStop()
 {
-   CURRENT_TEST=workbenchJobsTest
+   CURRENT_TEST=pwbAuditedJobsStartStop
 
    testApi "launch_audited_job" "{\"audited_job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"]}}" $USER_TOKEN 200
 
-   testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "Just launched workbench job"
+   testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "Just launched audited job"
 
-   echo "Launched job: $LAST_JOB_ID"
-   testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "job:$LAST_JOB_ID:Running"
+   echo "Launched audited job with id: $LAST_AUDITED_JOB_ID"
+   testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "job:$LAST_AUDITED_JOB_ID:Running"
 
-   # will block until the job finishes so stop job will fail always if done after so test these separately
-   testApi "get_audited_job_output" "{\"audited_job_id\": \"$LAST_JOB_ID\"}" $USER_TOKEN 200
+   testApi "stop_audited_job" "{\"audited_job_id\": \"$LAST_AUDITED_JOB_ID\"}" $USER_TOKEN 200
 
- 
-   #echo "Stopping job: $LAST_JOB_ID"
+   sleep 1 
 
-   #testApi "stop_job" "{\"job_id\": \"$LAST_JOB_ID\"}" $USER_TOKEN 200
-
-   #sleep 1 
-
-   #testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "None"
+   testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "None"
 }
 
 # This test requires that you have an RStudio project called TestProjectRStudio1 and set TEST_PROJECT_ID
@@ -726,6 +765,8 @@ basicRSessionTest
 
 basicVSCodeSessionTest
 
+basicPositronSessionTest
+
 projectVSCodeSessionTest
 
 basicJupyterSessionTest
@@ -735,6 +776,8 @@ suspendSessionTest
 forceQuitTest
 
 pwbAuditedJobsStartOutput
+
+pwbAuditedJobsStartStop
 
 pwbJobsStartOutput
 

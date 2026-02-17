@@ -456,8 +456,8 @@ Error DBActiveSessionStorage::writeProperty(const std::string& inputName, const 
    }
 
    database::Query query = connection->query("UPDATE " + kTableName + " SET " + columnName(name) + " = :value WHERE " + kSessionIdColumnName + " = :id")
-      .withInput(value)
-      .withInput(sessionId_);
+      .withInput(value, "value")
+      .withInput(sessionId_, "id");
 
    error = connection->execute(query);
 
@@ -486,46 +486,23 @@ Error DBActiveSessionStorage::writeProperties(const std::map<std::string, std::s
    if (error)
       return error;
 
-   database::Query query = connection->query("SELECT " + kSessionIdColumnName + " FROM " + kTableName + " WHERE " + kSessionIdColumnName + " = :id")
-      .withInput(sessionId_);
-   database::Rowset rowset;
+   std::vector<std::string> propNames, propValues;
 
-   error = connection->execute(query, rowset);
+   std::string queryStr = "UPDATE " + kTableName + " SET " + getUpdateStringAndValues(properties, user_, &propNames, &propValues) + " WHERE session_id = :session_id";
+
+   database::Query updateQuery = connection->query(queryStr);
+   for (unsigned int i = 0; i < propValues.size(); i++)
+   {
+      updateQuery.withInput(propValues[i], columnName(propNames[i]));
+   }
+   updateQuery.withInput(sessionId_, "session_id");
+
+   error = connection->execute(updateQuery);
 
    if (error)
-      return Error("DatabaseException", errc::DBError, "Error while checking for existing row for upsert [ session:" + sessionId_ + " properties:" + getKeyString(properties) + " ]", error, ERROR_LOCATION);
+      return Error("DatabaseException", errc::DBError, "Error while updating properties [ session:" + sessionId_ + " properties:" + getKeyString(properties) + " ]", error, ERROR_LOCATION);
 
-   database::RowsetIterator iter = rowset.begin();
-   if (iter != rowset.end())
-   {
-      // Sanity check number of returned rows, by using the pk in the where clause we should only get 1 row
-      if (++iter != rowset.end())
-      {
-         int count = 1;
-         while (iter++ != rowset.end())
-            ++count;
-         return Error("Too many sessions returned", errc::TooManySessionsReturned, "Expected only one session returned, found " + std::to_string(count) + "[ session:" + sessionId_ + " ]", ERROR_LOCATION);
-      }
-
-      std::vector<std::string> propNames, propValues;
-
-      std::string queryStr = "UPDATE " + kTableName + " SET " + getUpdateStringAndValues(properties, user_, &propNames, &propValues) + " WHERE session_id = :session_id";
-
-      LOG_DEBUG_MESSAGE("Session metadata: " + queryStr);
-
-      database::Query updateQuery = connection->query(queryStr);
-      for (unsigned int i = 0; i < propValues.size(); i++)
-      {
-         updateQuery.withInput(propValues[i], columnName(propNames[i]));
-      }
-      updateQuery.withInput(sessionId_, "session_id");
-
-      error = connection->execute(updateQuery);
-
-      if (error)
-         return Error("DatabaseException", errc::DBError, "Error while updating properties [ session:" + sessionId_ + " properties:" + getKeyString(properties) + " ]", error, ERROR_LOCATION);
-   }
-   else
+   if (updateQuery.getAffectedRows() == 0)
    {
       std::vector<std::string> propNames, propValues;
 
@@ -546,15 +523,14 @@ Error DBActiveSessionStorage::writeProperties(const std::map<std::string, std::s
       for (unsigned int i = 0; i < propValues.size(); i++)
       {
          insertQuery.withInput(propValues[i], columnName(propNames[i]));
-      }
+     }
 
       error = connection->execute(insertQuery);
 
       if (error)
          return Error("DatabaseException", errc::DBError, "Error while inserting new session with properties [ session:" + sessionId_ + " properties:" + getKeyString(properties) + " ]", error, ERROR_LOCATION);
    }
-
-   return error;
+   return Success();
 }
 
 Error DBActiveSessionStorage::destroy()

@@ -32,6 +32,7 @@
 #include <shared_core/SafeConvert.hpp>
 
 #include <server/DBSessionStoragePolicy.hpp>
+#include <server/DBActiveSessionStorage.hpp>
 #include <server/load_balancer/Config.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -397,20 +398,42 @@ void checkForRunningSession(const std::string& jobId, const std::string& session
                LOG_DEBUG_MESSAGE("No rows updated for session activity_state running: " + sessionId + ":" + username + " with state: " +
                                  storage::getSessionActivityState(sessionId, username));
             else
-               LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " activity_state is now running with addrs: " + getJobDebugInfo(jobInfo));
+               LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " editor: " + jobInfo.editor + " activity_state is now running with addrs: " + getJobDebugInfo(jobInfo));
+
+            // RStudio is the only IDE that right now updates the 'running' property to 1 so for the others, do it here
+            if (jobInfo.editor != kWorkbenchRStudio)
+            {
+               core::system::User user;
+               core::Error error = core::system::getUserFromUsername(username, user);
+               if (error)
+                  LOG_ERROR(error);
+               else
+               {
+                  storage::DBActiveSessionStorage sessionStore(sessionId, user);
+                  sessionStore.writeProperty("running", "1");
+               }
+            }
 
             // Notify any user homepage model requests that are waiting
             api::handleUserJobStatusEvent(username);
          },
          [=](const core::Error& error)
          {
-            core::Error newError = error;
-            newError.addProperty("description", "Error retrieving job network info for running job");
-            newError.addProperty("sessionId", sessionId);
-            newError.addProperty("username", username);
-            LOG_ERROR(newError);
-            if (retryCount < 1)
-               checkSessionJobState(jobId, sessionId, username, retryCount);
+            if (error.getCode() == rstudio::job_launcher::client::errc::JobFinished)
+            {
+               LOG_DEBUG_MESSAGE("Session's job finished before it hit running state: " + username + ":" + sessionId +
+                                 " now in state: " + storage::getSessionActivityState(sessionId, username));
+            }
+            else
+            {
+               core::Error newError = error;
+               newError.addProperty("description", "Error retrieving job network info for running job");
+               newError.addProperty("sessionId", sessionId);
+               newError.addProperty("username", username);
+               LOG_ERROR(newError);
+               if (retryCount < 1)
+                  checkSessionJobState(jobId, sessionId, username, retryCount);
+            }
          }, "job status change to running");
 }
 
@@ -423,7 +446,10 @@ void recordTerminatedJob(const rstudio_boost::shared_ptr<rstudio::job_launcher::
       exitCode = -1;
       noExitCode = true;
    }
-   exitCode = job->exitCode.value();
+   else
+   {
+      exitCode = job->exitCode.value();
+   }
 
    bool rowDeleted = false;
    core::Error error = storage::recordSessionTerminated(sessionId, job->user, job->id, job->status, exitCode, &rowDeleted);

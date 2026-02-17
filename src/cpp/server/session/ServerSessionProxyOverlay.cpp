@@ -1720,6 +1720,8 @@ void getLauncherSessionJobInfo(const std::string& sessionId,
                         return;
                      }
                   }
+                  else if (error.getCode() == rstudio::job_launcher::client::errc::JobFinished)
+                     LOG_DEBUG_MESSAGE("Job finished before ip-address and port were found: " + key + " for: " + reason);
                   sendJobInfoErrorResponse(key, jobInfoRequest, sessionId, username, error);
                });
 

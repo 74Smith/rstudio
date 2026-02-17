@@ -330,10 +330,11 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
       json::Object launchSessionResult;
       launchSessionResult["project_id"] = newSessionProjectId;
 
-      // Returning the URL here without getRootPrefix prepended unlike the workspaces/model request
+      std::string rootPrefix = rootPrefixFromUrl(ptrConnection->request().proxiedUri());
+      newSessionUrl = rootPrefix + newSessionUrl;
+
       launchSessionResult["url"] = newSessionUrl;
       launchSessionResult["id"] = newSessionId;
-
 
       LOG_DEBUG_MESSAGE("New session url: " + newSessionUrl + " for: " + authUser + ":" + newSessionId + " and project: " +
                         newSessionProjectId + + " with params: " + launchParams.write() + " for: " + ptrConnection->request().debugInfo());

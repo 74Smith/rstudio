@@ -3136,7 +3136,7 @@ Error sendRpcRequestToEndpoints(const session_proxy::overlay::SessionJobInfo& jo
 
    signRequest(*pRequest);
 
-   LOG_DEBUG_MESSAGE("Sending request: " + pRequest->uri());
+   LOG_DEBUG_MESSAGE("Sending rpc request to session: " + username + ":" + sessionId + " for: " + pRequest->uri());
 
    boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints>
        pEndpoints(new rstudio::job_launcher::client::SessionEndpoints(jobInfo.endpoints));

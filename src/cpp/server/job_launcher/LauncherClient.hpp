@@ -69,7 +69,8 @@ enum errc_t {
    Success = 0,
    InvalidStatusCode = 1,
    InvalidResponse = 2,
-   ObjectNotFound = 3
+   ObjectNotFound = 3,
+   JobFinished = 4
 };
 
 class LauncherClientErrorCategory : public boost::system::error_category
@@ -98,6 +99,9 @@ public:
          // requested object was not found - 404
          case errc::ObjectNotFound:
             return "Requested object was not found";
+
+         case errc::JobFinished:
+            return "Job finished";
 
          default:
             BOOST_ASSERT(false);

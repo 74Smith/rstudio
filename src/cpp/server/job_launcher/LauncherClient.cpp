@@ -335,15 +335,17 @@ Error LauncherClient::getJobSessionEndpoints(const JobPtr& pJob,
        instance->getSessionPort(jobId, username, portRegex,
         [=](const std::string& port, bool https)
         {
-           LOG_DEBUG_MESSAGE("Found port for user: " + username + " job: " + jobId + " port: " + port);
            if (port.empty())
            {
-              Error error = clientError(errc::ObjectNotFound,
-                                        "Job Launcher returned no port for job id " + jobId,
+              LOG_DEBUG_MESSAGE("No port found for user: " + username + " job: " + jobId);
+              Error error = clientError(errc::JobFinished,
+                                        "Output stream returned EOF with no port for job id " + jobId,
                                         ERROR_LOCATION);
               onError(error);
               return;
            }
+
+           LOG_DEBUG_MESSAGE("Found port for user: " + username + " job: " + jobId + " port: " + port);
 
            SessionEndpoints endpoints;
            for (const std::string& ipAddress : sortedIpAddresses)
@@ -418,8 +420,8 @@ Error LauncherClient::getJobSessionEndpoints(const JobPtr& pJob,
            {
               if (port.empty())
               {
-                 Error error = clientError(errc::ObjectNotFound,
-                                           "Job Launcher returned no port for job id " + jobId,
+                 Error error = clientError(errc::JobFinished,
+                                           "Output stream returned EOF with no port for job id " + jobId,
                                            ERROR_LOCATION);
                  onError(error);
                  return;
