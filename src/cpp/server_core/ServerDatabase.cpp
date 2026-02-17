@@ -57,6 +57,13 @@ constexpr const char* kDatabaseMigrationsRootDir = "db";
 boost::shared_ptr<ConnectionPool> s_connectionPool;
 boost::optional<ConnectionOptions> s_connectionOptions = boost::none;
 
+#ifdef RSTUDIO_UNIT_TESTS_ENABLED
+// Thread-local test factory (only exists in test builds)
+// When set, getConnection() uses this instead of the pool, allowing tests
+// to provide connections without calling initialize()
+thread_local core::database::DatabaseConnectionFactory s_testConnectionFactory = nullptr;
+#endif
+
 // Converts the database configuration file path to a FilePath object.
 FilePath getDatabaseFilePath(const std::string& databaseConfigFile)
 {
@@ -254,14 +261,47 @@ core::Error execute(const std::string& databaseConfigFile,
 
 boost::shared_ptr<IConnection> getConnection()
 {
+#ifdef RSTUDIO_UNIT_TESTS_ENABLED
+   // If test factory is set for this thread, use it (no initialize() needed)
+   if (s_testConnectionFactory)
+      return s_testConnectionFactory();
+#endif
+
+   // Production path: use the pool (requires initialize() to have been called)
    return s_connectionPool->getConnection();
 }
 
 bool getConnection(const boost::posix_time::time_duration& waitTime,
                    boost::shared_ptr<IConnection>* pConnection)
 {
+#ifdef RSTUDIO_UNIT_TESTS_ENABLED
+   // If test factory is set for this thread, use it (no initialize() needed)
+   if (s_testConnectionFactory)
+   {
+      *pConnection = s_testConnectionFactory();
+      return pConnection->get() != nullptr;
+   }
+#endif
+
+   // Production path: use the pool (requires initialize() to have been called)
    return s_connectionPool->getConnection(waitTime, pConnection);
 }
+
+#ifdef RSTUDIO_UNIT_TESTS_ENABLED
+namespace test {
+
+void setConnectionFactory(core::database::DatabaseConnectionFactory factory)
+{
+   s_testConnectionFactory = factory;
+}
+
+void clearConnectionFactory()
+{
+   s_testConnectionFactory = nullptr;
+}
+
+} // namespace test
+#endif // RSTUDIO_UNIT_TESTS_ENABLED
 
 } // namespace database
 } // namespace server_core

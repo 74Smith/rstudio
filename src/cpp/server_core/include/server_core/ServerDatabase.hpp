@@ -64,6 +64,18 @@ boost::shared_ptr<core::database::IConnection> getConnection();
 bool getConnection(const boost::posix_time::time_duration& waitTime,
                    boost::shared_ptr<core::database::IConnection>* pConnection);
 
+#ifdef RSTUDIO_UNIT_TESTS_ENABLED
+namespace test {
+   // Set a custom connection factory for testing
+   // When set, getConnection() will use this instead of the pool
+   // This allows tests to provide database connections without calling initialize()
+   void setConnectionFactory(core::database::DatabaseConnectionFactory factory);
+
+   // Clear the test factory
+   void clearConnectionFactory();
+} // namespace test
+#endif // RSTUDIO_UNIT_TESTS_ENABLED
+
 } // namespace database
 } // namespace server_core
 } // namespace rstudio

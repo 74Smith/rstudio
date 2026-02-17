@@ -560,6 +560,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      auth/ServerLoginStateStoreTests.cpp
      session/SessionRefreshTokenManagerTests.cpp
      session/RefreshTokenStoreTests.cpp
+     session/ServerSessionProjectStorageTests.cpp
      databricks/DatabricksConfigTests.cpp
      external_apps/AppRolesTests.cpp
      external_apps/AppRolesRpcTests.cpp
@@ -606,6 +607,8 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      ${CORE_HEADER_FILES}
      ${SERVER_HEADER_FILES}
   )
+
+  target_compile_definitions(rserver-tests PRIVATE RSTUDIO_UNIT_TESTS_ENABLED)
 
   target_link_libraries(rserver-tests
      rstudio-core
