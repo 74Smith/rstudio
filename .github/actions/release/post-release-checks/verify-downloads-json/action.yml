@@ -1,34 +1,30 @@
-name: 'Verify Downloads JSON'
-description: 'Verify that downloads.json contains the correct release versions'
+name: "Verify Downloads JSON"
+description: "Verify that downloads.json contains the correct release versions"
 
 inputs:
   os-version:
-    description: 'RStudio version (e.g., 2026.01.0+392)'
+    description: "RStudio version (e.g., 2026.01.0+392)"
     required: true
   pro-version:
-    description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+    description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
     required: true
-  python-version:
-    description: 'Python version to use'
-    required: false
-    default: '3.11'
   dry-run:
-    description: 'Run in dry-run mode (tests only, no verification)'
+    description: "Run in dry-run mode (tests only, no verification)"
     required: false
-    default: 'true'
+    default: "true"
 
 outputs:
   status:
-    description: 'Verification status (success/failed/skipped)'
+    description: "Verification status (success/failed/skipped)"
     value: ${{ steps.check.outputs.status }}
 
 runs:
-  using: 'composite'
+  using: "composite"
   steps:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: ${{ inputs.python-version }}
+        python-version: "3.11"
 
     - name: Install dependencies
       shell: bash

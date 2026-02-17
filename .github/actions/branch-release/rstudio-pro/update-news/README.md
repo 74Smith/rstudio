@@ -14,14 +14,14 @@ When creating a release branch, this action:
 
 ## Inputs
 
-| Input | Description | Required | Default |
-|-------|-------------|----------|---------|
-| `release-version` | Release version in format YYYY.MM.P (e.g., 2026.04.0) | Yes | - |
-| `branch-name` | Release branch name (lowercase with hyphens, e.g., globemaster-allium) | Yes | - |
-| `python-version` | Python version to use | No | 3.11 |
-| `dry-run` | Run in dry-run mode (tests only, no file updates) | No | true |
+| Input             | Description                                                            | Required | Default |
+| ----------------- | ---------------------------------------------------------------------- | -------- | ------- |
+| `release-version` | Release version in format YYYY.MM.P (e.g., 2026.04.0)                  | Yes      | -       |
+| `branch-name`     | Release branch name (lowercase with hyphens, e.g., globemaster-allium) | Yes      | -       |
+| `dry-run`         | Run in dry-run mode (tests only, no file updates)                      | No       | true    |
 
 **Version Format Validation**: The `release-version` must match the pattern `YYYY.MM.P` where:
+
 - `YYYY` is a 4-digit year
 - `MM` is a zero-padded 2-digit month (01-12)
 - `P` is a patch number (one or more digits)
@@ -31,8 +31,8 @@ Invalid examples: `26.04.0`, `2026.4.0`, `v2026.04.0`
 
 ## Outputs
 
-| Output | Description |
-|--------|-------------|
+| Output    | Description                |
+| --------- | -------------------------- |
 | `updated` | Whether files were updated |
 
 ## Implementation Details
@@ -49,24 +49,30 @@ The action consists of:
 The individual NEWS files use a **simplified format** with the product name in the header instead of product subsections:
 
 **NEWS.md**:
+
 ```markdown
 ## RStudio 2026.04.0 "Globemaster Allium" Release Notes
 
 ### New
+
 - Feature 1
 
 ### Fixed
+
 - Fix 1
 ```
 
 **.github/NEWS.md**:
+
 ```markdown
 ## Posit Workbench 2026.04.0 "Globemaster Allium" Release Notes
 
 ### New
+
 - Feature 1
 
 ### Fixed
+
 - Fix 1
 ```
 
@@ -75,26 +81,32 @@ The individual NEWS files use a **simplified format** with the product name in t
 The merge process **dynamically adds product subsections** to create a clean merged file:
 
 **Merged output** (`version/news/NEWS-2026.04.0-globemaster-allium.md`):
+
 ```markdown
 ## RStudio 2026.04.0 "Globemaster Allium" Release Notes
 
 ### New
+
 #### RStudio
+
 - Feature 1
 
 #### Posit Workbench
+
 - Feature 1
 
 ### Fixed
+
 #### RStudio
+
 - Fix 1
 ```
 
 **Key behaviors:**
+
 - Only sections with content are included (empty sections are skipped)
 - Only product subsections with content are included (if Posit Workbench has no items, the `#### Posit Workbench` subsection is omitted)
 - Placeholder `-` lines are ignored during parsing
 - Dependencies section outputs items directly without product subsections
 
 This approach simplifies the individual files while producing a clean, content-focused merged archive file.
-

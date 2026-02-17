@@ -4,25 +4,20 @@ on:
   workflow_dispatch:
     inputs:
       release-version:
-        description: 'Release version (e.g., 2026.04.0)'
+        description: "Release version (e.g., 2026.04.0)"
         required: true
         type: string
       branch-name:
-        description: 'Release branch name (lowercase with hyphens, e.g., globemaster-allium)'
+        description: "Release branch name (lowercase with hyphens, e.g., globemaster-allium)"
         required: true
         type: string
-      python-version:
-        description: 'Python version to use'
-        required: false
-        type: string
-        default: '3.11'
       dry-run:
-        description: 'Run in dry-run mode (tests only, no PR)'
+        description: "Run in dry-run mode (tests only, no PR)"
         required: false
         type: boolean
         default: true
       reviewers:
-        description: 'Comma-separated list of GitHub usernames to request review from'
+        description: "Comma-separated list of GitHub usernames to request review from"
         required: false
         type: string
 
@@ -47,7 +42,6 @@ jobs:
         with:
           release-version: ${{ inputs.release-version }}
           branch-name: ${{ inputs.branch-name }}
-          python-version: ${{ inputs.python-version }}
           dry-run: ${{ inputs.dry-run }}
 
       - name: Sanitize version for branch name
@@ -78,7 +72,7 @@ jobs:
             - Reset .github/NEWS.md to template
           branch: release-news-rotation-${{ steps.sanitize.outputs.branch_suffix }}
           delete-branch: true
-          title: 'Rotate NEWS files for release ${{ inputs.release-version }}'
+          title: "Rotate NEWS files for release ${{ inputs.release-version }}"
           body: |
             ## NEWS File Rotation
 

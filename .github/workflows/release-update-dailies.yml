@@ -4,61 +4,51 @@ on:
   workflow_dispatch:
     inputs:
       pro-version:
-        description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+        description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
         required: true
         type: string
       current-release-branch:
-        description: 'Release branch name (lowercase with hyphens, e.g., cherry-blossom)'
+        description: "Release branch name (lowercase with hyphens, e.g., cherry-blossom)"
         required: true
         type: string
       next-release-branch:
-        description: 'Release branch name (lowercase with hyphens, e.g., cherry-blossom)'
+        description: "Release branch name (lowercase with hyphens, e.g., cherry-blossom)"
         required: true
         type: string
-      python-version:
-        description: 'Python version to use'
-        required: false
-        type: string
-        default: '3.11'
       dry-run:
-        description: 'Run in dry-run mode (tests only, no PR)'
+        description: "Run in dry-run mode (tests only, no PR)"
         required: false
         type: boolean
         default: true
       reviewers:
-        description: 'Comma-separated list of GitHub usernames to request review from'
+        description: "Comma-separated list of GitHub usernames to request review from"
         required: false
         type: string
   workflow_call:
     inputs:
       pro-version:
-        description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+        description: "RStudio Pro version (e.g., 2026.01.0+392.pro5)"
         required: true
         type: string
       current-release-branch:
-        description: 'Release branch name (lowercase with hyphens, e.g., cherry-blossom)'
+        description: "Release branch name (lowercase with hyphens, e.g., cherry-blossom)"
         required: true
         type: string
       next-release-branch:
-        description: 'Release branch name (lowercase with hyphens, e.g., cherry-blossom)'
+        description: "Release branch name (lowercase with hyphens, e.g., cherry-blossom)"
         required: true
         type: string
-      python-version:
-        description: 'Python version to use'
-        required: false
-        type: string
-        default: '3.11'
       dry-run:
-        description: 'Run in dry-run mode (tests only, no PR)'
+        description: "Run in dry-run mode (tests only, no PR)"
         required: false
         type: boolean
         default: true
       reviewers:
-        description: 'Comma-separated list of GitHub usernames to request review from'
+        description: "Comma-separated list of GitHub usernames to request review from"
         required: false
         type: string
       workflow-ref:
-        description: 'Git ref to checkout for workflow actions'
+        description: "Git ref to checkout for workflow actions"
         required: false
         type: string
     outputs:
@@ -116,14 +106,12 @@ jobs:
         with:
           pro-version: ${{ inputs.pro-version }}
           current-release-branch: ${{ inputs.current-release-branch }}
-          python-version: ${{ inputs.python-version }}
           dry-run: ${{ inputs.dry-run }}
 
       - name: Update featured branch
         uses: ./rstudio-pro/.github/actions/release/latest-builds/update-featured-branch
         with:
           next-release-branch: ${{ inputs.next-release-branch }}
-          python-version: ${{ inputs.python-version }}
           dry-run: ${{ inputs.dry-run }}
 
       - name: Sanitize version for branch name
@@ -153,7 +141,7 @@ jobs:
             - Updated featured branch to ${{ inputs.next-release-branch }}
           branch: release-${{ steps.sanitize.outputs.branch_suffix }}
           delete-branch: true
-          title: 'Add release ${{ inputs.pro-version }} and update featured branch to ${{ inputs.next-release-branch }}'
+          title: "Add release ${{ inputs.pro-version }} and update featured branch to ${{ inputs.next-release-branch }}"
           body: |
             ## Release Update
 
