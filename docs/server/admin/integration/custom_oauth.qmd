@@ -1,6 +1,9 @@
 ---
 title: Custom OAuth Credentials
 integration-type: Custom OAuth
+resource-name: Custom OAuth integration
+requires-new-session-selection: false
+config-file: /etc/rstudio/oauth-clients.conf
 aliases:
 - /authenticating-users.html#custom-oauth-credentials
 - /authenticating_users/custom_oauth_credentials.html
@@ -65,14 +68,15 @@ The exact steps vary by provider, but generally involve:
 
 ## Workbench configuration
 
-Workbench supports multiple custom OAuth integrations simultaneously. Configure available integrations in the `/etc/rstudio/oauth-clients.conf` file.
+Workbench supports multiple custom OAuth integrations simultaneously. Configure available integrations in the `{{<meta config-file >}}` file.
 
 {{< include ../_snippets/configuration-manager-integration.qmd >}}
 
 ### Configuration file format
 
-Create or edit the `/etc/rstudio/oauth-clients.conf` file. For example:
+Create or edit the `{{<meta config-file >}}` file. For example:
 
+<!-- Seems like dynamic variables don't work when used as the codeblock filename -->
 ```{.ini filename="/etc/rstudio/oauth-clients.conf"}
 [box-integration]
 name=Box API Access
@@ -151,15 +155,17 @@ After making changes to the configuration file:
    b. The authorization and token endpoint URLs are correct
    c. The scopes are as expected
 
+{{< include ../_snippets/integrations/removing-integrations.qmd >}}
+
 ## Security considerations
 
 ### Client secret protection
 
-- **File permissions**: Ensure `/etc/rstudio/oauth-clients.conf` has restrictive permissions:
+- **File permissions**: Ensure `{{<meta config-file >}}` has restrictive permissions:
 
   ```bash
-  sudo chmod 600 /etc/rstudio/oauth-clients.conf
-  sudo chown rstudio-server:rstudio-server /etc/rstudio/oauth-clients.conf
+  sudo chmod 600 {{<meta config-file >}}
+  sudo chown rstudio-server:rstudio-server {{<meta config-file >}}
   ```
 
 - **Version control**: Never commit OAuth client secrets to version control systems.

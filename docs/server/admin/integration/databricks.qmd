@@ -1,6 +1,9 @@
 ---
 title: Integrate Workbench with Databricks
 integration-type: Databricks
+resource-name: Databricks workspace
+requires-new-session-selection: true
+config-file: /etc/rstudio/databricks.conf
 format:
   html:
     toc-depth: 4
@@ -90,8 +93,9 @@ Workbench supports connecting to multiple Databricks workspaces, even across mul
 
 {{< include ../_snippets/configuration-manager-integration.qmd >}}
 
-Configure available Databricks workspaces in the `/etc/rstudio/` directory in a `databricks.conf` file. Below is an example of what this file could contain:
+Configure available Databricks workspaces in the `{{<meta config-file >}}` file. Below is an example of what this file could contain:
 
+<!-- Seems like dynamic variables don't work when used as the codeblock filename -->
 ```{.ini filename="/etc/rstudio/databricks.conf"}
 [production]
 url=https://our-organization.cloud.databricks.com
@@ -149,6 +153,8 @@ Although we strongly recommend Workbench-managed credentials whenever possible, 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 databricks-enabled=1
 ```
+
+{{< include ../_snippets/integrations/removing-integrations.qmd >}}
 
 ### Troubleshooting
 
