@@ -208,6 +208,9 @@ Error initialize(const std::string& databaseConfigFile,
    if (error)
       return error;
 
+   // Named parameters that are treated as secrets with trace-db-enabled
+   core::database::addSecretParamNames({"refresh_token_key", "access_token", "refresh_token", "token_key"});
+
    // Attempt to read pool size from configuration file
    size_t poolSize = 0;
    std::string source = databaseConfigFile.empty() ? kConfigFile : databaseConfigFile;
