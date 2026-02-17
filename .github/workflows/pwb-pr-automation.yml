@@ -47,8 +47,10 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.PYPI_PUBLISH_AWS_ROLE_TO_ASSUME }}
-          aws-region: ${{ secrets.PYPI_PUBLISH_AWS_REGION }}
+          # Role has RO permssions to Jenkins pwb-pr-builds S3 bucket
+          role-to-assume: ${{ vars.AWS_GHA_RO_WORKBENCH_ROLE }}
+          aws-region: ${{ vars.AWS_GHA_RO_WORKBENCH_REGION }}
+          role-duration-seconds: 5400  # 90 minutes
 
       - name: Wait for PR Build
         run: |
@@ -57,7 +59,7 @@ jobs:
           COMMIT_SHA_SHORT="${COMMIT_SHA_SHORT:0:8}"
           BUCKET="pwb-pr-builds"
           PREFIX="PR-${PR_NUMBER}"
-          MAX_WAIT_SECONDS=3600  # 60 minutes
+          MAX_WAIT_SECONDS=5400  # 90 minutes, our IAM role has a max session duration of 2 hours
           CHECK_INTERVAL=30
 
           echo "Waiting for Jenkins PR build to complete..."

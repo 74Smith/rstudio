@@ -87,7 +87,7 @@ install-code-server
 section "Installing Positron: $POSITRON_VERSION for $PLATFORM $MAJOR_VERSION"
 
 FLAVOR="$1"
-PLATFORMS="jammy noble rhel8 rhel9"
+PLATFORMS="jammy noble opensuse15 rhel8 rhel9"
 
 if ! grep -w "$1" <<< "$PLATFORMS" > /dev/null 2>&1; then
    echo "Positron is not available for this platform: ${FLAVOR}"
