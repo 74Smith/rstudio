@@ -59,7 +59,6 @@ jobs:
       pr-number: ${{ steps.create-pr.outputs.pull-request-number }}
       result-url: ${{ steps.set-result-url.outputs.url }}
     steps:
-
       - name: Generate GitHub App token
         id: app-token
         uses: actions/create-github-app-token@v1
@@ -120,7 +119,7 @@ jobs:
 
             Increments the PATCH version to prepare for building patches on the release branch.
           branch: bump-version-${{ inputs.current-release-branch }}
-          base: rev-${{ inputs.current-release-branch }}
+          base: rel-${{ inputs.current-release-branch }}
           delete-branch: true
           title: "Bump PATCH version for ${{ inputs.current-release-branch }}"
           body: |
