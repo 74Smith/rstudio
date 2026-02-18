@@ -1,4 +1,4 @@
-### Removing {{<meta resource-name >}}s from configuration
+### Removing integrations from configuration
 
 ::: {.callout-warning}
 When you remove a {{<meta resource-name >}} from `{{<meta config-file >}}` and restart Workbench, the integration no longer appears on the Workbench homepage for authentication. However, the integration details and all user credentials remain stored in the Workbench database. Sessions accessing {{<meta resource-name >}} credentials continue to work until the tokens expire or are revoked.
