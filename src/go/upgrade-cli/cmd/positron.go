@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/rstudio/rstudio-pro/src/go/upgrade-cli/internal/filevalidator"
 	"github.com/urfave/cli/v3"
 )
 
@@ -101,8 +102,21 @@ Examples:
 			}
 
 			if fileFlag != "" {
-				slog.Info("Installing Positron from local file", "component", "positron-upgrade", "file", fileFlag)
-				fmt.Printf("Stub: Positron installed from file: %s\n", fileFlag)
+				slog.Info("Validating and staging Positron archive from local file",
+					"component", "positron-upgrade", "file", fileFlag)
+
+				stagingPath, err := filevalidator.ValidateAndStageFile(fileFlag)
+				if err != nil {
+					slog.Error("Failed to validate and stage file",
+						"component", "positron-upgrade", "file", fileFlag, "error", err)
+					return fmt.Errorf("file validation failed: %w", err)
+				}
+
+				slog.Info("File validated and staged successfully",
+					"component", "positron-upgrade", "originalFile", fileFlag, "stagingPath", stagingPath)
+				fmt.Printf("Validated and staged Positron archive: %s\n", stagingPath)
+				// TODO: Issue #9829 will handle extraction and installation
+				// TODO: Staging directory cleanup will be handled by #9829 after installation
 				return nil
 			}
 

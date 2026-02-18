@@ -13,3 +13,5 @@ exclude:
     - ./db_migrate/migrate_test.go
     # Otherwise snyk complains about hardcoded usernames.
     - ./git-credential/main.go
+    # Test code uses controlled temp directories and test-generated inputs which snyk flags as a path traversal vuln
+    - ./upgrade-cli/internal/filevalidator/validator_test.go

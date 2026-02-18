@@ -12,13 +12,14 @@ sudo rstudio-server upgrade [component] [options]
 
 ## Current Status
 
-This is a skeleton implementation with stub functionality. The CLI structure, command routing, and argument parsing are in place, but the core upgrade logic has not been implemented.
+The CLI structure, command routing, and argument parsing are in place. File-based upgrades (`--file` flag) support validation and staging of Positron archives. The core installation logic (extraction and deployment) is not yet implemented.
 
 ## Architecture
 
 - **main.go**: Entry point with root permission checks
 - **cmd/root.go**: Root command definition with global flags and logging setup
-- **cmd/positron.go**: Positron upgrade subcommand with stub implementation
+- **cmd/positron.go**: Positron upgrade subcommand
+- **internal/filevalidator**: File validation and staging logic for archive files
 
 ## Usage
 
@@ -53,6 +54,64 @@ sudo rstudio-server upgrade positron --check
 - `--file, -f`: Path to a local Positron archive file
 - `--check`: Check if an upgrade is available without upgrading
 - `--help, -h`: Show help information
+
+## System Requirements
+
+### Disk Space
+
+Upgrades require temporary disk space for staging and extraction:
+- **Minimum requirement**: ~2x the size of the Positron archive
+- **Staging**: The archive is copied to a temporary staging directory
+- **Extraction**: The archive is then extracted during installation
+
+**Example:** For a 500MB Positron archive, ensure at least 1GB of free space in the temp directory.
+
+### Temporary Directory
+
+The upgrade-cli respects the `TMPDIR` environment variable for staging files:
+
+- **Default**: Uses system default temp directory (typically `/tmp` on Linux)
+- **Custom location**: Set `TMPDIR` to use a different directory with sufficient space
+
+**Examples:**
+
+```bash
+# Use default temp directory
+sudo rstudio-server upgrade positron --file /path/to/positron.tar.gz
+
+# Use custom temp directory with more space
+sudo TMPDIR=/var/scratch rstudio-server upgrade positron --file /path/to/positron.tar.gz
+```
+
+**Kubernetes/Container Deployments:**
+
+If running in Kubernetes or other containerized environments, ensure the temp directory has sufficient space:
+
+```yaml
+# Example Kubernetes pod spec
+spec:
+  containers:
+  - name: workbench
+    env:
+    - name: TMPDIR
+      value: /var/scratch
+    volumeMounts:
+    - name: scratch
+      mountPath: /var/scratch
+  volumes:
+  - name: scratch
+    emptyDir:
+      sizeLimit: 5Gi
+```
+
+**HPC Environments (Slurm/Singularity):**
+
+HPC job schedulers typically set `TMPDIR` automatically to job-specific scratch space. Ensure this is preserved when running with elevated privileges:
+
+```bash
+# Preserve TMPDIR when using sudo
+sudo -E rstudio-server upgrade positron --file /path/to/positron.tar.gz
+```
 
 ## Development
 
