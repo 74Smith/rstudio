@@ -24,9 +24,9 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/admin-config.h.in
 
 # source files
 set(ADMIN_SOURCE_FILES
-   AdminMain.cpp
    AdminOptions.cpp
    AdminUtils.cpp
+   Format.cpp
    dashboard/DashboardPage.cpp
    logs/Logs.cpp
    logs/LogsPage.cpp
@@ -52,7 +52,11 @@ include_directories(
 
 
 # define executable
-add_stripped_executable(rserver-admin ${ADMIN_SOURCE_FILES} ${ADMIN_HEADER_FILES})
+add_stripped_executable(rserver-admin
+   AdminMain.cpp
+   ${ADMIN_SOURCE_FILES}
+   ${ADMIN_HEADER_FILES}
+)
 
 # set link dependencies
 target_link_libraries(rserver-admin
@@ -65,3 +69,49 @@ target_link_libraries(rserver-admin
 install(TARGETS rserver-admin DESTINATION ${RSTUDIO_INSTALL_BIN})
 install(DIRECTORY www-admin DESTINATION ${RSTUDIO_INSTALL_SUPPORTING})
 
+# test files
+if (RSTUDIO_UNIT_TESTS_ENABLED)
+   # Use gtest from vendor directory
+   set(GTEST_SOURCE_DIR ${CMAKE_SOURCE_DIR}/src/cpp/tests/cpp/tests/vendor/gtest)
+   include_directories(${GTEST_SOURCE_DIR}/include)
+
+   # Add Google Test if not already added
+   if(NOT TARGET gtest)
+      add_subdirectory(${GTEST_SOURCE_DIR} gtest-build EXCLUDE_FROM_ALL)
+   endif()
+
+   set(ADMIN_TEST_FILES
+      FormatTests.cpp
+   )
+
+   set(ADMIN_TEST_SOURCE_FILES
+      Format.cpp
+   )
+
+   list(APPEND ADMIN_SOURCE_FILES ${ADMIN_TEST_FILES})
+
+   add_executable(rserver-admin-tests
+      ../TestMain.cpp
+      ${ADMIN_TEST_FILES}
+      ${ADMIN_TEST_SOURCE_FILES}
+      ${CORE_HEADER_FILES}
+      ${SERVER_HEADER_FILES}
+      ${ADMIN_HEADER_FILES}
+   )
+
+   target_link_libraries(rserver-admin-tests
+      rstudio-core
+      rstudio-server-core
+      rstudio-monitor
+      prometheus-cpp::core
+      gtest
+      pthread
+      ${SOCI_LIBRARIES}
+      ${SERVER_SYSTEM_LIBRARIES}
+   )
+
+   enable_testing()
+   include(GoogleTest)
+   gtest_discover_tests(rserver-admin-tests)
+
+endif()

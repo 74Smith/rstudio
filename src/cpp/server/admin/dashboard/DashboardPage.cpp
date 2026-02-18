@@ -24,6 +24,7 @@
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminOptions.hpp>
+#include <admin/Format.hpp>
 
 #include "admin-config.h"
 

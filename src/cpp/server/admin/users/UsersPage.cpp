@@ -24,6 +24,7 @@
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminOptions.hpp>
 #include <admin/AdminDataTable.hpp>
+#include <admin/Format.hpp>
 
 #include <admin/users/Users.hpp>
 

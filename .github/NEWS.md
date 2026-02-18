@@ -4,7 +4,7 @@
 -
 
 ### Fixed
--
+- (rstudio-pro#3334) Fixed an issue where durations over 24 hours would render incorrectly in the admin dashboard
 
 ### Upgrade Instructions
 
