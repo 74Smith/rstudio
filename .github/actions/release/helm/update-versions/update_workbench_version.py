@@ -3,6 +3,12 @@ from ruamel.yaml import YAML as YAMMOL
 import re
 import os
 import argparse
+import sys
+from pathlib import Path
+
+# Add parent directory to path for shared modules
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from version_utils import parse_os_version
 
 yaml = YAMMOL()
 yaml.indent(mapping=2, sequence=4, offset=2)
@@ -141,13 +147,17 @@ def main():
     if not new_app_version:
         new_app_version = '2185.04.0'  # default version
 
-    print(f"::notice::Updating Helm chart for Workbench version {new_app_version}")
+    # Parse version to extract short version (yyyy.mm.patch format only, no build suffix)
+    version = parse_os_version(new_app_version)
+    short_version = version.short_version
 
-    # Execute all updates
-    chart_version = update_workbench_version(new_app_version)
-    update_annotations(new_app_version)
-    update_changelog(new_app_version, chart_version)
-    update_readme(new_app_version, chart_version)
+    print(f"::notice::Updating Helm chart for Workbench version {new_app_version} (using {short_version} for images)")
+
+    # Execute all updates - use short_version for all Helm chart references
+    chart_version = update_workbench_version(short_version)
+    update_annotations(short_version)
+    update_changelog(short_version, chart_version)
+    update_readme(short_version, chart_version)
 
     print(f"::notice::Helm chart update completed. New chart version: {chart_version}")
 
@@ -155,7 +165,7 @@ def main():
     if IN_GITHUB_ACTIONS:
         with open(os.environ.get('GITHUB_SUMMARY', '/dev/null'), 'a') as f:
             f.write(f"## Helm Chart Update\n\n")
-            f.write(f"- Workbench Version: `{new_app_version}`\n")
+            f.write(f"- Workbench Version: `{short_version}` (from input `{new_app_version}`)\n")
             f.write(f"- Helm Chart Version: `{chart_version}`\n")
             f.write("\n### Files Updated:\n\n")
             f.write("- `charts/rstudio-workbench/Chart.yaml`\n")
