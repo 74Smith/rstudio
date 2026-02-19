@@ -53,7 +53,9 @@ build-selinux () {
   cp workbench.fc workbench.if workbench.te rstudio-workbench-selinux-src/
   tar czf $OUTPUT_PATH/rstudio-workbench-selinux-src.tar.gz rstudio-workbench-selinux-src
   if [ -n "$RSTUDIO_VERSION_FULL" ]; then
-    mv $OUTPUT_PATH/rstudio-workbench-selinux-src.tar.gz $OUTPUT_PATH/rstudio-workbench-selinux-$RSTUDIO_VERSION_FULL-src.tar.gz
+    # Replace + with - to match binary package naming convention
+    RSTUDIO_VERSION_FILENAME="${RSTUDIO_VERSION_FULL//+/-}"
+    mv $OUTPUT_PATH/rstudio-workbench-selinux-src.tar.gz $OUTPUT_PATH/rstudio-workbench-selinux-$RSTUDIO_VERSION_FILENAME-src.tar.gz
   fi
 }
 
