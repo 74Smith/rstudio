@@ -1,0 +1,30 @@
+### Removing integrations from configuration
+
+::: {.callout-warning}
+When you remove a {{<meta resource-name >}} from `{{<meta config-file >}}` and restart Workbench, the integration no longer appears on the Workbench homepage for authentication. However, the integration details and all user credentials remain stored in the Workbench database. Sessions accessing {{<meta resource-name >}} credentials continue to work until the tokens expire or are revoked.
+:::
+
+#### Impact of removing an integration
+
+When you remove a {{<meta resource-name >}} from the configuration:
+
+::: {.content-visible when-meta="requires-new-session-selection"}
+- Users cannot reauthenticate through Workbench if their tokens become invalid or are revoked.
+- The {{<meta resource-name >}} will not be available for selection when starting new sessions from the Workbench homepage.
+- Existing sessions that are using the removed {{<meta resource-name >}} can continue to access resources with their existing credentials until the tokens expire or are revoked.
+- Token refresh will continue to work automatically in these sessions, so their access persists as long as their refresh token remains valid.
+:::
+
+::: {.content-visible unless-meta="requires-new-session-selection"}
+- Users cannot reauthenticate through Workbench if their tokens become invalid or are revoked.
+- Existing and new sessions can continue to access resources with their existing credentials until the tokens expire or are revoked.
+- Token refresh continues to work automatically in these sessions, so their access persists as long as their refresh token remains valid.
+:::
+
+#### Recommended approach for removal
+
+Before removing a {{<meta resource-name >}} from the configuration:
+
+1. Instruct users to sign out of the {{<meta integration-type >}} integration through Workbench. See [Signing out](../../user/posit-workbench/managed-credentials/managed-credentials.qmd#signing-out) for more information. This removes their stored credentials from Workbench.
+2. Give users adequate time to update any sessions or workflows that depend on the {{<meta resource-name >}}.
+3. After users have had time to transition, remove the configuration from `{{<meta config-file >}}` and restart Workbench.

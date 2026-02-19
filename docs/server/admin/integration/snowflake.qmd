@@ -1,6 +1,9 @@
 ---
 title: Integrate Workbench with Snowflake
 integration-type: Snowflake
+resource-name: Snowflake account
+requires-new-session-selection: true
+config-file: /etc/rstudio/snowflake.conf
 aliases:
 - /integration/snowflake.html
 ---
@@ -87,8 +90,9 @@ Workbench-managed credentials are refreshed automatically when sessions are acti
 
 #### Configure using a configuration file
 
-Configure available Snowflake accounts in the `/etc/rstudio/snowflake.conf` file. Below is an example of what this file could contain:
+Configure available Snowflake accounts in the `{{<meta config-file >}}` file. Below is an example of what this file could contain:
 
+<!-- Seems like dynamic variables don't work when used as the codeblock filename -->
 ```{.ini filename="/etc/rstudio/snowflake.conf"}
 [dev-partner-account]
 name=Dev Partner Account
@@ -159,6 +163,8 @@ allow-refresh-snowflake-roles=0
 ```
 
 This prevents Workbench from querying the Snowflake SQL API for users' roles, and also disables the refresh control in the Managed Credentials settings.
+
+{{< include ../_snippets/integrations/removing-integrations.qmd >}}
 
 ### Troubleshooting
 

@@ -38,3 +38,24 @@ To start a Positron Pro session with managed credentials:
 Once your session starts, Positron Assistant will automatically have access to the language model provider through your managed credentials and will refresh your credentials periodically.
 
 See the [Positron Assistant Chat](https://positron.posit.co/assistant-chat) documentation to get started with the chat pane.
+
+## Troubleshooting
+
+### GitHub Copilot authentication change
+
+In Positron 2026.01.0, Positron Assistant now uses a native implementation of the Copilot completion engine, improving authentication and performance. Copilot credentials also work in Remote SSH sessions, and VS Code proxy settings are respected when connecting to GitHub Copilot.
+
+::: {.callout-important title="Action required"}
+Starting in Positron version 2026.01.0, if you want to continue using Positron Assistant and are logged into GitHub for any reason (such as the GitHub Pull Requests extension or GitHub Copilot), you must sign out and then sign back in. This applies even if you have never used GitHub Copilot as a model provider. Sign out must be done via the **Accounts** menu. Follow the steps below to sign out and back in to GitHub.
+:::
+
+To sign out and back in to GitHub, follow these steps:
+
+1. In the **Activity Bar**, click the **Accounts** menu button.
+2. In the **Accounts** menu, hold the pointer over your GitHub account. The submenu for your GitHub account appears.
+3. In the submenu, click **Sign Out**.
+4. Now, sign back in to GitHub using one of the following methods:
+    - the **Accounts** menu, or 
+    - use the **Configure Language Model Providers** dialog. 
+
+Refer to the [Positron Assistant](https://positron.posit.co/assistant-getting-started.html#add-github-copilot-as-a-language-model-provider) documentation for more information.

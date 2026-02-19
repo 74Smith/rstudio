@@ -102,6 +102,14 @@ During package upgrade, the following files will be backed up if they exist:
 After completing the package upgrade, carefully review the backed up files and the new default configuration files and merge any customizations as needed.
 :::
 
+::: {.callout-note collapse="true" appearance="simple"}
+## 2026.01.1
+
+If your users have signed into GitHub within Positron (for GitHub Copilot, Pull Requests, or other GitHub integrations), they must sign out and sign back in to continue using Positron Assistant after upgrading to this version.
+
+Direct users to the [GitHub Copilot authentication change](../../user/positron/guide/positron-assistant.qmd#github-copilot-authentication-change) section of the User Guide for detailed instructions.
+:::
+
 <!--# Do not delete this comment: Automatic Release Scripts add upgrade steps here -->
 
 ## Upgrade planning {#upgrade-planning}
