@@ -17,6 +17,18 @@ yaml.indent(mapping=2, sequence=4, offset=2)
 IN_GITHUB_ACTIONS = os.environ.get('GITHUB_ACTIONS') == 'true'
 
 
+def strip_trailing_spaces(file_path):
+    """Remove trailing spaces from all lines in a file."""
+    with open(file_path, 'r') as file:
+        lines = file.readlines()
+
+    # Strip trailing spaces from each line but preserve newlines
+    cleaned_lines = [line.rstrip() + '\n' if line.endswith('\n') else line.rstrip() for line in lines]
+
+    with open(file_path, 'w') as file:
+        file.writelines(cleaned_lines)
+
+
 def update_workbench_version(new_app_version):
     file_path = 'charts/rstudio-workbench/Chart.yaml'
 
@@ -38,6 +50,7 @@ def update_workbench_version(new_app_version):
 
     with open(file_path, 'w') as file:
         yaml.dump(chart, file)
+    strip_trailing_spaces(file_path)
     print(f"Updated file: {file_path}")
 
     print(f"New chart version: {chart['version']}")
@@ -73,6 +86,7 @@ def update_annotations(new_app_version):
 
     with open(file_path, 'w') as file:
         yaml.dump(chart, file)
+    strip_trailing_spaces(file_path)
     print(f"Updated file: {file_path}")
 
     print(f"Updated ArtifactHub image annotations to: {new_app_version}")
@@ -98,6 +112,7 @@ def update_changelog(new_app_version, chart_version):
 
     with open(file_path, 'w') as file:
         file.write(changelog)
+    strip_trailing_spaces(file_path)
     print(f"Updated file: {file_path}")
 
     print(f"Added new changelog entry for version: {chart_version} (Workbench {new_app_version})")
@@ -132,6 +147,7 @@ def update_readme(new_app_version, chart_version):
 
     with open(file_path, 'w') as file:
         file.write(readme)
+    strip_trailing_spaces(file_path)
     print(f"Updated file: {file_path}")
 
     print(f"Updated README with new chart version: {chart_version}, appVersion: {new_app_version}")
