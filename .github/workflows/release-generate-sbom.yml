@@ -293,10 +293,48 @@ jobs:
           echo "Components: $(jq '.components | length' src/node/snyk-scan/SBOM.json)"
           echo "Dependencies: $(jq '.dependencies | length' src/node/snyk-scan/SBOM.json)"
 
+      - name: Set up Python for version parsing
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Extract short version for filename
+        id: version
+        run: |
+          python3 - <<'EOF'
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, str(Path(".github/actions/release").resolve()))
+          from version_utils import parse_pro_version, parse_os_version
+
+          version = "${{ env.PRODUCT_VERSION }}"
+
+          try:
+              # Try parsing as pro version first
+              parsed = parse_pro_version(version)
+              short_version = parsed.short_version
+          except ValueError:
+              try:
+                  # Fall back to OS version parsing
+                  parsed = parse_os_version(version)
+                  short_version = parsed.short_version
+              except ValueError:
+                  # If both fail, use the version as-is (for dev builds)
+                  short_version = version
+
+          # Write to GITHUB_OUTPUT
+          with open("$GITHUB_OUTPUT", "a") as f:
+              f.write(f"short_version={short_version}\n")
+
+          print(f"Full version: {version}")
+          print(f"Short version for filename: {short_version}")
+          EOF
+
       - name: Upload SBOM as artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Posit_Workbench__v${{ env.PRODUCT_VERSION }}.sbom
+          name: Posit_Workbench__v${{ steps.version.outputs.short_version }}.sbom
           path: ${{ github.workspace }}/rstudio-pro/src/node/snyk-scan/SBOM.json
           retention-days: 10
 
@@ -328,7 +366,7 @@ jobs:
         if: ${{ !inputs.dry-run }}
         run: |
           cp "${GITHUB_WORKSPACE}/rstudio-pro/src/node/snyk-scan/SBOM.json" \
-             "${GITHUB_WORKSPACE}/posit-sboms/Workbench/Posit_Workbench__v${{ env.PRODUCT_VERSION }}.sbom"
+             "${GITHUB_WORKSPACE}/posit-sboms/Workbench/Posit_Workbench__v${{ steps.version.outputs.short_version }}.sbom"
 
       - name: Sanitize version for branch name
         if: ${{ !inputs.dry-run }}
@@ -363,7 +401,7 @@ jobs:
 
             ### Files Updated
 
-            - `Workbench/Posit_Workbench__v${{ env.PRODUCT_VERSION }}.sbom` - Complete SBOM file
+            - `Workbench/Posit_Workbench__v${{ steps.version.outputs.short_version }}.sbom` - Complete SBOM file
 
             ### Testing
 
