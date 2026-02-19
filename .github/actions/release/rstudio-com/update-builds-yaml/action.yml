@@ -1,12 +1,12 @@
 name: 'Update builds.yaml'
-description: 'Update builds.yaml with RStudio version numbers'
+description: 'Update builds.yaml with RStudio version numbers. Note: All versions (including open_source) are set to the full pro version string.'
 
 inputs:
   os-version:
-    description: 'RStudio open source version (e.g., 2026.01.0+392)'
+    description: 'RStudio open source version (e.g., 2026.01.0+392) - currently unused, kept for compatibility'
     required: true
   pro-version:
-    description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5)'
+    description: 'RStudio Pro version (e.g., 2026.01.0+392.pro5) - used for all version fields'
     required: true
   dry-run:
     description: 'Run in dry-run mode (tests only, no file updates)'

@@ -65,9 +65,10 @@ def test_update_builds_yaml(temp_repo):
         data = yaml.load(f)
 
     # Verify all 6 fields are updated
-    assert data['rstudio']['open_source']['stable']['desktop']['ver'] == os_version
-    assert data['rstudio']['open_source']['stable']['server']['ver'] == os_version
-    assert data['rstudio']['open_source']['preview']['ver'] == os_version
+    # Note: open_source versions also use the full pro version string
+    assert data['rstudio']['open_source']['stable']['desktop']['ver'] == pro_version
+    assert data['rstudio']['open_source']['stable']['server']['ver'] == pro_version
+    assert data['rstudio']['open_source']['preview']['ver'] == pro_version
     assert data['rstudio']['pro']['stable']['desktop']['ver'] == pro_version
     assert data['rstudio']['pro']['stable']['server']['ver'] == pro_version
     assert data['rstudio']['pro']['stable']['session']['ver'] == pro_version

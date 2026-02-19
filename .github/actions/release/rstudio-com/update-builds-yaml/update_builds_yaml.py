@@ -24,9 +24,10 @@ def update_builds_yaml(os_version: str, pro_version: str) -> bool:
         data = yaml.load(f)
 
     # Update 6 version fields
-    data['rstudio']['open_source']['stable']['desktop']['ver'] = os_version
-    data['rstudio']['open_source']['stable']['server']['ver'] = os_version
-    data['rstudio']['open_source']['preview']['ver'] = os_version
+    # Note: Counter-intuitively, open_source versions must also use the full pro version string
+    data['rstudio']['open_source']['stable']['desktop']['ver'] = pro_version
+    data['rstudio']['open_source']['stable']['server']['ver'] = pro_version
+    data['rstudio']['open_source']['preview']['ver'] = pro_version
     data['rstudio']['pro']['stable']['desktop']['ver'] = pro_version
     data['rstudio']['pro']['stable']['server']['ver'] = pro_version
     data['rstudio']['pro']['stable']['session']['ver'] = pro_version
@@ -35,8 +36,8 @@ def update_builds_yaml(os_version: str, pro_version: str) -> bool:
         yaml.dump(data, f)
 
     print(f"Updated {FILE_PATH}")
-    print(f"  OS version: {os_version}")
-    print(f"  Pro version: {pro_version}")
+    print(f"  All version fields set to: {pro_version}")
+    print(f"  (os_version {os_version} is unused)")
     return True
 
 def main():
