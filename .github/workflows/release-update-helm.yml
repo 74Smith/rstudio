@@ -98,6 +98,16 @@ jobs:
         with:
           os-version: ${{ inputs.os-version }}
 
+      - name: Install just
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin
+
+      - name: Run just commands
+        working-directory: helm-repo
+        run: |
+          just
+          just docs
+
       - name: Sanitize version for branch name
         id: sanitize
         run: |
