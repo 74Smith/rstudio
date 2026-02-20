@@ -28,6 +28,8 @@
 
 #include <server/ServerOptionsOverlay.hpp>
 
+#include <server/positron/Positron.hpp>
+
 #include <server_core/http/SecureCookie.hpp>
 
 #include "CityHash.hpp"
@@ -76,6 +78,9 @@ Cluster resolveCluster(const std::string& launcherPub, const std::string& launch
                           : ClusterProtocol::Http;
    cluster.launcherPub = launcherPub;
    cluster.launcherPem = launcherPem;
+
+   if (server::positron::options().enabled() && server::positron::validInstallation())
+      cluster.positronVersion = server::positron::positronVersion().toStr();
 
    return cluster;
 }
@@ -192,7 +197,7 @@ Error resolveIp(Node* pNode, const std::string& logDesc)
       results = resolver.resolve(tcp::v4(), pNode->host, pNode->port, ec);
    if (ec)
    {
-      pNode->dbStatus = DbNodeStatus::FailedToResolve;
+      pNode->dbStatus = StatusCode::FailedToResolve;
 
       Error error = Error(ec, ERROR_LOCATION);
       error.addProperty("description", logDesc);
@@ -253,7 +258,7 @@ Error resolveIp(Node* pNode, const std::string& logDesc)
          LOG_ERROR(it);
       }
 
-      pNode->dbStatus = DbNodeStatus::FailedToResolve;
+      pNode->dbStatus = StatusCode::FailedToResolve;
       Error error = systemError(boost::system::errc::bad_address,
                                 "Unable to resolve ip-address for hostname: '" + pNode->host + "'",
                                 ERROR_LOCATION);
@@ -268,7 +273,7 @@ Error resolveIp(Node* pNode, const std::string& logDesc)
 Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText)
 {
    Node node;
-   node.dbStatus = DbNodeStatus::Starting;
+   node.dbStatus = StatusCode::Starting;
 
    if (nodeText.empty())
    {
@@ -277,7 +282,7 @@ Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText)
       Error error = getDefaultHost(cluster, &node.host, &node.ip);
       if (error)
       {
-         node.dbStatus = DbNodeStatus::FailedToResolve;
+         node.dbStatus = StatusCode::FailedToResolve;
          error.addProperty("description",
                            "Could not resolve node - unknown host.");
          LOG_ERROR(error);

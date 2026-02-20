@@ -19,6 +19,7 @@
 #include <boost/utility.hpp>
 
 #include <core/ProgramOptions.hpp>
+#include <core/ProgramStatus.hpp>
 
 #include <shared_core/FilePath.hpp>
 
@@ -71,6 +72,8 @@ public:
    double sessionTimeoutKillHours() const { return sessionTimeoutKillHours_; }
 
 private:
+   bool initialized_ = false;
+   core::ProgramStatus readStatus_ = core::ProgramStatus::run();
    bool enabled_;
 
    std::string exe_;

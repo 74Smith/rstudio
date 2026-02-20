@@ -30,11 +30,15 @@ namespace positron {
 Options& options()
 {
    static Options instance;
+   instance.read();
    return instance;
 }
 
 ProgramStatus Options::read()
 {
+   if (initialized_)
+      return readStatus_;
+
    using namespace boost::program_options;
 
    // verify installation flag
@@ -136,8 +140,9 @@ ProgramStatus Options::read()
       enabled_ = false;
    }
 
-   // return status
-   return status;
+   initialized_ = true;
+   readStatus_ = status;
+   return readStatus_;
 }
 
 

@@ -24,6 +24,7 @@ ARG KUBERNETES_NAMESPACE
 ARG KUBERNETES_TOKEN
 ARG PWB_SESSION_IMAGE
 ARG RSTUDIO_NODE_PATH
+ARG LOAD_BALANCING_ENABLED
 ARG DEFAULT_PYTHON_VERSION="3.13"
 ARG PYTHON_VERSIONS="3.13 3.12 3.11 3.10"
 ARG R_VERSIONS="4.4 4.3 4.2 4.1 4.0"
@@ -69,6 +70,15 @@ RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-${AWS_ARCH}.zip" -o "aws
     unzip awscliv2.zip && \
     ./aws/install && \
     rm -rf awscliv2.zip aws
+
+# Install Docker CLI (static binary) when load balancing is enabled
+RUN if [ "$LOAD_BALANCING_ENABLED" = "1" ]; then \
+    mkdir -p /opt/docker && \
+    DOCKER_VERSION=$(curl -fsSL "https://download.docker.com/linux/static/stable/$(uname -m)/" \
+      | grep -oP 'docker-\K[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -1) && \
+    curl -fsSL "https://download.docker.com/linux/static/stable/$(uname -m)/docker-${DOCKER_VERSION}.tgz" \
+    | tar xz --strip-components=1 -C /opt/docker docker/docker; \
+    fi
 
 COPY *.lic /var/lib/rstudio-server/
 RUN if [[ -e /var/lib/rstudio-server/*.lic ]]; then chmod 600 /var/lib/rstudio-server/*.lic; fi

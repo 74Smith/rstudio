@@ -398,6 +398,7 @@ The `cluster` table stores information about a cluster in a load-balanced config
 | secure_cookie_key | Text |     Yes     | The cluster's secure cookie key used for secure communication.                                                      |
 | launcher_pem      | Text |     Yes     | The cluster's private launcher key. Used to securely communicate across launcher sessions.                          |
 | launcher_pub      | Text |     Yes     | The cluster's public launcher key. Used to securely communicate across launcher sessions.                           |
+| positron_version  | Text |     Yes     | The Positron version for the cluster. Used to ensure that all nodes in the cluster run the same Positron version.   |
 
 ^⁕^ Primary Key
 

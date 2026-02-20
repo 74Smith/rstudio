@@ -4,6 +4,7 @@ import sys
 import requests
 from configupdater import ConfigUpdater
 from shutil import which
+import uuid
 
 args = sys.argv[1:]
 if len(args) != 2:
@@ -275,3 +276,31 @@ if os.getenv("PACKAGE_MANAGER_URL"):
         rserver_config["*"]["posit-package-manager-api-key-path"] = "/mnt/share/rstudio-package-manager/api.token"
         f.seek(0)
         f.write(rserver_config.__str__().split("\n", 1)[1])
+
+if os.getenv("LOAD_BALANCING_ENABLED") == "1":
+    # Update load-balancing-enabled in rserver.conf
+    with open("/etc/rstudio/rserver.conf", "r+") as f:
+        rserver_config = ConfigUpdater()
+        rserver_config.read_string("[*]\n" + f.read())
+        rserver_config["*"]["load-balancing-enabled"] = "1"
+        f.seek(0)
+        f.truncate()
+        f.write(rserver_config.__str__().split("\n", 1)[1])
+
+    # Bind launcher to all interfaces so other nodes can connect on port 5559
+    with open("/etc/rstudio/launcher.conf", "r+") as f:
+        launcher_config = ConfigUpdater()
+        launcher_config.read_string(f.read())
+        launcher_config["server"]["address"] = "0.0.0.0"
+        f.seek(0)
+        f.truncate()
+        launcher_config.write(f)
+
+    # Generate secure-cookie-key (identical across nodes since same image)
+    with open("/etc/rstudio/secure-cookie-key", "w") as f:
+        f.write(str(uuid.uuid4()))
+    os.chmod("/etc/rstudio/secure-cookie-key", 0o600)
+
+    # Create load-balancer config
+    with open("/etc/rstudio/load-balancer", "w") as f:
+        f.write("delete-node-on-exit=1\n")

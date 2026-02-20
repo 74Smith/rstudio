@@ -59,6 +59,7 @@ env["EXTERNAL_PROXY_SERVICE"] = "../docker-compose.yml"
 env['PACKAGE_MANAGER_SERVICE'] = "../docker-compose.yml"
 env["AUTH_SERVICE"] = "../docker-compose.yml"
 env["NAMED_VOLUMES"] = "../docker-compose.yml"
+env["LOAD_BALANCING_SERVICE"] = "../docker-compose.yml"
 auth = config.get("auth")
 if auth:
     proxy = auth.get("proxy")
@@ -155,6 +156,17 @@ if db:
         env["POSTGRES_USER"] = db.get("user") or "rstudio"
         env["POSTGRES_PASSWORD"] = db.get("password") or "rstudio"
         env["POSTGRES_DB"] = db.get("database") or "rstudio"
+
+load_balancing = config.get("load-balancing")
+if load_balancing and load_balancing.get("enabled"):
+    env["LOAD_BALANCING_ENABLED"] = "1"
+    env["LOAD_BALANCING_SERVICE"] = "workbench-node2.yml"
+    # Auto-enable PostgreSQL if not already configured (required for load balancing)
+    if env["POSTGRES_SERVICE"] == "../docker-compose.yml":
+        env["POSTGRES_SERVICE"] = "../postgres/docker-compose.yml"
+        env["POSTGRES_USER"] = "rstudio"
+        env["POSTGRES_PASSWORD"] = "rstudio" # pragma: allowlist secret
+        env["POSTGRES_DB"] = "rstudio"
 
 prometheus = config.get("prometheus")
 if prometheus:

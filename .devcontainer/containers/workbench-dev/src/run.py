@@ -40,9 +40,56 @@ for root, dirs, files in os.walk(conf_dir):
         print(f"Failed to copy {file_path} to {dest_path}")
         pass
 
+if os.environ.get("LOAD_BALANCING_ENABLED") == "1":
+  container_prefix = os.environ.get("CONTAINER_PREFIX", "")
+  os_arch = os.environ.get("OS_ARCH", "")
+  node2_container = f"{container_prefix}workbench-node2-{os_arch}"
+  node2_script = f"""#!/bin/bash
+NODE2_CONTAINER="{node2_container}"
+
+if [ $# -eq 0 ]; then
+    sudo /opt/docker/docker exec -it "$NODE2_CONTAINER" bash
+elif [ "$1" = "sync" ]; then
+    echo "Syncing /usr/lib/rstudio-server to $NODE2_CONTAINER..."
+    sudo tar cf - -C / usr/lib/rstudio-server | sudo /opt/docker/docker exec -i "$NODE2_CONTAINER" tar xf - -C /
+    echo "Syncing /etc/rstudio to $NODE2_CONTAINER..."
+    sudo tar cf - -C / etc/rstudio | sudo /opt/docker/docker exec -i "$NODE2_CONTAINER" tar xf - -C /
+    echo "Syncing complete!"
+elif [ "$1" = "restart" ]; then
+    sudo /opt/docker/docker exec "$NODE2_CONTAINER" supervisorctl restart all
+elif [ "$1" = "status" ]; then
+    sudo /opt/docker/docker exec "$NODE2_CONTAINER" supervisorctl status
+elif [ "$1" = "stop" ]; then
+    sudo /opt/docker/docker exec "$NODE2_CONTAINER" supervisorctl stop all
+elif [ "$1" = "start" ]; then
+    sudo /opt/docker/docker exec "$NODE2_CONTAINER" supervisorctl start all
+elif [ "$1" = "bash" ]; then
+    sudo /opt/docker/docker exec -it "$NODE2_CONTAINER" bash
+else
+    sudo /opt/docker/docker exec "$NODE2_CONTAINER" "$@"
+fi
+"""
+  with open("/tmp/node2", "w") as f:
+    f.write(node2_script)
+  subprocess.run(["sudo", "install", "-m", "0755", "/tmp/node2", "/usr/local/bin/node2"])
+
 if os.environ.get("HTTP_PROXY"):
   # Run the firewall setup script
   subprocess.run(["sudo", "/pwb/external-proxy-firewall.sh"])
+
+if os.environ.get("LOAD_BALANCING_ENABLED") == "1":
+  docker = "/opt/docker/docker"
+  pg_container = f"{container_prefix}postgresql-{os_arch}"
+  pg_user = os.environ.get("POSTGRES_USER", "rstudio")
+  pg_db = os.environ.get("POSTGRES_DB", "rstudio")
+  # Wait for PostgreSQL to be ready, then wipe the database to clear stale cluster keys
+  subprocess.run(["sudo", docker, "exec", pg_container,
+    "bash", "-c", f"until pg_isready -U {pg_user}; do sleep 1; done"],
+    timeout=60)
+  subprocess.run(["sudo", docker, "exec", pg_container,
+    "dropdb", "-U", pg_user, "--if-exists", pg_db])
+  subprocess.run(["sudo", docker, "exec", pg_container,
+    "createdb", "-U", pg_user, pg_db])
 
 supervisor = shutil.which("supervisord")
 

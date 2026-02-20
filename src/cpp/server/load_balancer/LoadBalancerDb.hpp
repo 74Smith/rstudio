@@ -30,7 +30,7 @@ namespace load_balancer {
 
 Error readNodes(std::vector<Node>* pNodes,
                 boost::shared_ptr<database::IConnection> pConnection);
-Error readNodes(DbNodeStatus status,
+Error readNodes(StatusCode status,
                 std::vector<Node>* pNodes,
                 boost::shared_ptr<database::IConnection> pConnection);
 Error readNodes(const std::string& host,

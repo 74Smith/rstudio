@@ -324,6 +324,12 @@ Error listNodes()
             boost::posix_time::to_simple_string(local_adj::utc_to_local(utcTime));
       }
 
+      // Convert status from db format "Code|message" to display format "Code (message)"
+      status = nodeObj["status"].getString();
+      size_t sep = status.find('|');
+      if (sep != std::string::npos)
+         nodeObj["status"] = status.substr(0, sep) + " (" + status.substr(sep + 1) + ")";
+
       if (nodeObj["id"].getString().size() > idWidth)
          idWidth = nodeObj["id"].getString().size();
       if (nodeObj["host"].getString().size() > hostWidth)

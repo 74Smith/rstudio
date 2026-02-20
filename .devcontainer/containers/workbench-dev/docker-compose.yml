@@ -7,6 +7,7 @@ include:
     - ${PACKAGE_MANAGER_SERVICE}
     - ${AUTH_SERVICE}
     - ${NAMED_VOLUMES}
+    - ${LOAD_BALANCING_SERVICE}
 name: ${CONTAINER_PREFIX}workbench-${OS_ARCH}
 services:
     workbench:
@@ -14,6 +15,7 @@ services:
             file: workspace-volumes.yml
             service: workspace
         container_name: ${CONTAINER_PREFIX}workbench-${OS_ARCH}
+        hostname: workbench
         command: [ "--cap-add=SYS_PTRACE" ]
         build:
             context: .
@@ -39,6 +41,7 @@ services:
                 - PWB_SESSION_IMAGE=${PWB_SESSION_IMAGE}
                 - PACKAGE_MANAGER_URL=${PACKAGE_MANAGER_URL}
                 - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
+                - LOAD_BALANCING_ENABLED=${LOAD_BALANCING_ENABLED}
         environment:
             - WORKBENCH_DEV_CONTAINER=1
             - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
@@ -52,6 +55,8 @@ services:
             - OS_ARCH=${OS_ARCH}
             - EXTERNAL_WORKBENCH_PORT=${EXTERNAL_WORKBENCH_PORT}
             - EXTERNAL_METRICS_PORT=${EXTERNAL_METRICS_PORT}
+            - LOAD_BALANCING_ENABLED=${LOAD_BALANCING_ENABLED}
+            - CONTAINER_PREFIX=${CONTAINER_PREFIX}
         ports:
             - "${EXTERNAL_WORKBENCH_PORT}:8787"
             - "${EXTERNAL_METRICS_PORT}:8989"

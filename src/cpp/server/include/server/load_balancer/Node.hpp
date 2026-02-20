@@ -45,10 +45,10 @@ enum ClusterProtocol
    HttpsNoVerify
 };
 
-// The DbNodeStatus represents what this node believes its own status to be. This differs from the
+// StatusCode represents the type of status a node can have. This differs from the
 // NodeStatus class, which represents the current status of external nodes from the POV of the local
 // node based on HTTP messages.
-enum DbNodeStatus
+enum StatusCode
 {
    Offline,
    Starting,
@@ -56,11 +56,109 @@ enum DbNodeStatus
    FailedToResolve,
    CookieInvalidHash,
    CookieInvalidPermissions,
-   LauncherKeyInvalidPermissions,
    LauncherKeyInvalid,
    LauncherKeyReadError,
    InvalidLicense,
-   Online
+   Online,
+   MaxStatusCode
+};
+
+// DbNodeStatus pairs a StatusCode with an optional message for additional context.
+// Serialized to the database as "code" or "code|message".
+// Displayed as "code" or "code (message)".
+struct DbNodeStatus
+{
+   StatusCode code;
+   std::string message;
+
+   DbNodeStatus() : code(StatusCode::Offline) {}
+   DbNodeStatus(StatusCode code) : code(code) {}
+   DbNodeStatus(StatusCode code, const std::string& message) : code(code), message(message) {}
+
+   bool operator==(StatusCode other) const { return code == other; }
+   bool operator!=(StatusCode other) const { return code != other; }
+
+   // Returns the human-readable label for the status code
+   static std::string codeToString(StatusCode code)
+   {
+      switch (code)
+      {
+         case StatusCode::Starting:
+            return "Starting";
+         case StatusCode::FailedToResolve:
+            return "Failed to resolve";
+         case StatusCode::CookieInvalidHash:
+            return "Invalid secure cookie key";
+         case StatusCode::CookieInvalidPermissions:
+            return "Invalid permissions on secure cookie key";
+         case StatusCode::Online:
+            return "Online";
+         case StatusCode::Deleting:
+            return "Deleting";
+         case StatusCode::LauncherKeyInvalid:
+            return "Invalid launcher key";
+         case StatusCode::LauncherKeyReadError:
+            return "Error reading launcher key";
+         case StatusCode::InvalidLicense:
+            return "Invalid license";
+         default:
+            return "Offline";
+      }
+   }
+
+   static StatusCode stringToCode(const std::string& status)
+   {
+      if (boost::iequals(status, "online"))
+         return StatusCode::Online;
+      else if (boost::iequals(status, "failed to resolve"))
+         return StatusCode::FailedToResolve;
+      else if (boost::iequals(status, "invalid secure cookie key"))
+         return StatusCode::CookieInvalidHash;
+      else if (boost::iequals(status, "invalid permissions on secure cookie key"))
+         return StatusCode::CookieInvalidPermissions;
+      else if (boost::iequals(status, "starting"))
+         return StatusCode::Starting;
+      else if (boost::iequals(status, "deleting"))
+         return StatusCode::Deleting;
+      else if (boost::iequals(status, "invalid launcher key"))
+         return StatusCode::LauncherKeyInvalid;
+      else if (boost::iequals(status, "error reading launcher key"))
+         return StatusCode::LauncherKeyReadError;
+      else if (boost::iequals(status, "invalid license"))
+         return StatusCode::InvalidLicense;
+      else
+         return StatusCode::Offline;
+   }
+
+   // Display format: "Code" or "Code (message)"
+   std::string toString() const
+   {
+      std::string result = codeToString(code);
+      if (!message.empty())
+         result += " (" + message + ")";
+      return result;
+   }
+
+   // Database format: "Code" or "Code|message"
+   std::string serialize() const
+   {
+      std::string result = codeToString(code);
+      if (!message.empty())
+         result += "|" + message;
+      return result;
+   }
+
+   // Parse from database format: "Code" or "Code|message"
+   static DbNodeStatus deserialize(const std::string& dbValue)
+   {
+      size_t sep = dbValue.find('|');
+      if (sep == std::string::npos)
+         return DbNodeStatus(stringToCode(dbValue));
+
+      std::string codeStr = dbValue.substr(0, sep);
+      std::string msg = dbValue.substr(sep + 1);
+      return DbNodeStatus(stringToCode(codeStr), msg);
+   }
 };
 
 struct Cluster
@@ -81,6 +179,7 @@ struct Cluster
    std::string secureCookieKey;
    std::string launcherPem;
    std::string launcherPub;
+   std::string positronVersion;
 
    bool empty() const { return id.empty(); }
 
@@ -184,7 +283,7 @@ struct Node
 
    // Status field in database
    DbNodeStatus dbStatus;
-   
+
    bool empty() const { return host.empty(); }
 
    std::string toString() const
@@ -197,7 +296,7 @@ struct Node
 
    std::string toDebugString() const
    {
-      return toString() + " (" + getDbStatus() + ") - " + std::to_string(getLastSeenMinutes()) + "m ago";
+      return toString() + " (" + dbStatus.toString() + ") - " + std::to_string(getLastSeenMinutes()) + "m ago";
    }
 
    bool operator==(const Node& other) const
@@ -225,56 +324,16 @@ struct Node
               (host == other.host && port < other.port);
    }
 
+   // Returns the display string for the node's status (e.g., "Online" or "Positron version mismatch (expected X, found Y)")
    std::string getDbStatus() const
    {
-      switch (dbStatus)
-      {
-         case DbNodeStatus::Starting:
-            return "Starting";
-         case DbNodeStatus::FailedToResolve:
-            return "Failed to resolve";
-         case DbNodeStatus::CookieInvalidHash:
-            return "Invalid secure cookie key";
-         case DbNodeStatus::CookieInvalidPermissions:
-            return "Invalid permissions on secure cookie key";
-         case DbNodeStatus::Online:
-            return "Online";
-         case DbNodeStatus::Deleting:
-            return "Deleting";
-         case DbNodeStatus::LauncherKeyInvalid:
-            return "Invalid launcher key";
-         case DbNodeStatus::LauncherKeyReadError:
-            return "Error reading launcher key";
-         case DbNodeStatus::InvalidLicense:
-            return "Invalid license";
-   
-         default:
-            return "Offline";
-      }
+      return dbStatus.toString();
    }
 
+   // Parses a database status string into the dbStatus field
    void setDbStatus(const std::string& status)
    {
-      if (boost::iequals(status, "online"))
-         dbStatus = DbNodeStatus::Online;
-      else if (boost::iequals(status, "failed to resolve"))
-         dbStatus = DbNodeStatus::FailedToResolve;
-      else if (boost::iequals(status, "invalid secure cookie key"))
-         dbStatus = DbNodeStatus::CookieInvalidHash;
-      else if (boost::iequals(status, "invalid permissions on secure cookie key"))
-         dbStatus = DbNodeStatus::CookieInvalidPermissions;
-      else if (boost::iequals(status, "starting"))
-         dbStatus = DbNodeStatus::Starting;
-      else if (boost::iequals(status, "deleting"))
-         dbStatus = DbNodeStatus::Deleting;
-      else if (boost::iequals(status, "invalid launcher key"))
-         dbStatus = DbNodeStatus::LauncherKeyInvalid;
-      else if (boost::iequals(status, "error reading launcher key"))
-         dbStatus = DbNodeStatus::LauncherKeyReadError;
-      else if (boost::iequals(status, "invalid license"))
-         dbStatus = DbNodeStatus::InvalidLicense;
-      else
-         dbStatus = DbNodeStatus::Offline;
+      dbStatus = DbNodeStatus::deserialize(status);
    }
 
    boost::posix_time::ptime getLastSeenTime() const

@@ -183,6 +183,7 @@ The following table describes the available options for the `config.toml` file:
 | [`named-volumes`](#named-volumes)       | `name`                      | string   | -                | Name of the volume                          |
 | [`named-volumes`](#named-volumes)       | `path`                      | string   | -                | Path to mount the volume in container       |
 | [`named-volumes`](#named-volumes)       | `include_os_arch_in_name`   | bool     | `false`          | Whether to include OS-ARCH in volume name   |
+| [`load-balancing`](#load-balancing)     | `enabled`                   | bool     | -                | Whether to enable a 2-node LB cluster       |
 
 ### Using dev containers outside of VS Code
 
@@ -363,6 +364,70 @@ claude --help
 ```
 
 See the [Claude Code documentation](https://docs.claude.com/claude-code) for more information on available commands and features.
+
+## Load Balancing
+
+The dev container can be configured to run a 2-node load-balanced Workbench cluster for testing multi-node features locally.
+
+### Setup
+
+Enable load balancing in your `config.toml` file:
+
+```toml
+[load-balancing]
+enabled = true
+```
+
+This will:
+- Add a secondary Workbench node (`workbench-node2`) to the environment
+- Auto-enable PostgreSQL (required for load balancing)
+- Configure both nodes with matching `secure-cookie-key`, `load-balancer`, and `launcher.conf` settings
+- Install a `node2` convenience script on the primary node
+
+The primary node is accessible at `localhost:8787` and the secondary at `localhost:8788`.
+
+> **Note:** The database is wiped on each container start to avoid stale cluster key mismatches across rebuilds.
+
+### The `node2` Command
+
+A `node2` convenience script is available on the primary node for interacting with the secondary:
+
+```bash
+# Open an interactive shell on node2
+node2
+
+# Sync cmake-installed binaries and config to node2, then restart its services
+node2 sync
+
+# Restart/stop/start services on node2
+node2 restart
+node2 stop
+node2 start
+
+# Check service status on node2
+node2 status
+
+# Run an arbitrary command on node2
+node2 rstudio-server list-nodes
+```
+
+### Development Workflow
+
+After building and installing with cmake:
+
+```bash
+# Restart primary
+supervisorctl restart all
+
+# Sync binaries + config to secondary and restart it
+node2 sync
+```
+
+### Verification
+
+1. `rstudio-server list-nodes` should show 2 online nodes
+2. Access `localhost:8787` (node1) and `localhost:8788` (node2)
+3. Login on both, start sessions, and verify they appear in `rstudio-server node-status`
 
 ## Kubernetes
 

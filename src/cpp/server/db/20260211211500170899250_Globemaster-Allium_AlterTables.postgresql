@@ -1,0 +1,3 @@
+ALTER TABLE cluster ADD COLUMN IF NOT EXISTS positron_version text;
+
+UPDATE schema_version SET current_version = '20260211211500170899250', release_name = 'Globemaster Allium';

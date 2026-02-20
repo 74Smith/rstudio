@@ -591,6 +591,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      load_balancer/LauncherLoadBalancerTests.cpp
      load_balancer/LoadBalancerTests.cpp
      load_balancer/NodeResolverTests.cpp
+     load_balancer/NodeStatusTests.cpp
      runtimes/RuntimeJsonTests.cpp
      runtimes/RuntimeStoreTests.cpp
      vscode/VSCodeTests.cpp

@@ -1,0 +1,49 @@
+services:
+    workbench-node2:
+        container_name: ${CONTAINER_PREFIX}workbench-node2-${OS_ARCH}
+        hostname: workbench-node2
+        build:
+            context: .
+            dockerfile: Dockerfile
+            args:
+                - USERNAME=${USER}
+                - UID=${UID}
+                - BRANCH_NAME=${BRANCH_NAME}
+                - OS_ARCH=${OS_ARCH}
+                - AWS_ARCH=${AWS_ARCH}
+                - BASE_IMAGE_REGISTRY=${BASE_IMAGE_REGISTRY}
+                - GH_AUTH_PROXY=${GH_AUTH_PROXY}
+                - USER_PROVISIONING_TOKEN=${USER_PROVISIONING_TOKEN}
+                - POSTGRES_USER=${POSTGRES_USER}
+                - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+                - POSTGRES_DB=${POSTGRES_DB}
+                - KUBERNETES_NAMESPACE=${KUBERNETES_NAMESPACE}
+                - KUBERNETES_API_URL=${KUBERNETES_API_URL}
+                - USER_CREATION_ENABLED=${USER_CREATION_ENABLED}
+                - AUTH_MODE=${AUTH_MODE}
+                - LMOD_MODULES=${LMOD_MODULES}
+                - KUBERNETES_TOKEN=${KUBERNETES_TOKEN}
+                - PWB_SESSION_IMAGE=${PWB_SESSION_IMAGE}
+                - PACKAGE_MANAGER_URL=${PACKAGE_MANAGER_URL}
+                - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
+                - LOAD_BALANCING_ENABLED=${LOAD_BALANCING_ENABLED}
+        environment:
+            - WORKBENCH_DEV_CONTAINER=1
+            - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
+            - RSTUDIO_GO_PATH=${RSTUDIO_GO_PATH}
+            - HTTP_PROXY=${HTTP_PROXY}
+            - HTTPS_PROXY=${HTTPS_PROXY}
+            - http_proxy=${HTTP_PROXY}
+            - https_proxy=${HTTPS_PROXY}
+            - NO_PROXY=${NO_PROXY}
+            - no_proxy=${NO_PROXY}
+            - OS_ARCH=${OS_ARCH}
+            - LOAD_BALANCING_ENABLED=1
+            - CONTAINER_PREFIX=${CONTAINER_PREFIX}
+        ports:
+            - "8788:8787"
+        tty: true
+        privileged: true
+        volumes:
+            - home_dirs:/home
+            - ../../conf:/workspace/.devcontainer/conf:ro

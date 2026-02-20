@@ -51,6 +51,7 @@ namespace
    static const std::string kClusterSecureCookieKey = "secure_cookie_key";
    static const std::string kClusterLauncherpem = "launcher_pem";
    static const std::string kClusterLauncherpub = "launcher_pub";
+   static const std::string kClusterPositronVersion = "positron_version";
 
    // node table column names
    static const std::string kNodeId = "id";
@@ -82,23 +83,11 @@ Error readNodes(std::vector<Node>* pNodes,
    return readNodes(std::string(), std::string(), std::string(), pNodes, pConnection);
 }
 
-Error readNodes(DbNodeStatus status,
+Error readNodes(StatusCode status,
                 std::vector<Node>* pNodes,
                 boost::shared_ptr<IConnection> pConnection)
 {
-   std::string statusString;
-   switch (status)
-   {
-      case DbNodeStatus::Starting:
-         statusString = "Starting";
-      case DbNodeStatus::FailedToResolve:
-         statusString = "Failed to resolve";
-      case DbNodeStatus::Online:
-         statusString = "Online";
-  
-      default:
-         statusString = "Offline";
-   }
+   std::string statusString = DbNodeStatus::codeToString(status);
    return readNodes(std::string(), std::string(), statusString, pNodes, pConnection);
 }
 
@@ -148,6 +137,7 @@ Error readCluster(Cluster* pCluster, boost::shared_ptr<IConnection> pConnection)
       pCluster->secureCookieKey = getRowStringValue(row, kClusterSecureCookieKey);
       pCluster->launcherPem = getRowStringValue(row, kClusterLauncherpem);
       pCluster->launcherPub = getRowStringValue(row, kClusterLauncherpub);
+      pCluster->positronVersion = getRowStringValue(row, kClusterPositronVersion);
    });
    return error;
 }
@@ -170,13 +160,21 @@ Error readLauncherKeys(std::string* pPublicKey, std::string* pPrivateKey,
 Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnection)
 {
    std::string queryStr("UPDATE " + kClusterTable +
-                        " SET " + kClusterKeyHash + " = '" + cluster.keyHash + "', "
-                                + kClusterSecureCookieKey + " = '" + cluster.secureCookieKey + "', "
-                                + kClusterLauncherpem + " = '" + cluster.launcherPem + "', "
-                                + kClusterLauncherpub + " = '" + cluster.launcherPub + "', "
-                                + kClusterProtocol + " = '" + cluster.getProtocolAsString() + "'");
+                        " SET " + kClusterKeyHash + " = :key_hash, "
+                                + kClusterSecureCookieKey + " = :secure_cookie_key, "
+                                + kClusterLauncherpem + " = :launcher_pem, "
+                                + kClusterLauncherpub + " = :launcher_pub, "
+                                + kClusterProtocol + " = :protocol, "
+                                + kClusterPositronVersion + " = :positron_version");
 
-   Query query = pConnection->query(queryStr);
+   Query query = pConnection->query(queryStr)
+      .withInput(cluster.keyHash, "key_hash")
+      .withInput(cluster.secureCookieKey, "secure_cookie_key")
+      .withInput(cluster.launcherPem, "launcher_pem")
+      .withInput(cluster.launcherPub, "launcher_pub")
+      .withInput(cluster.getProtocolAsString(), "protocol")
+      .withInput(cluster.positronVersion, "positron_version");
+
    Error error = pConnection->execute(query);
    if (error)
    {
@@ -253,14 +251,16 @@ std::string insertClusterSQL(const Cluster& cluster)
                             kClusterKeyHash + "," +
                             kClusterProtocol + "," +
                             kClusterSecureCookieKey +  "," +
-                            kClusterLauncherpem + "," +  
-                            kClusterLauncherpub +
+                            kClusterLauncherpem + "," +
+                            kClusterLauncherpub + "," +
+                            kClusterPositronVersion +
                       ") VALUES ('" + cluster.id + "', '" +
                                       cluster.keyHash + "', '" +
                                       cluster.getProtocolAsString() + "', '" +
                                       cluster.secureCookieKey +  "', '" +
                                       cluster.launcherPem + "', '" +
-                                      cluster.launcherPub + "')");
+                                      cluster.launcherPub + "', '" +
+                                      cluster.positronVersion + "')");
 }
 
 std::string insertNodeSQL(const Node& node)
@@ -279,7 +279,7 @@ std::string insertNodeSQL(const Node& node)
                                      node.port + "', '" +
                                      node.ip + "', '" +
                                      node.lastSeen + "', '" +
-                                     node.getDbStatus() + "')");
+                                     node.dbStatus.serialize() + "')");
 }
 
 std::string lockClusterSQL(const std::string& lockMode)
@@ -302,7 +302,8 @@ std::string selectClusterSQL()
                                   kClusterProtocol + ", " +
                                   kClusterSecureCookieKey + ", " +
                                   kClusterLauncherpem + ", " +
-                                  kClusterLauncherpub +
+                                  kClusterLauncherpub + ", " +
+                                  kClusterPositronVersion +
                       " FROM " + kClusterTable);
 }
 
@@ -335,7 +336,7 @@ std::string selectNodeSQL(const std::string& host,
       }
       if (!status.empty())
       {
-         query.append(kNodeStatus + " = '" + status + "'");
+         query.append("(" + kNodeStatus + " = '" + status + "' OR " + kNodeStatus + " LIKE '" + status + "|%')");
       }
    }
    return query;
@@ -355,7 +356,7 @@ std::string updateNodeStatusSQL(Node* pNode)
 {
    resolveNodeLastSeen(pNode);
    std::string query("UPDATE " + kNodeTable +
-                     " SET " + kNodeStatus + " = '" + pNode->getDbStatus() + "', " +
+                     " SET " + kNodeStatus + " = '" + pNode->dbStatus.serialize() + "', " +
                                kNodeLastSeen + " = '" + pNode->lastSeen + "'" +
                      " WHERE " + kNodeId + " = '" + pNode->id + "' ");
    return query;

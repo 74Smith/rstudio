@@ -466,7 +466,7 @@ json::Object nodeAsJson(const Node& node)
    obj["ipv4"] = node.ip;
    obj["port"] = node.port;
    obj["lastSeen"] = node.lastSeen;
-   obj["status"] = node.getDbStatus();
+   obj["status"] = node.dbStatus.serialize();
 
    return obj;
 }
@@ -491,10 +491,10 @@ bool sortByOnlineStatusThenID(const Node& pNode1,
                               const Node& pNode2)
 {
    // Online nodes should be displayed before any other nodes
-   if ((pNode1.dbStatus == DbNodeStatus::Online) !=
-       (pNode2.dbStatus == DbNodeStatus::Online))
+   if ((pNode1.dbStatus == StatusCode::Online) !=
+       (pNode2.dbStatus == StatusCode::Online))
    {
-      return pNode1.dbStatus == DbNodeStatus::Online;
+      return pNode1.dbStatus == StatusCode::Online;
    }
 
    return pNode1.id < pNode2.id;

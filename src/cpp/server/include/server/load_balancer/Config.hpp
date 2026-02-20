@@ -135,6 +135,7 @@ private:
                                 std::string* pPrivateKeyPath,
                                 boost::shared_ptr<database::IConnection> dbConnection);
    core::Error validateLauncherKeys(boost::shared_ptr<database::IConnection> dbConnection);
+   core::Error validatePositronVersion(boost::shared_ptr<database::IConnection> dbConnection);
    core::Error initCluster(boost::shared_ptr<database::IConnection> dbConnection);
    bool clusterInitialized(boost::shared_ptr<database::IConnection> dbConnection);
    core::Error updateCluster(const Cluster& cluster, boost::shared_ptr<database::IConnection> dbConnection);

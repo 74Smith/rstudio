@@ -365,6 +365,8 @@ While the status endpoint retrieves information from each node via HTTP requests
 | Online                                   | The node is properly configured and online. A node may also have this status when it is not properly shutdown. When `rstudio-server list-nodes` is run and the node's Last Seen column has not been updated in the last 10 minutes, this value will be displayed as "Missed check-in". |
 +------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
+A node's database status may also include an additional message with more detail, displayed in parentheses after the status code. For example, a node that fails Positron version validation will show `Offline (Positron version mismatch, expected 2026.02.0-100, found 2026.01.0-50)`.
+
 #### Adding and removing nodes
 
 To temporarily remove a node from the cluster you can simply stop it:

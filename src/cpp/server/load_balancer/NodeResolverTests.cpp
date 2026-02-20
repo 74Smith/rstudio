@@ -285,7 +285,7 @@ TEST(ResolveIpTest, IPv4HostnameResolution)
    Error error = resolveIp(&node, "test: hostname resolution");
    // loopback is filtered, so this should fail
    EXPECT_TRUE(error);
-   EXPECT_EQ(node.dbStatus, DbNodeStatus::FailedToResolve);
+   EXPECT_EQ(node.dbStatus, StatusCode::FailedToResolve);
 }
 
 TEST(ResolveIpTest, IPv6LoopbackResolution)
@@ -298,7 +298,7 @@ TEST(ResolveIpTest, IPv6LoopbackResolution)
    // loopback filter), we expect an error and FailedToResolve status.
    Error error = resolveIp(&node, "test: ipv6 loopback resolution");
    EXPECT_TRUE(error);
-   EXPECT_EQ(node.dbStatus, DbNodeStatus::FailedToResolve);
+   EXPECT_EQ(node.dbStatus, StatusCode::FailedToResolve);
 }
 
 TEST(ResolveIpTest, UnresolvableHost)
@@ -308,7 +308,7 @@ TEST(ResolveIpTest, UnresolvableHost)
    node.port = "8787";
    Error error = resolveIp(&node, "test: unresolvable host");
    EXPECT_TRUE(error);
-   EXPECT_EQ(node.dbStatus, DbNodeStatus::FailedToResolve);
+   EXPECT_EQ(node.dbStatus, StatusCode::FailedToResolve);
 }
 
 TEST(ResolveIpTest, LoopbackFilteredOut)
@@ -319,7 +319,7 @@ TEST(ResolveIpTest, LoopbackFilteredOut)
    Error error = resolveIp(&node, "test: loopback filtered");
    // 127.0.0.1 resolves to itself (loopback) and should be filtered out
    EXPECT_TRUE(error);
-   EXPECT_EQ(node.dbStatus, DbNodeStatus::FailedToResolve);
+   EXPECT_EQ(node.dbStatus, StatusCode::FailedToResolve);
 }
 
 TEST(ResolveIpTest, NonLoopbackIpv4Resolves)
@@ -339,7 +339,7 @@ TEST(ResolveIpTest, MulticastFilteredOut)
    node.port = "8787";
    Error error = resolveIp(&node, "test: multicast filtered");
    EXPECT_TRUE(error);
-   EXPECT_EQ(node.dbStatus, DbNodeStatus::FailedToResolve);
+   EXPECT_EQ(node.dbStatus, StatusCode::FailedToResolve);
 }
 
 TEST(ResolveIpTest, ResolveSetsIpPreservesHost)
@@ -358,10 +358,10 @@ TEST(ResolveIpTest, SuccessDoesNotSetFailedStatus)
    Node node;
    node.host = "10.0.0.1";
    node.port = "8787";
-   node.dbStatus = DbNodeStatus::Starting;
+   node.dbStatus = StatusCode::Starting;
    Error error = resolveIp(&node, "test: status preserved on success");
    EXPECT_FALSE(error);
-   EXPECT_EQ(node.dbStatus, DbNodeStatus::Starting);
+   EXPECT_EQ(node.dbStatus, StatusCode::Starting);
 }
 
 } // namespace load_balancer

@@ -37,6 +37,7 @@
 
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerScheduler.hpp>
+#include <server/positron/Positron.hpp>
 
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/http/SecureCookie.hpp>
@@ -175,7 +176,7 @@ Error Config::read(bool reloadingConfig)
             auto it = std::find_if(nodes_.begin(),
                                    nodes_.end(),
                                    [](const Node& value)
-                                   { return value.dbStatus == DbNodeStatus::Online; });
+                                   { return value.dbStatus == StatusCode::Online; });
             if (it == nodes_.end())
             {
                std::string launcherPub, launcherPem;
@@ -373,7 +374,7 @@ Error Config::read(bool reloadingConfig)
             {
                // A node is considered active is it has a status of Online and has checked in within
                // the last (4 x getNodeCheckinMinutes()) minutes
-               if (node.id != localNodeId && node.dbStatus == DbNodeStatus::Online)
+               if (node.id != localNodeId && node.dbStatus == StatusCode::Online)
                {
                   using namespace boost::posix_time;
                   ptime lastSeen = node.getLastSeenTime();
@@ -386,7 +387,7 @@ Error Config::read(bool reloadingConfig)
 
          if (nodesInCluster >= activation::nodes())
          {
-            updateNodeStatus(DbNodeStatus::InvalidLicense, dbConnection);
+            updateNodeStatus(StatusCode::InvalidLicense, dbConnection);
             error = systemError(
                boost::system::errc::operation_not_permitted,
                "The number of nodes in the database (" + safe_convert::numberToString(nodes_.size()) +
@@ -507,13 +508,25 @@ Error Config::read(bool reloadingConfig)
       else
          deleteNodeOnExit_ = (deleteNodeOnExit != "0");
 
-      if (localNode_.dbStatus == DbNodeStatus::Starting)
+      if (localNode_.dbStatus == StatusCode::Starting)
       {
          if (server::options().serverOffline())
-            error = updateNodeStatus(DbNodeStatus::Offline, dbConnection);
+         {
+            error = updateNodeStatus(StatusCode::Offline, dbConnection);
+         }
          else
          {
-            error = updateNodeStatus(DbNodeStatus::Online, dbConnection);
+            if (!reloadingConfig)
+            {
+               error = validatePositronVersion(dbConnection);
+               if (error)
+               {
+                  error.addProperty("description", kConfigErrorDescription);
+                  return error;
+               }
+            }
+
+            error = updateNodeStatus(StatusCode::Online, dbConnection);
 
             // schedule regular update to database to update Last Seen field
             if (!reloadingConfig)
@@ -586,7 +599,7 @@ void Config::readNodeUpdate(const Node& node)
       if (it == nodes_.end())
       {
          // If the node is going to be deleted and we didn't already know about it, do nothing
-         if (node.dbStatus != DbNodeStatus::Deleting)
+         if (node.dbStatus != StatusCode::Deleting)
          {
             nodeJoined = true;
             nodes_.push_back(node);
@@ -595,7 +608,7 @@ void Config::readNodeUpdate(const Node& node)
       else
       {
          nodeUpdated = true;
-         if (node.dbStatus == DbNodeStatus::Deleting)
+         if (node.dbStatus == StatusCode::Deleting)
             nodes_.erase(it);
          else
             *it = node;
@@ -664,7 +677,7 @@ Error Config::deleteNode(const std::string& id, Node* pNode)
       });
       if (node != nodes_.end())
       {
-         node->dbStatus = DbNodeStatus::Deleting;
+         node->dbStatus = StatusCode::Deleting;
          *pNode = *node;
    
          boost::shared_ptr<IConnection> dbConnection;
@@ -693,6 +706,35 @@ Error Config::deleteNode(const std::string& id, Node* pNode)
    }
    END_LOCK_MUTEX
    return error;
+}
+
+Error Config::validatePositronVersion(boost::shared_ptr<IConnection> dbConnection)
+{
+   if (!server::positron::options().enabled() || !server::positron::validInstallation())
+      return Success();
+
+   const auto localVersion = server::positron::positronVersion().toStr();
+   LOG_INFO_MESSAGE("Detected installed Positron version " + localVersion +
+      " for load-balancer version validation");
+
+   // The cluster's positron version was set during initCluster/updateCluster
+   // in the first transaction, the same way keys are handled.
+   if (cluster_.positronVersion == localVersion)
+      return Success();
+
+   std::string mismatchMsg = "Positron version mismatch, expected " +
+      cluster_.positronVersion + ", found " + localVersion;
+   Error error = updateNodeStatus(
+      DbNodeStatus(StatusCode::Offline, mismatchMsg),
+      dbConnection);
+   if (error)
+      LOG_ERROR(error);
+
+   return systemError(boost::system::errc::protocol_error,
+      mismatchMsg +
+      ". All nodes in the cluster must run the same Positron version. "
+      "Stop all nodes, upgrade Positron on each node, then restart the cluster.",
+      ERROR_LOCATION);
 }
 
 // public wrapper function for safely updating the node's status to offline
@@ -725,9 +767,9 @@ void Config::stopLocalNode()
                LOG_DEBUG_MESSAGE("Deleted node: " + localNode.id + " on server exit");
          }
       }
-      else if (localNode.dbStatus == DbNodeStatus::Starting ||
-               localNode.dbStatus == DbNodeStatus::Online)
-         updateNodeStatus(DbNodeStatus::Offline, dbConnection);
+      else if (localNode.dbStatus == StatusCode::Starting ||
+               localNode.dbStatus == StatusCode::Online)
+         updateNodeStatus(StatusCode::Offline, dbConnection);
    }
 }
 
@@ -885,7 +927,7 @@ bool Config::launcherLocalProxy() const
 
 Error Config::updateInvalidCookieKey(boost::shared_ptr<IConnection> dbConnection)
 {
-   Error error = updateNodeStatus(CookieInvalidHash, dbConnection);
+   Error error = updateNodeStatus(StatusCode::CookieInvalidHash, dbConnection);
    if (error)
       LOG_ERROR(error);
 
@@ -944,14 +986,14 @@ Error Config::loadLauncherKeys(std::string* pPublicKeyString, std::string* pPriv
    Error error = key_file::readSecureKeyFile(publicKey, pPublicKeyString);
    if (error)
    {
-      updateNodeStatus(LauncherKeyReadError, dbConnection);
+      updateNodeStatus(StatusCode::LauncherKeyReadError, dbConnection);
       return error;
    }
 
    error = key_file::readSecureKeyFile(privateKey, pPrivateKeyString);
    if (error)
    {
-      updateNodeStatus(LauncherKeyReadError, dbConnection);
+      updateNodeStatus(StatusCode::LauncherKeyReadError, dbConnection);
       return error;
    }
 
@@ -975,7 +1017,7 @@ Error Config::validateLauncherKeys(boost::shared_ptr<IConnection> dbConnection)
 
    if (publicKeyString != cluster_.launcherPub || privateKeyString != cluster_.launcherPem)
    {
-      error = updateNodeStatus(LauncherKeyInvalid, dbConnection);
+      error = updateNodeStatus(StatusCode::LauncherKeyInvalid, dbConnection);
       if (error)
          LOG_ERROR(error);
       return systemError(
@@ -1061,7 +1103,8 @@ Error Config::updateCluster(const Cluster& cluster, boost::shared_ptr<database::
           cluster_.launcherPem != cluster.launcherPem ||
           cluster_.launcherPub != cluster.launcherPub ||
           cluster_.protocol != cluster.protocol ||
-          cluster_.protocol == ClusterProtocol::Undefined)
+          cluster_.protocol == ClusterProtocol::Undefined ||
+          cluster_.positronVersion != cluster.positronVersion)
       {
          cluster_ = cluster;
          Error error = updateClusterDb(cluster_, dbConnection);
@@ -1112,7 +1155,7 @@ Error Config::initLocalNode(const std::string& wwwHostName, boost::shared_ptr<IC
       // If the node's status is not 'Starting' after resolving the node, return an error
       // and do not bring the node up. A more detailed message was already logged when
       // the status changed.
-      if (localNode_.dbStatus != DbNodeStatus::Starting)
+      if (localNode_.dbStatus != StatusCode::Starting)
       {
          return systemError(boost::system::errc::bad_address,
                             "Node failed to start with status: " + localNode_.getDbStatus(),
@@ -1124,9 +1167,9 @@ Error Config::initLocalNode(const std::string& wwwHostName, boost::shared_ptr<IC
    {
       Error error;
       if (!server::options().serverOffline())
-         error = updateNodeStatus(DbNodeStatus::Starting, dbConnection);
+         error = updateNodeStatus(StatusCode::Starting, dbConnection);
       else // update status, just in case 
-         error = updateNodeStatus(DbNodeStatus::Offline, dbConnection);
+         error = updateNodeStatus(StatusCode::Offline, dbConnection);
 
       if (error)
          return error;
@@ -1138,8 +1181,8 @@ Error Config::initLocalNode(const std::string& wwwHostName, boost::shared_ptr<IC
       {
          // if resolveIp returned an error without updating the status on the node,
          // update it to reflect a generic resolve failure
-         if (localNode_.dbStatus == DbNodeStatus::Starting)
-            localNode_.dbStatus = DbNodeStatus::FailedToResolve;
+         if (localNode_.dbStatus == StatusCode::Starting)
+            localNode_.dbStatus = StatusCode::FailedToResolve;
          updateNodeStatus(localNode_.dbStatus, dbConnection);
          return error;
       }
@@ -1235,7 +1278,7 @@ std::vector<Node> Config::onlineNodes(bool excludeMissedCheckIn, const Node& pri
    {
       for (const Node& node: nodes_)
       {
-         if (node.dbStatus == DbNodeStatus::Online)
+         if (node.dbStatus == StatusCode::Online)
          {
             if (excludeMissedCheckIn)
             {
@@ -1362,14 +1405,14 @@ bool Config::isValidNode(const std::string& hostAndPort, const std::string& opNa
                }
 
                // node recently shutdown so try it just in case rworkspaces/rsession is still running
-               if (node.dbStatus == DbNodeStatus::Offline && timeSinceSeen < minutes(server_core::database::overlay::getNodeCheckinMinutes()))
+               if (node.dbStatus == StatusCode::Offline && timeSinceSeen < minutes(server_core::database::overlay::getNodeCheckinMinutes()))
                {
                   LOG_DEBUG_MESSAGE("Trying recently offline node: " + node.toDebugString() + " for: " + opName);
                   return true;
                }
             }
 
-            if (node.dbStatus == DbNodeStatus::Online)
+            if (node.dbStatus == StatusCode::Online)
                return true;
 
             LOG_DEBUG_MESSAGE("Ignoring invalid route-cookie for node: " + node.toDebugString() + " for: " + opName);
