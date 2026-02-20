@@ -78,10 +78,11 @@ core::database::PostgresqlConnectionOptions postgresConnectionOptions()
 {
    PostgresqlConnectionOptions options;
    options.connectionTimeoutSeconds = 10;
-   options.database = "rstudio-test";
+   options.database = "rstudio_test";
    options.host = "localhost";
    options.username = "postgres";
-   options.password = "postgres";
+   const char* dbPass = std::getenv("RSTUDIO_TEST_DB_PASS");
+   options.password = (dbPass) ? dbPass : "postgres";
 
    return options;
 }
@@ -585,7 +586,7 @@ TEST(DatabaseTest, CanCorrectlyParsePostgresqlConnectionUris)
 
    std::string connectionStr;
 
-   // There urls on invalid because they don't include passwords and we don't have ssl support.
+   // There urls are invalid because they don't include passwords and we don't have ssl support.
    options.connectionUri = "postgres://localhost";
    EXPECT_TRUE(validateOptions(options, &connectionStr));
 
