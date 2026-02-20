@@ -1,0 +1,102 @@
+/* content-switcher.css */
+:root {
+  --content-switcher-tint: #a2b8cb;
+}
+
+.content-switcher-selector {
+  display: inline-flex;
+  align-items: center;
+  margin: 1rem 0;
+  padding: 0.5rem 1rem;
+  background-color: var(--quarto-body-bg, #ffffff);
+  border-radius: 0.25rem;
+  border: 1px solid var(--quarto-border-color, #dee2e6);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  position: relative;
+  z-index: 10;
+}
+
+.content-switcher-selector label {
+  margin-right: 0.75rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--quarto-body-color, #212529); /*Posit Dark Blue */
+  white-space: nowrap;
+}
+
+.content-switcher-selector select {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--quarto-form-border, #ced4da);
+  border-radius: 0.25rem;
+  background-color: #ffffff;
+  color: #212529;
+  font-size: 0.9rem;
+  font-family: inherit;
+  appearance: auto;
+  min-width: 120px;
+  cursor: pointer;
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.content-switcher-selector select:hover {
+  border-color: var(--quarto-form-active-border, #adb5bd);
+}
+
+.content-switcher-selector select:focus {
+  outline: 0;
+  border-color: var(--quarto-form-active-border, #86b7fe);
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* Hide content switcher content */
+.content-switcher-hidden {
+  display: none !important;
+}
+
+/* Comment out to remove background */
+/* Shared styling for all visible content switchers */
+.content-switcher:not(.content-switcher-hidden) {
+  background-color: color-mix(in srgb, var(--content-switcher-tint) 25%, #FFFFFF 75%);
+  border: 1px solid color-mix(in srgb, var(--content-switcher-tint) 50%, #FFFFFF 50%);
+}
+
+/* Block-level specific styling (divs and sections) */
+div.content-switcher:not(.content-switcher-hidden),
+section.content-switcher:not(.content-switcher-hidden) {
+  border-radius: 16px;
+  padding: .75rem 1rem .75rem 1rem;
+  margin: 0.5rem 0;
+}
+
+/* Inline-level specific styling (spans) */
+span.content-switcher:not(.content-switcher-hidden) {
+  border-radius: 4px;
+  padding: 0.125rem 0.375rem;
+}
+
+.quarto-dark div.content-switcher:not(.content-switcher-hidden),
+.quarto-dark section.content-switcher:not(.content-switcher-hidden) {
+  background-color: #1C2F3D; /*Mix of Posit Dark Blue 2 and Dark Blue 3*/
+  border: 1px solid #213D4F;
+  border-radius: 16px;
+  padding: .75rem 1rem .75rem 1rem;
+}
+
+.quarto-dark span.content-switcher:not(.content-switcher-hidden) {
+  background-color: #1C2F3D; /*Mix of Posit Dark Blue 2 and Dark Blue 3*/
+  border: 1px solid #213D4F;
+  border-radius: 4px;
+  padding: 0.125rem 0.375rem;
+}
+
+
+.quarto-dark .content-switcher-selector {
+    background-color: #1C2F3D; /*Mix of Posit Dark Blue 2 and Dark Blue 3*/
+    border-color: #213D4F;
+  }
+
+.quarto-dark .content-switcher-selector select {
+    background-color: #0E1013; /* Darker version of Posit's Dark Gray 3 */
+    color: var(--quarto-body-color, #e0e0e0);
+    border-color: var(--quarto-border-color, #495057);
+  }
