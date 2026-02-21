@@ -1,0 +1,99 @@
+---
+title: "Dev Container Configuration"
+---
+
+The dev container setup scripts look for a `config.toml` file at `.devcontainer/config.toml`. This file customizes the container environment.
+
+## `config.toml` Reference
+
+| Section | Key | Type | Default | Description |
+|---|---|---|---|---|
+| `devcontainer` | `container-prefix` | string | - | Prefix for container names |
+| `devcontainer` | `local-pwb-port` | string | `"8787"` | Port to expose Workbench on the host |
+| `devcontainer` | `local-metrics-port` | string | `"8989"` | Port to expose metrics on the host |
+| `devcontainer` | `hot-reload-port` | string | `"4001"` | Port for hot reload |
+| `devcontainer` | `add-launch-configurations` | bool | `true` | Whether to add VS Code launch configurations |
+| `devcontainer` | `use-ghcr` | bool | `false` | Use GHCR instead of AWS ECR for base images |
+| [`auth.proxy`](authentication.qmd#proxied-authentication) | `github-client-id` | string | - | GitHub OAuth app client ID |
+| [`auth.proxy`](authentication.qmd#proxied-authentication) | `github-client-secret` | string | - | GitHub OAuth app client secret |
+| [`auth.proxy`](authentication.qmd#proxied-authentication) | `rstudio-passthrough-groups` | string | - | Groups added to each user |
+| [`auth`](authentication.qmd#authentik) | `mode` | string | `"local"` | Authentication mode (`local`, `saml`, `oidc`) |
+| `user-provisioning` | `token` | string | - | User provisioning token |
+| `db` | `driver` | string | - | Database driver (`postgres`) |
+| `db` | `user` | string | `"rstudio"` | Database username |
+| `db` | `password` | string | `"rstudio"` | Database password |
+| `db` | `database` | string | `"rstudio"` | Database name |
+| [`kubernetes`](kubernetes.qmd) | `enabled` | bool | - | Whether to enable Kubernetes |
+| `lmod` | `modules` | string[] | `["testmodule"]` | List of lmod modules to create |
+| [`package-manager`](#package-manager) | `enabled` | bool | - | Whether to enable Package Manager |
+| `external-proxy` | `enabled` | bool | - | Whether to enable external proxy |
+| [`workspaces`](customization.qmd#multi-root-workspaces) | - | array | - | List of workspace objects |
+| [`workspaces`](customization.qmd#multi-root-workspaces) | `name` | string | - | Name of the workspace |
+| [`workspaces`](customization.qmd#multi-root-workspaces) | `host_path` | string | - | Path to the workspace on the host |
+| [`named-volumes`](customization.qmd#named-volumes) | - | array | - | List of named volume objects |
+| [`named-volumes`](customization.qmd#named-volumes) | `name` | string | - | Name of the volume |
+| [`named-volumes`](customization.qmd#named-volumes) | `path` | string | - | Mount path in container |
+| [`named-volumes`](customization.qmd#named-volumes) | `include_os_arch_in_name` | bool | `false` | Include OS-ARCH in volume name |
+
+## lmod Modules
+
+[lmod](https://lmod.readthedocs.io/) manages environment modules. Workbench integrates with it to support [multiple R versions](https://docs.posit.co/ide/server-pro/r/using_multiple_versions_of_r.html#extended-r-version-definitions).
+
+A minimal config creates a single `testmodule`:
+
+```toml
+[lmod]
+```
+
+Multiple modules:
+
+```toml
+[lmod]
+modules = ['testmodule1', 'testmodule2']
+```
+
+### Testing modules
+
+```r
+# Flag set when test module is loaded
+print(Sys.getenv("TESTMODULE_ENABLED"))
+
+# Init script path (blank = ~/.bashrc default)
+print(Sys.getenv("RSTUDIO_R_MODULE_SCRIPT"))
+
+# Currently loaded module (must select R version with module when dispatching)
+print(Sys.getenv("RSTUDIO_R_MODULE"))
+```
+
+### Debugging modules
+
+```bash
+# Show available modules
+/bin/bash --rcfile /usr/share/lmod/lmod/init/bash -l -c "module avail"
+
+# Check environment variable
+/bin/bash --rcfile /usr/share/lmod/lmod/init/bash -l -c "module load testmodule; env | grep TESTMODULE_ENABLED"
+
+# Enable for current session
+source /usr/share/lmod/lmod/init/bash
+module avail
+```
+
+## Package Manager {#package-manager}
+
+```toml
+[package-manager]
+enabled = true
+```
+
+This adds a Package Manager instance to the Docker environment, integrated with Workbench.
+
+A license file is required at `.devcontainer/containers/package-manager/ppm.lic`.
+
+After the container starts, exec in and create a repo:
+
+```bash
+rspm create repo --name=cran --description='Cran Mirror'
+rspm subscribe --repo=cran --source=cran
+rspm sync --type=cran
+```

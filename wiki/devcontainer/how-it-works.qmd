@@ -1,0 +1,147 @@
+---
+title: "How It Works"
+---
+
+A deep dive into the devcontainer system -- how containers are built, configured, and started.
+
+## Architecture
+
+The devcontainer environment is a Docker Compose project with one primary container (Workbench) and several optional sidecar services. The Workbench container runs `rserver` and `rstudio-launcher` via `supervisord`, with source code bind-mounted from the host and build artifacts stored in named Docker volumes for performance.
+
+Optional services (PostgreSQL, Authentik, Caddy auth proxy, Package Manager, Prometheus, Squid proxy, k3d) are toggled via `config.toml` and run as sidecar containers in the same Compose project. See [Configuration](configuration.qmd) for the options that enable each one.
+
+## Initialization Flow
+
+When you run `python3 .devcontainer/init-containers.py`, the following happens:
+
+1. **Platform directories are generated.** For each supported platform (Jammy, Focal, RHEL9, etc., across arm64/x86_64), a `dev-{platform}` directory is created containing a `devcontainer.json`. These are generated from `template_devcontainer.json` with platform-specific substitutions.
+
+2. **An `init-dev.sh` stub is created** (if it doesn't exist) in `containers/workbench-dev/`. This git-ignored script runs during the Docker build and can be customized for your environment.
+
+## What Happens When You Open the Container
+
+### Phase 1: Environment Setup (`initializeCommand`)
+
+Before Docker Compose runs, VS Code executes `docker-env.sh`, which calls `docker-env.py`. This script:
+
+1. Reads `.devcontainer/config.toml` (if present)
+2. Reads `version/RELEASE` to determine the current branch name
+3. Generates `.env` files for all container directories with variables like `OS_ARCH`, `BRANCH_NAME`, `USERNAME`, `UID`, and registry URLs
+4. Decides which optional services to enable by pointing environment variables at either real compose files or an empty no-op `docker-compose.yml`
+5. Generates `workspace-volumes.yml` for bind mount configuration
+6. Optionally merges VS Code launch configurations for debugging
+
+### Phase 2: Docker Build (`Dockerfile`)
+
+The Workbench container builds in these steps:
+
+1. **Base image** -- pulled from GHCR or AWS ECR: `pro-{OS_ARCH}-{BRANCH_NAME}`. These base images contain the OS, compilers, and build dependencies.
+2. **User creation** -- a user matching your local UID/GID is created with sudo access and password set to the username
+3. **AWS CLI** -- installed for S3 access
+4. **License files** -- any `*.lic` files from `containers/workbench-dev/` are copied to `/var/lib/rstudio-server/`
+5. **R versions** -- `install-r.sh` uses [rig](https://github.com/r-lib/rig) to install R 4.0-4.4
+6. **Python versions** -- `install-python.sh` uses [uv](https://github.com/astral-sh/uv) to install Python 3.10-3.13, plus JupyterLab and other packages
+7. **Workbench** -- `install-pwb.py` downloads the latest daily build for the current branch from dailies.rstudio.com and installs it. This script also configures `rserver.conf`, `launcher.conf`, `database.conf`, and authentication based on build args.
+8. **Dev tools** -- `install-dev-tools.py` installs vim, sqlite3, postgresql-client, tini, Claude Code, and vsce
+9. **supervisord** -- config is copied to `/etc/supervisor/supervisord.conf`
+10. **Custom init** -- your `init-dev.sh` runs as the container user
+
+### Phase 3: Container Startup (`run.py`)
+
+The entrypoint (`tini -- python3 /pwb/run.py`) runs at container start:
+
+1. **Fix `/build` ownership** -- ensures the build volume is owned by your user
+2. **Merge `conf/` overrides** -- walks `.devcontainer/conf/` and merges or copies each file into the container filesystem (see [Workbench Configuration](workbench-configuration.qmd))
+3. **Proxy firewall** -- if `HTTP_PROXY` is set (external proxy enabled), configures iptables to force traffic through the proxy
+4. **Start supervisord** -- launches `rserver` and `rstudio-launcher`
+5. **Sleep forever** -- keeps the container alive
+
+## Service Composition
+
+The `docker-compose.yml` for the Workbench container uses dynamic `include` directives controlled by environment variables:
+
+```yaml
+include:
+    - ${GITHUB_AUTH_SERVICE}
+    - ${AUTH_PROXY_SERVICE}
+    - ${POSTGRES_SERVICE}
+    - ${PROMETHEUS_SERVICE}
+    - ${EXTERNAL_PROXY_SERVICE}
+    - ${PACKAGE_MANAGER_SERVICE}
+    - ${AUTH_SERVICE}
+    - ${NAMED_VOLUMES}
+```
+
+Each variable points to either:
+
+- The real service's `docker-compose.yml` (service **enabled**)
+- An empty `containers/docker-compose.yml` (service **disabled**, no-op)
+
+This is how `config.toml` toggles optional services without modifying compose files. The `docker-env.py` script sets these variables based on your configuration.
+
+## Configuration Merge System
+
+The `conf/` directory (`.devcontainer/conf/`, git-ignored) lets you override Workbench configuration without touching tracked files. At container startup, `run.py` processes this directory:
+
+```
+.devcontainer/conf/
+└── etc/
+    └── rstudio/
+        └── rserver.conf    →  merged into /etc/rstudio/rserver.conf
+```
+
+For `.conf` and `.ini` files, the merge is key-level -- your values override existing keys while preserving the rest. This is handled by the `IniConfig` class which wraps `ConfigUpdater`:
+
+- Files without section headers (like `rserver.conf`) get a synthetic `[*]` section added during parsing, then stripped on write
+- Sections and keys from your file are merged into the destination
+- Existing keys are overwritten; new keys are added
+
+All other file types are copied directly.
+
+## Process Management
+
+Docker containers don't support `systemd`, so services are managed by `supervisord`:
+
+| Program | Command | Log |
+|---|---|---|
+| `rstudio-workbench` | `/usr/lib/rstudio-server/bin/rserver --server-daemonize 0` | `/var/log/rstudio-workbench.log` |
+| `rstudio-launcher` | `/usr/lib/rstudio-server/bin/rstudio-launcher` | `/var/log/rstudio-launcher.log` |
+
+Both are configured with `autorestart=false`. Use `supervisorctl` to manage them:
+
+```bash
+supervisorctl status
+supervisorctl restart all
+supervisorctl stop rstudio-launcher
+```
+
+## Volumes and Mounts
+
+| Mount | Type | Source | Target | Purpose |
+|---|---|---|---|---|
+| Source code | bind | `rstudio-pro/` | `/workspace` | Live code editing |
+| Build output | volume | `build_dir-{OS_ARCH}` | `/build` | CMake build artifacts |
+| Build cache | volume | `build_cache-{OS_ARCH}` | `/build_cache` | sccache for faster rebuilds |
+| Home dirs | volume | `home_dirs-{OS_ARCH}` | `/home` | User home directories |
+| AWS creds | bind | `~/.aws` | `/home/{user}/.aws` | AWS CLI access |
+| SSH keys | bind | `~/.ssh` | `/home/{user}/.ssh` | Git/SSH access |
+| Claude config | bind | `~/.claude` | `/home/{user}/.claude` | Claude Code settings |
+| Docker socket | bind | `/var/run/docker.sock` | `/var/run/docker.sock` | Docker-in-Docker |
+| Shared | bind | `.devcontainer/tmp/share` | `/mnt/share` | Cross-container file sharing |
+
+Volume names include the platform (e.g., `build_dir-jammy-arm64`) so different platform containers don't collide.
+
+## Key Files Reference
+
+| File | Purpose |
+|---|---|
+| `.devcontainer/init-containers.py` | Generates platform-specific `devcontainer.json` files |
+| `.devcontainer/template_devcontainer.json` | Base template for `devcontainer.json` |
+| `.devcontainer/config.toml` | User customization (git-ignored) |
+| `.devcontainer/utils/docker-env.py` | Reads config.toml, generates `.env` files, toggles services |
+| `.devcontainer/containers/workbench-dev/Dockerfile` | Main container build |
+| `.devcontainer/containers/workbench-dev/docker-compose.yml` | Service orchestration |
+| `.devcontainer/containers/workbench-dev/src/run.py` | Container entrypoint |
+| `.devcontainer/containers/workbench-dev/src/config.py` | INI config merge logic |
+| `.devcontainer/containers/workbench-dev/src/install-pwb.py` | Downloads and configures Workbench |
+| `.devcontainer/containers/workbench-dev/src/supervisord.conf` | Process manager config |

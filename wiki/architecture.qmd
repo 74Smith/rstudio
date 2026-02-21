@@ -1,0 +1,54 @@
+---
+title: "Architecture"
+---
+
+System architecture and design overview.
+
+## Components
+
+### C++ (`src/cpp/`)
+
+Core server components, built with CMake.
+
+| Component | Location | Description |
+|-----------|----------|-------------|
+| rserver | `server/` | Main HTTP server |
+| rsession | `session/` | R session management |
+| core | `core/` | Shared core library |
+| monitor | `monitor/` | System monitoring |
+| user_service | `server/user_service/` | Authentication and user management |
+| db | `server/db/` | Database connections and management |
+
+### Go (`src/go/`)
+
+Backend services, built with standard Go tooling.
+
+| Component | Location | Description |
+|-----------|----------|-------------|
+| admin_ui | `admin_ui/` | Administrative web interface |
+| user_service | `user_service/` | User authentication and management |
+| supervisor | `supervisor/` | Process supervision |
+| db_migrate | `db_migrate/` | Database schema migrations |
+| rpc | `rpc/` | Remote procedure call implementation |
+| git-credential | `git-credential/` | Git authentication helper |
+
+### Java/GWT (`src/gwt/`)
+
+Web-based IDE interface using Google Web Toolkit. Contains the client-side UI components.
+
+### Node.js (`src/node/`)
+
+| Component | Location | Description |
+|-----------|----------|-------------|
+| desktop | `desktop/` | Desktop application (Electron) |
+| snyk-scan | `snyk-scan/` | Snyk security scanning integration |
+
+### Rust (`src/rust/`)
+
+| Component | Location | Description |
+|-----------|----------|-------------|
+| user_service_nss | `user_service_nss/` | Name Service Switch integration |
+
+### Tools (`src/tools/`)
+
+Build and development utilities.

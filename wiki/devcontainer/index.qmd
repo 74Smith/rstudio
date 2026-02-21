@@ -1,0 +1,49 @@
+---
+title: "Dev Container Overview"
+---
+
+The development environment is built on [VS Code Dev Containers](https://code.visualstudio.com/docs/remote/containers). Source code is bind-mounted from the host, while build artifacts live in Docker volumes for performance.
+
+For a detailed look at the internals, see [How It Works](how-it-works.qmd).
+
+## Managing Services
+
+The dev containers use `supervisord` instead of `systemd` (which is not available in Docker containers). Manage services with `supervisorctl`:
+
+```bash
+# Check status
+supervisorctl status
+
+# Start/stop/restart individual services
+supervisorctl start rstudio-workbench
+supervisorctl stop rstudio-launcher
+supervisorctl restart all
+```
+
+## Using Dev Containers Outside VS Code
+
+Run `.devcontainer/utils/install-devc.sh` to install helper tools (defaults to `~/.local/bin` or `~/bin`):
+
+- **`devc`** -- handles AWS/Docker login, starts/stops/rebuilds containers
+- **`devcsh`** -- runs a command (default: shell) in a running container
+
+```bash
+devc --help
+```
+
+## Claude Code Integration
+
+[Claude Code](https://docs.claude.com/claude-code) is automatically installed in the dev container via npm. Your `~/.claude` configuration directory is mounted into the container so settings persist across rebuilds.
+
+To configure Claude Code with AWS Bedrock, follow the setup instructions on the [Claude Code Bedrock Confluence page](https://positpbc.atlassian.net/wiki/spaces/CLOUDOPS/pages/1677197344/Claude+Code+Bedrock).
+
+```bash
+# Start interactive session
+claude
+
+# Resume previous session
+claude --resume
+
+# One-off question
+claude "How do I fix this TypeScript error?"
+```

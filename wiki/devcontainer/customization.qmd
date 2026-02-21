@@ -1,0 +1,53 @@
+---
+title: "Customization"
+---
+
+## Multi-Root Workspaces
+
+Add additional folders to the dev container workspace via `config.toml`:
+
+```toml
+[[workspaces]]
+name = "Foo"
+path = "../foo"
+
+[[workspaces]]
+name = "Bar"
+path = "../bar"
+```
+
+Paths are relative to the `rstudio-pro` folder. The `Workbench` workspace is always included by default.
+
+::: {.callout-important}
+After the container starts, open the command palette (`Ctrl+Shift+P`) and select **File: Open Workspace from File**, then select `/workspace/.code-workspace`. You can also use the [Auto-Open Workspace](https://marketplace.visualstudio.com/items?itemName=zoma.vscode-auto-open-workspace) extension.
+:::
+
+## Named Volumes
+
+```toml
+[[named-volumes]]
+name = "my_volume"
+path = "/my-volume"
+include_os_arch_in_name = true
+```
+
+With `include_os_arch_in_name = true`, the volume is named `my_volume-${OS-ARCH}`, ensuring uniqueness per platform.
+
+## Custom Init Script
+
+Running `init-containers.py` creates a git-ignored `init-dev.sh` script that runs when the container is built. Use it to install packages or run additional setup for your environment.
+
+## Custom `devcontainer.json`
+
+Place a `devcontainer_dev.json` in `.devcontainer/` to extend the base configuration. For example, to add VS Code extensions:
+
+```json
+{
+    "extensions": [
+        "ms-python.python",
+        "ms-toolsai.jupyter"
+    ]
+}
+```
+
+This file is merged with the base template, overriding any matching values.

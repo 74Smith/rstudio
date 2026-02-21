@@ -1,0 +1,55 @@
+---
+title: "Workbench Configuration"
+---
+
+The dev container supports overriding Workbench configuration files through a local, git-ignored `conf/` directory. This is one of the most useful features for day-to-day development -- you can customize `rserver.conf`, `launcher.conf`, and other config files without modifying anything tracked by git.
+
+## How It Works
+
+Place configuration files under `conf/` mirroring the paths they would have inside the container. When the container starts, these files are merged into the running configuration.
+
+For example:
+
+```
+conf/
+└── etc/
+    └── rstudio/
+        ├── rserver.conf
+        ├── launcher.conf
+        └── launcher.kubernetes.profiles.conf
+```
+
+If the target file already exists in the container, the contents are **merged** (your values override defaults). If it doesn't exist, the file is created. Supported merge formats:
+
+- INI/conf files
+
+## Examples
+
+### Enable the Job Launcher
+
+```ini
+# conf/etc/rstudio/rserver.conf
+launcher-sessions-enabled=1
+```
+
+### Configure session images for Kubernetes
+
+```ini
+# conf/etc/rstudio/rserver.conf
+launcher-sessions-auto-update=1
+launcher-sessions-container-image=rstudio/workbench-session:ubuntu2204-r4.4.0_4.3.3-py3.12.1_3.11.7
+launcher-sessions-init-container-image-name=rstudio/workbench-session-init
+launcher-sessions-init-container-image-tag=ubuntu2204
+```
+
+### Set Kubernetes profiles
+
+```ini
+# conf/etc/rstudio/launcher.kubernetes.profiles.conf
+[*]
+container-images = rstudio/workbench-session:ubuntu2204-r4.4.0_4.3.3-py3.12.1_3.11.7
+```
+
+::: {.callout-tip}
+The `conf/` directory is in `.gitignore`, so your local configuration won't affect other developers or show up in PRs.
+:::

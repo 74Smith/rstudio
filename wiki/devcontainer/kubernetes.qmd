@@ -1,0 +1,127 @@
+---
+title: "Kubernetes"
+---
+
+The dev container can run a [k3d](https://k3d.io/) Kubernetes cluster alongside Workbench for launching sessions in the cluster.
+
+## Prerequisites
+
+- [k3d](https://k3d.io/) installed on the host
+- Python >= 3.11
+- Python requirements: `pip install -r .devcontainer/utils/requirements.txt`
+
+## Setup
+
+```toml
+[kubernetes]
+enabled = true
+```
+
+The `.devcontainer/utils/setup_k8s.py` script runs during container build to:
+
+1. Create a k3d cluster in the same Docker network as Workbench
+2. Build a session image from `.devcontainer/containers/session-image`
+3. Push the image to the local k3d registry
+4. Create all necessary launcher configuration files
+
+## Session Images
+
+Session init and session images must be configured manually.
+
+### Using official images (x86_64 only)
+
+For x86_64 systems, use the official images from Docker Hub:
+
+- [workbench-session-init](https://hub.docker.com/r/rstudio/workbench-session-init/tags)
+- [workbench-session](https://hub.docker.com/r/rstudio/workbench-session/tags)
+
+Update `rserver.conf`:
+
+```ini
+launcher-sessions-auto-update=1
+launcher-sessions-container-image=rstudio/workbench-session:ubuntu2204-r4.4.0_4.3.3-py3.12.1_3.11.7
+launcher-sessions-init-container-image-name=rstudio/workbench-session-init
+launcher-sessions-init-container-image-tag=ubuntu2204
+```
+
+Update `launcher.kubernetes.profiles.conf`:
+
+```ini
+[*]
+container-images = rstudio/workbench-session:ubuntu2204-r4.4.0_4.3.3-py3.12.1_3.11.7
+```
+
+### Building custom images (ARM or custom components)
+
+The k3d local registry is available for building and pushing images:
+
+```bash
+# Find the registry port
+docker ps | grep registry
+# Example output: 0.0.0.0:57868->5000/tcp  workbench-cluster-jammy-arm64-registry
+```
+
+::: {.callout-note}
+Build commands run on the **host machine**, not inside the dev container. The dev container must already be running.
+:::
+
+#### Session image
+
+```bash
+docker build -t localhost:57868/workbench-session:noble \
+  -f .devcontainer/containers/session/Dockerfile.noble \
+  .devcontainer/containers
+docker push localhost:57868/workbench-session:noble
+```
+
+Optionally build RHEL9:
+
+```bash
+docker build -t localhost:57868/workbench-session:rhel9 \
+  -f .devcontainer/containers/session/Dockerfile.rhel9 \
+  .devcontainer/containers
+docker push localhost:57868/workbench-session:rhel9
+```
+
+#### Session init image
+
+```bash
+docker build -t localhost:57868/workbench-session-init:latest \
+  .devcontainer/containers/session-init
+docker push localhost:57868/workbench-session-init:latest
+```
+
+Build from a specific branch:
+
+```bash
+docker build -t localhost:57868/workbench-session-init:latest \
+  --build-arg BRANCH_NAME=mariposa-orchid \
+  .devcontainer/containers/session-init
+```
+
+Override session components by placing files in:
+
+```bash
+mkdir -p .devcontainer/containers/session-init/rstudio-server
+# Files here are copied into /usr/lib/rstudio-server in the image
+```
+
+#### Update configuration for custom images
+
+Use the registry's **internal DNS name** and **internal port** (5000):
+
+`rserver.conf`:
+
+```ini
+launcher-sessions-auto-update=1
+launcher-sessions-container-image=workbench-cluster-jammy-arm64-registry:5000/workbench-session:noble
+launcher-sessions-init-container-image-name=workbench-cluster-jammy-arm64-registry:5000/workbench-session-init
+launcher-sessions-init-container-image-tag=latest
+```
+
+`launcher.kubernetes.profiles.conf`:
+
+```ini
+[*]
+container-images = workbench-cluster-jammy-arm64-registry:5000/workbench-session:noble
+```

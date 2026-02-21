@@ -1,0 +1,4 @@
+- source: project
+  connect:
+    - id: 0643d989-d5aa-4b4b-bb57-310fcf539704
+      url: https://connect.posit.it/content/0643d989-d5aa-4b4b-bb57-310fcf539704/

@@ -1,0 +1,49 @@
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "Posit Workbench Developer Wiki"
+  page-navigation: true
+  back-to-top-navigation: true
+  search: true
+
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+    right:
+      - icon: github
+        href: https://github.com/rstudio/rstudio-pro
+        aria-label: GitHub
+
+  sidebar:
+    style: docked
+    collapse-level: 2
+    contents:
+      - index.qmd
+      - getting-started.qmd
+      - section: "Dev Container"
+        contents:
+          - devcontainer/getting-started.qmd
+          - devcontainer/workbench-configuration.qmd
+          - devcontainer/index.qmd
+          - devcontainer/how-it-works.qmd
+          - devcontainer/configuration.qmd
+          - devcontainer/authentication.qmd
+          - devcontainer/kubernetes.qmd
+          - devcontainer/customization.qmd
+      - architecture.qmd
+
+  repo-url: https://github.com/rstudio/rstudio-pro
+  repo-subdir: wiki
+  repo-actions: [edit, source, issue]
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    toc: true
+    toc-depth: 3
+    code-copy: true
+    code-overflow: wrap

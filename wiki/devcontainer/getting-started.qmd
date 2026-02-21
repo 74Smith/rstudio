@@ -1,0 +1,145 @@
+---
+title: "Dev Container Setup"
+---
+
+Step-by-step guide to getting the dev container running.
+
+## Prerequisites
+
+- [Docker](https://www.docker.com/)
+- [VS Code](https://code.visualstudio.com/) with the [Dev Containers extension pack](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.vscode-remote-extensionpack)
+- [GitHub CLI (`gh`)](https://cli.github.com/)
+- [jq](https://stedolan.github.io/jq/)
+
+## 1. Clone and initialize
+
+```bash
+git clone https://github.com/rstudio/rstudio-pro.git
+cd rstudio-pro
+python3 .devcontainer/init-containers.py
+```
+
+This generates a `dev-*` folder for each platform, each containing a `devcontainer.json` and `docker-compose-vscode.yml`.
+
+## 2. Configure GHCR and authenticate
+
+We recommend using GitHub Container Registry (GHCR) for base images. It's simpler than AWS ECR since you authenticate with the `gh` CLI and don't need to re-login as frequently.
+
+Add to your `.devcontainer/config.toml` (create it if it doesn't exist):
+
+```toml
+[devcontainer]
+use-ghcr = true
+```
+
+Then authenticate Docker with GHCR using the `gh` CLI:
+
+```bash
+gh auth login
+gh auth token | docker login ghcr.io -u $(gh api user --jq .login) --password-stdin
+```
+
+::: {.callout-warning}
+**Apple Silicon users:** x86_64 images from GHCR may not work correctly due to image metadata publishing differences.
+:::
+
+### Alternative: AWS ECR {#aws-ecr}
+
+If you need AWS ECR instead, log in via SSO:
+
+```bash
+aws sso login --profile PositMain-AuthoringTeam
+docker login -u AWS \
+  -p $(aws ecr get-login-password --region us-east-1 --profile PositMain-AuthoringTeam) \
+  263245908434.dkr.ecr.us-east-1.amazonaws.com
+```
+
+::: {.callout-tip}
+An AWS profile like this is typical (your role may differ):
+
+```
+[profile PositMain-AuthoringTeam]
+sso_start_url = https://rstudio.awsapps.com/start
+sso_region = us-east-2
+sso_account_id = 263245908434
+sso_role_name = AuthoringTeam
+```
+:::
+
+## 3. Add a license file
+
+Generate a development license using the [License Management tool](https://connect.posit.it/support/license_management/):
+
+1. Select **Posit Workbench** as the product.
+2. Set License Type to **Standard**.
+3. Select **Advanced** for the license tier (unless you have a specific need to test a lower tier, e.g. for feature gating).
+4. Set Generate License File to **Yes**.
+5. Enter `Posit, PBC.` as the Licensee/Organization.
+6. Set the number of days (up to 365).
+7. Enter your email and a purpose for creation.
+8. Click **Submit** to download the `.lic` file.
+
+Place the `.lic` file in `.devcontainer/containers/workbench-dev/`. It is copied into the container at build time.
+
+::: {.callout-tip}
+License files in this directory are git-ignored. You only need to regenerate when your license expires.
+:::
+
+## 4. Open in the dev container
+
+Open the repo in VS Code, then use the command palette (`Ctrl+Shift+P`) and select **Dev Containers: Open Folder in Container**. Choose which platform container to open.
+
+Use **Dev Containers: Rebuild and Reopen in Container** to rebuild from scratch.
+
+## 5. Verify
+
+```bash
+supervisorctl status
+```
+
+Workbench should be running at <http://localhost:8787>.
+
+## 6. Build and install Workbench
+
+The dev container comes with the [CMake Tools](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cmake-tools) VS Code extension pre-installed and pre-configured. CMake settings (build directory, configure args, install prefix, parallelism) are all set in the `devcontainer.json` -- no manual configuration needed.
+
+### Configure
+
+Open the command palette and run **CMake: Configure**. This runs the CMake configure step with the preconfigured flags (`-DRSTUDIO_TARGET=Server`, `-DSCCACHE_ENABLED=True`).
+
+You only need to do this once, or again after changing CMake options.
+
+### Build and install
+
+Open the command palette and run **CMake: Install**. This builds any out-of-date targets and copies the artifacts to `/usr/lib/rstudio-server/`.
+
+For faster iteration, you can limit the build to a specific target with **CMake: Set Build Target** before installing. Common targets:
+
+- `rsession`
+- `rserver`
+- `rstudio-launcher`
+
+### Restart services
+
+After installing, restart the services to pick up your changes:
+
+```bash
+supervisorctl restart all
+```
+
+Or restart just the service you changed, e.g. `supervisorctl restart rstudio-workbench`.
+
+## Default Authentication
+
+The dev container uses PAM authentication by default. It creates a user matching your local UID, GID, and username. The password is the same as the username (e.g., user `alice` logs in with `alice:alice`).
+
+For advanced authentication setups, see [Authentication](authentication.qmd).
+
+## Next Steps
+
+- [Workbench Configuration](workbench-configuration.qmd) -- override `rserver.conf` and other config files locally
+- [Dev Container Architecture](index.qmd) -- how the containers are structured
+- [Configuration](configuration.qmd) -- `config.toml` reference
+- [Authentication](authentication.qmd) -- proxied auth, OIDC, SAML
+- [Kubernetes](kubernetes.qmd) -- running sessions in a k3d cluster
+- [Customization](customization.qmd) -- workspaces, volumes, scripts

@@ -1,0 +1,106 @@
+---
+title: "Authentication"
+---
+
+The dev container supports multiple authentication modes for Workbench.
+
+## Default (PAM)
+
+By default, PAM authentication is used. The container creates a user matching your local UID, GID, and username with the password set to the username (e.g., `alice:alice`).
+
+## Proxied Authentication
+
+A Caddy container acts as a reverse proxy to handle authentication before requests reach Workbench. This tests Workbench's proxied authentication feature.
+
+### Setup
+
+1. [Create a GitHub OAuth app](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app) with:
+   - **Homepage URL:** `http://localhost:8787`
+   - **Authorization callback URL:** `http://localhost:8787/callback`
+
+2. Add to `.devcontainer/config.toml`:
+
+```toml
+[auth.proxy]
+github-client-id = "<your-client-id>"
+github-client-secret = "<your-client-secret>"
+
+# Optionally assign roles to every user on login
+rstudio-passthrough-groups = "important,very-important"
+```
+
+When the container is built, Caddy and the GitHub auth service start alongside Workbench. `rserver.conf` is automatically configured for proxied authentication.
+
+## Authentik {#authentik}
+
+[Authentik](https://goauthentik.io/) is an open-source Identity Provider that provides OIDC, SAML, and SCIM support. It runs as a full auth stack alongside the dev container.
+
+::: {.callout-warning}
+Add to your host machine's `/etc/hosts`:
+
+```
+127.0.0.1 auth-server
+```
+:::
+
+### Setup
+
+```toml
+[auth]
+mode = "oidc"  # Options: "local" (default), "saml", "oidc"
+```
+
+### Components
+
+The Authentik stack includes:
+
+- Authentik server and worker containers
+- PostgreSQL database (ephemeral -- changes lost on restart)
+- Redis for caching and task queue
+- MailHog for email testing at <http://localhost:8025>
+
+### Default Credentials
+
+**Admin interface** (<http://localhost:9000>):
+
+| Username | Password |
+|----------|----------|
+| akadmin | localdev |
+
+**Test users** (for Workbench login):
+
+| Username | Password |
+|----------|----------|
+| wb-1 | localdev |
+| wb-2 | localdev |
+| wb-3 | localdev |
+| wb-admin | localdev |
+
+### Bootstrap Configuration
+
+All configuration is loaded via blueprints on container start. The database is ephemeral -- UI changes are lost on restart.
+
+Blueprint files:
+
+- `bootstrap-admin.yaml` -- admin user configuration
+- `workbench.yaml` -- providers, applications, users, and groups
+
+Pre-configured providers:
+
+- Workbench OIDC
+- Workbench SAML
+- Workbench SCIM
+
+### Validation
+
+If something seems off, run the validation script:
+
+```bash
+./validate-bootstrap.sh
+```
+
+This checks that all services are healthy, blueprints applied, and all applications/providers/users/groups were created.
+
+::: {.callout-note}
+This setup is for local development only. TLS is disabled and all credentials are hardcoded.
+:::

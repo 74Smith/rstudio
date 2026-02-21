@@ -1,0 +1,22 @@
+---
+title: "Posit Workbench Developer Wiki"
+---
+
+Internal documentation for developers working on Posit Workbench.
+
+## Quick Links
+
+- [Getting Started](getting-started.qmd) -- New developer onboarding and dev container setup
+- [Dev Container](devcontainer/index.qmd) -- Architecture, configuration, authentication, Kubernetes
+- [Architecture](architecture.qmd) -- System architecture and design
+
+## Contributing
+
+This wiki is built with [Quarto](https://quarto.org/) and published to [Posit Connect](https://connect.posit.it).
+
+To add or update content:
+
+1. Create or edit `.qmd` files in the `wiki/` directory
+2. Preview locally with `quarto preview wiki/`
+3. Open a PR -- the CI workflow will validate your changes build correctly
+4. On merge to `main`, changes are automatically published to Connect

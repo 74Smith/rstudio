@@ -68,6 +68,10 @@ AGENTS.md
 docs/**/tmp
 boost-tempdir
 
+# Quarto
+.quarto/
+_site/
+
 GEMINI.md
 spec/
 

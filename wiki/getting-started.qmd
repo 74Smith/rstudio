@@ -1,0 +1,25 @@
+---
+title: "Getting Started"
+---
+
+Onboarding guide for new developers working on Posit Workbench.
+
+## Repository Structure
+
+```
+src/
+├── cpp/        # C++ (server, session, core, monitor)
+├── go/         # Go (admin UI, user service, supervisor, db_migrate)
+├── gwt/        # Java/GWT web interface
+├── node/       # Node.js (desktop)
+├── rust/       # Rust (user service NSS)
+└── tools/      # Build utilities
+```
+
+## Development Environment
+
+The recommended approach is **VS Code Dev Containers**. The dev containers come pre-configured with all build dependencies, tooling, and services -- you can go from clone to a running Workbench instance with minimal manual setup.
+
+**[Dev Container Setup](devcontainer/getting-started.qmd)** -- step-by-step instructions to get running.
+
+Some developers use VMs or other local setups instead. If you go that route you'll need to install dependencies manually (see the CMake build system and platform-specific dependency scripts under `dependencies/`).
