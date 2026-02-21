@@ -3,7 +3,7 @@ title: Positron Pro User and Group Settings
 ide-name: Positron Pro
 ide-pathname: positron
 ide-workbench-name: positron
-ide-server-path: positron-server/bin/positron-server
+ide-server-path: positron-server/bundled/bin/positron-server
 ide-config: positron.conf
 aliases:
 - /positron_sessions/user_settings.html

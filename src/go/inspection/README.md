@@ -10,7 +10,7 @@ This is a small library which is used to inspect runtime environments in cluster
 | `--python-paths`, `-p` | Paths to search for Python environments | [] |
 | `--r-paths`, `-r` | Paths to search for R environments | [] |
 | `--max-symlink-depth` | Maximum depth to follow symbolic links | 50 |
-| `--pet-path` | Path to the Python Environment Tools executable | "/usr/lib/rstudio-server/bin/positron-server/extensions/positron-python/python-env-tools/pet" |
+| `--pet-path` | Path to the Python Environment Tools executable | "/usr/lib/rstudio-server/bin/positron-server/bundled/extensions/positron-python/python-env-tools/pet" |
 | `--timeout` | Timeout for external commands in seconds | 10 |
 
 

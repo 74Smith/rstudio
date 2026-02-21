@@ -53,8 +53,8 @@ if (RSTUDIO_SERVER)
 
    set(POSITRON_DIR ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/positron-server)
    if(EXISTS ${POSITRON_DIR})
-      install(DIRECTORY ${POSITRON_DIR}
-              DESTINATION ${RSTUDIO_INSTALL_BIN}
+      install(DIRECTORY ${POSITRON_DIR}/
+              DESTINATION ${RSTUDIO_INSTALL_BIN}/positron-server/bundled
               USE_SOURCE_PERMISSIONS)
 
       # Override or validate the PWB extension bundled with Positron.

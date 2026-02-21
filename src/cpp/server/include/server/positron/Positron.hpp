@@ -98,6 +98,8 @@ core::Error testExtensionDirWriteability(const core::system::User& user, bool& w
 
 bool isPositron(const std::string& type);
 
+std::string scanForLatestPositronExe(const std::string& installDirPath);
+std::string getExe();
 bool validInstallation();
 
 PositronVersion positronVersion();

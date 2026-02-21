@@ -17,6 +17,8 @@
 @CMAKE_INSTALL_PREFIX@/bin/rstudio-launcher.sh               -- gen_context(system_u:object_r:workbench_initrc_t,s0)
 @CMAKE_INSTALL_PREFIX@/bin/positron-server/node              -- gen_context(system_u:object_r:workbench_worker_exec_t,s0)
 @CMAKE_INSTALL_PREFIX@/bin/positron-server/bin/[^/]*         -- gen_context(system_u:object_r:workbench_worker_exec_t,s0)
+@CMAKE_INSTALL_PREFIX@/bin/positron-server/.*/node           -- gen_context(system_u:object_r:workbench_worker_exec_t,s0)
+@CMAKE_INSTALL_PREFIX@/bin/positron-server/.*/bin/[^/]*      -- gen_context(system_u:object_r:workbench_worker_exec_t,s0)
 @CMAKE_INSTALL_PREFIX@/bin/pwb-code-server/node              -- gen_context(system_u:object_r:workbench_worker_exec_t,s0)
 @CMAKE_INSTALL_PREFIX@/bin/pwb-code-server/bin/[^/]*         -- gen_context(system_u:object_r:workbench_worker_exec_t,s0)
 @CMAKE_INSTALL_PREFIX@/extras/scripts/.*                     -- gen_context(system_u:object_r:workbench_worker_exec_t,s0)

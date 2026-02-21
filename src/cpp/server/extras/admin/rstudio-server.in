@@ -356,7 +356,7 @@ getPositronExe() {
 
     # fall back to default location
     if [ -z "$cs_exe" ]; then
-      cs_exe="$server_bin_dir/positron-server/bin/positron-server"
+      cs_exe="$server_bin_dir/positron-server/bundled/bin/positron-server"
     fi
   fi
   

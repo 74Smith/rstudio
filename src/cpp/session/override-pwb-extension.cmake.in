@@ -7,7 +7,7 @@
 # DESTDIR is set by cpack to point at the staging directory.
 # install(DIRECTORY) respects it automatically, but execute_process does not,
 # so we must prepend it ourselves.
-set(_positron_dir "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/@RSTUDIO_INSTALL_BIN@/positron-server")
+set(_positron_dir "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/@RSTUDIO_INSTALL_BIN@/positron-server/bundled")
 
 execute_process(
    COMMAND bash "@RSTUDIO_PROJECT_ROOT@/src/tools/override-pwb-extension.sh"

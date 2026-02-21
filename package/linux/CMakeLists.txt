@@ -66,6 +66,7 @@ if(RSTUDIO_SERVER)
   set(CPACK_PACKAGE_DESCRIPTION "RStudio Workbench")
 
   # debian control files
+  set(DEBIAN_PREINST preinst.in)
   set(DEBIAN_POSTINST postinst.in)
   set(DEBIAN_POSTRM postrm.in)
 
@@ -165,23 +166,26 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/CMakeOverlay.txt")
 endif()
 
 # dynamically configured debian control scripts--process to temporary files
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/debian-control/${DEBIAN_PREINST}
+               ${CMAKE_CURRENT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/preinst)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/debian-control/${DEBIAN_POSTINST}
                ${CMAKE_CURRENT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/postinst)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/debian-control/${DEBIAN_POSTRM}
                ${CMAKE_CURRENT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/postrm)
 
-# Lintian insists on 0755 permissions on postinst and postrm files, but by
-# default CMake just copies the permissions set on the original (*.in) files,
-# which can change when those files are created/altered by source control. We
-# set 0755 manually on these files to avoid any dependencies on particular
-# permissions bits on the source files.
-file(COPY ${CMAKE_CURRENT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/postinst
+# Lintian insists on 0755 permissions on preinst, postinst, and postrm files,
+# but by default CMake just copies the permissions set on the original (*.in)
+# files, which can change when those files are created/altered by source
+# control. We set 0755 manually on these files to avoid any dependencies on
+# particular permissions bits on the source files.
+file(COPY ${CMAKE_CURRENT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/preinst
+          ${CMAKE_CURRENT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/postinst
           ${CMAKE_CURRENT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/postrm
           DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/debian-control
           FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
           GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 
-set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${CMAKE_CURRENT_BINARY_DIR}/debian-control/postinst;${CMAKE_CURRENT_BINARY_DIR}/debian-control/postrm")
+set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${CMAKE_CURRENT_BINARY_DIR}/debian-control/preinst;${CMAKE_CURRENT_BINARY_DIR}/debian-control/postinst;${CMAKE_CURRENT_BINARY_DIR}/debian-control/postrm")
 
 # dynamically configured rpm scripts (only works with cmake 2.8.1 or higher).
 # alternatively you can get CPackRPM.cmake from the cmake tip and copy it into

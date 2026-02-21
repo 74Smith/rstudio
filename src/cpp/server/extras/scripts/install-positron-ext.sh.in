@@ -65,7 +65,7 @@ then
    cs_exe=$(grep "^[ \t]*exe" $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
    if [ -z "$cs_exe" ]; then
       # use the default
-      cs_exe="$server_bin_dir/positron-server/bin/positron-server"
+      cs_exe="$server_bin_dir/positron-server/bundled/bin/positron-server"
    fi
    ext_dir=$(grep 'extensions-dir[= ]' $configFile | sed 's/.*\(extensions-dir[= ]\)\(.[^ ]*\).*/\2/')
    if [ ! -z "$ext_dir" ] && [ ! -d "$ext_dir" ]

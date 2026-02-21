@@ -32,7 +32,7 @@ You can choose to pre-configure additional extensions in users' environments. Th
 
 #### Custom bootstrap extensions {#bootstrap-extensions}
 
-To configure custom bootstrap extensions, download each extension `.vsix` file from the desired location (we recommend starting with <https://open-vsx.org/> or the extension's GitHub page), to `/usr/lib/rstudio-server/bin/positron-server/extensions/custom-bootstrap`. These extension files must exist on the node where the session is launched, which might differ from where Workbench is installed in Kubernetes and Slurm environments.
+To configure custom bootstrap extensions, download each extension `.vsix` file from the desired location (we recommend starting with <https://open-vsx.org/> or the extension's GitHub page), to `/etc/rstudio/positron-custom-bootstrap`. These extension files must exist on the node where the session is launched, which might differ from where Workbench is installed in Kubernetes and Slurm environments.
 
 ::: callout-note
 Positron Pro only installs bootstrap extensions on each user's first session launch after Positron Pro has been initially installed or upgraded. If your users have already launched Positron Pro sessions and you want to ensure they get the new extensions before the next Positron Pro upgrade, instruct them to remove the hidden `.version` file from their Positron Pro User Data Directory. The default location for this file is at `~/.positron-server/extensions/.version`. Alternatively, consider using a `positron.extensions.conf` file.
@@ -93,16 +93,16 @@ Install the Positron bootstrap extensions by [starting a Positron Pro session](.
 
 Alternatively, if you do not have a Workbench user account with write access to the global extensions directory, you can install the Positron bootstrap extensions manually. Run the following commands in the terminal as a Linux user with write access to the global extensions directory:
 
-1. Find all Positron bootstrap extension `.vsix` files located in `/usr/lib/rstudio-server/bin/positron-server/extensions/`:
+1. Find all Positron bootstrap extension `.vsix` files located in `/usr/lib/rstudio-server/bin/positron-server/bundled/extensions/`:
 
     ```{.bash}
-    find "/usr/lib/rstudio-server/bin/positron-server/extensions" -name "*.vsix"
+    find "/usr/lib/rstudio-server/bin/positron-server/bundled/extensions" -name "*.vsix"
     ```
 
 2. For each `.vsix` file found, run the following command to install the extension into the global extensions directory. Replace `<VSIX file path>` with the path to each `.vsix` file found in the previous step:
 
     ```{.bash}
-    /usr/lib/rstudio-server/bin/positron-server/bin/positron-server --extensions-dir=/opt/positron/extensions --install-extension <VSIX file path>
+    /usr/lib/rstudio-server/bin/positron-server/bundled/bin/positron-server --extensions-dir=/opt/positron/extensions --install-extension <VSIX file path>
     ```
 
 
@@ -122,7 +122,7 @@ Use this option when the administrator has access to Open VSX. This method will 
 Alternatively, you can install the extension directly from the command line without starting a Positron Pro session. Run the following, replacing the `<extension-publisher>.<extension-name>` with the desired extension's values: 
 
 ``` {.bash}
-/usr/lib/rstudio-server/bin/positron-server/bin/positron-server --extensions-dir=/opt/positron/extensions --install-extension <extension-publisher>.<extension-name>
+/usr/lib/rstudio-server/bin/positron-server/bundled/bin/positron-server --extensions-dir=/opt/positron/extensions --install-extension <extension-publisher>.<extension-name>
 ```
 
 ------------------------------------------------------------------------
@@ -138,7 +138,7 @@ Use this option if the server does not have access to Open VSX.
 3. Install the extension using the VSIX file path as the extension name:
 
 ``` {.bash}
-/usr/lib/rstudio-server/bin/positron-server/bin/positron-server --extensions-dir=/opt/positron/extensions --install-extension <VSIX file path>
+/usr/lib/rstudio-server/bin/positron-server/bundled/bin/positron-server --extensions-dir=/opt/positron/extensions --install-extension <VSIX file path>
 ```
 
 ::: callout-note
@@ -190,7 +190,7 @@ To ensure compatibility, you must manually find and download a compatible versio
 1. Identify your Code Server version. From the command line, run: 
 
     ```{.bash}
-    /usr/lib/rstudio-server/bin/positron-server/bin/positron-server --version
+    /usr/lib/rstudio-server/bin/positron-server/bundled/bin/positron-server --version
     ```
 
     The output will look like: 

@@ -2347,8 +2347,8 @@ void constructJob(const std::string& sessionUrl,
       pJob->tags.push_back(kLauncherPositronSessionTag);
       pJob->workingDirectory = user.getHomePath().getAbsolutePath();
 
-      std::string execCommand = positron::options().exe();
-      if (execCommand != "")
+      std::string execCommand = positron::getExe();
+      if (!execCommand.empty())
       {
          pJob->args.push_back("--" kLauncherEditorExecPath);
          pJob->args.push_back(execCommand);

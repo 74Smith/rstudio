@@ -62,12 +62,13 @@ func (c *Config) ShouldInspectLanguage(language string) bool {
 // Default returns the default configuration
 func Default() *Config {
 	return &Config{
-		Verbose:           0,
-		Languages:         []string{"python", "r"}, // Default to all languages
-		PythonPaths:       []string{},
-		RPaths:            []string{},
-		MaxSymlinkDepth:   5,
-		PetExecutablePath: "/usr/lib/rstudio-server/bin/positron-server/extensions/positron-python/python-env-tools/pet",
+		Verbose:         0,
+		Languages:       []string{"python", "r"}, // Default to all languages
+		PythonPaths:     []string{},
+		RPaths:          []string{},
+		MaxSymlinkDepth: 5,
+		// Note: This is hardcoded to the bundled Positron PET path, which may not be the same as the active Positron installation if the environment has an upgraded Positron.
+		PetExecutablePath: "/usr/lib/rstudio-server/bin/positron-server/bundled/extensions/positron-python/python-env-tools/pet",
 		CommandTimeout:    10,
 	}
 }

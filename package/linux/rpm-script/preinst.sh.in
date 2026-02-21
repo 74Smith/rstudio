@@ -14,4 +14,34 @@ if [[ $1 -gt 1 ]]; then
     else
         echo "Warning: rstudio-server command not found, cannot determine existing version."
     fi
+
+    # Remove the positron-server directory so it can be cleanly replaced by the new package.
+    # This handles the layout change from flat to bundled directory structure.
+    POSITRON_DIR="${CMAKE_INSTALL_PREFIX}/bin/positron-server"
+
+    # Find rstudio config directory using XDG_CONFIG_DIRS, falling back to /etc
+    RSTUDIO_CONFIG_DIR=""
+    configDirs="$XDG_CONFIG_DIRS:/etc"
+    origIFS="$IFS"
+    IFS=':'
+    for configDir in $configDirs; do
+        if [[ -d "$configDir/rstudio" ]]; then
+            RSTUDIO_CONFIG_DIR="$configDir/rstudio"
+            break
+        fi
+    done
+    IFS="$origIFS"
+    if [[ -z "$RSTUDIO_CONFIG_DIR" ]]; then
+        RSTUDIO_CONFIG_DIR="/etc/rstudio"
+    fi
+    CUSTOM_BOOTSTRAP_DIR="$RSTUDIO_CONFIG_DIR/positron-custom-bootstrap"
+
+    # Migrate custom-bootstrap extensions from old positron-relative location
+    OLD_BOOTSTRAP_DIR="$POSITRON_DIR/extensions/custom-bootstrap"
+    if [ -d "$OLD_BOOTSTRAP_DIR" ]; then
+        mkdir -p "$CUSTOM_BOOTSTRAP_DIR"
+        cp -n "$OLD_BOOTSTRAP_DIR"/*.vsix "$CUSTOM_BOOTSTRAP_DIR/" 2>/dev/null
+    fi
+
+    rm -rf "$POSITRON_DIR"
 fi

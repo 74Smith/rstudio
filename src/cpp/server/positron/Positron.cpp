@@ -16,6 +16,7 @@
 #include <server/positron/Positron.hpp>
 
 #include <core/RegexUtils.hpp>
+#include <core/system/Environment.hpp>
 #include <core/http/HeaderCookieConstants.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixChildProcess.hpp>
@@ -104,6 +105,13 @@ void parseOptions()
    system::Options::iterator iter = std::find_if(s_options.begin(), s_options.end(), isHostOption);
    if (iter == s_options.end())
       s_options.push_back(system::Option("--host=0.0.0.0", std::string()));
+
+   // Use a fixed path for custom bootstrap extensions so it survives positron
+   // upgrades and is independent of the selected positron installation.
+   std::string bootstrapDir = core::system::xdg::systemConfigDir()
+      .completePath("positron-custom-bootstrap").getAbsolutePath();
+   s_options.insert(s_options.begin(),
+                    system::Option("--bootstrap-extensions-dir=" + bootstrapDir, std::string()));
 }
 
 void parseSessionClusters()
@@ -327,39 +335,138 @@ PositronVersion::PositronVersion(const PositronVersionInfo& info)
    initialize(info);
 }
 
-std::string getExe()
+// Scans the given directory for subdirectories containing a positron-server binary,
+// detects each version, and returns the exe path with the highest version.
+std::string scanForLatestPositronExe(const std::string& installDirPath)
 {
+   FilePath installDir(installDirPath);
+   if (!installDir.exists() || !installDir.isDirectory())
+      return std::string();
 
-   // prefer env val
-   std::string envVal = core::system::getenv(kPositronPathEnvVar);
-   if (!envVal.empty() && FilePath(envVal).exists())
-   {
-      return envVal;
-   }
-
-   // use exe 
-   if (FilePath(options().exe()).exists()) {
-      return options().exe();
-   }
-
-   // use default path
-   if (FilePath(kPositronPathDefault).exists()) 
-   {
-      return kPositronPathDefault;
-   }
-
-   // use PATH
-   FilePath positronOnPath;
-   Error error = core::system::findProgramOnPath(kPositronExecutableName, &positronOnPath);
+   std::vector<FilePath> children;
+   Error error = installDir.getChildren(children);
    if (error)
    {
-      positronOnPath = FilePath();
+      LOG_ERROR(error);
+      return std::string();
    }
-   if (positronOnPath.exists())
+
+   std::string bestExe;
+   PositronVersion bestVersion(0, 0, 0, 0);
+   bool foundAny = false;
+   bool foundVersion = false;
+   int candidateCount = 0;
+
+   for (const FilePath& child : children)
    {
-      return positronOnPath.getAbsolutePath();
+      if (!child.isDirectory())
+         continue;
+
+      FilePath candidateExe = child.completePath("bin/positron-server");
+      if (!candidateExe.exists())
+         continue;
+
+      ++candidateCount;
+      std::string exePath = candidateExe.getAbsolutePath();
+
+      // Run --version to detect the version
+      std::string versionCommand = exePath + " --version";
+      core::system::ProcessOptions procOptions;
+      procOptions.threadSafe = true;
+      core::system::SyncChildProcess proc(versionCommand, procOptions);
+
+      core::system::ProcessResult result;
+      Error versionError = proc.run(std::string(), &result);
+      if (versionError || result.exitStatus != 0)
+      {
+         LOG_WARNING_MESSAGE("Could not determine version for Positron at " + exePath +
+                             (versionError ? ": " + versionError.getMessage() : ""));
+         // Still consider this as a candidate if it's the only one
+         if (!foundAny)
+         {
+            bestExe = exePath;
+            foundAny = true;
+         }
+         continue;
+      }
+
+      PositronVersionInfo info;
+      info.positronExe = exePath;
+      info.version = result.stdOut;
+      info.defaultVersion = "";
+
+      // Parse the version from the --version output
+      PositronVersion candidateVersion(info);
+      if (!candidateVersion.isValid())
+      {
+         LOG_WARNING_MESSAGE("Could not parse version for Positron at " + exePath);
+         if (!foundAny)
+         {
+            bestExe = exePath;
+            foundAny = true;
+         }
+         continue;
+      }
+
+      LOG_DEBUG_MESSAGE("Found Positron " + candidateVersion.toStr() + " at " + exePath);
+
+      if (!foundVersion || candidateVersion > bestVersion)
+      {
+         bestExe = exePath;
+         bestVersion = candidateVersion;
+         foundAny = true;
+         foundVersion = true;
+      }
    }
-   return "";
+
+   if (foundAny)
+   {
+      std::string versionStr = foundVersion ? bestVersion.toStr() : "unknown";
+      LOG_INFO_MESSAGE("Selected Positron at " + bestExe +
+                       " (version " + versionStr + ") from " +
+                       safe_convert::numberToString(candidateCount) + " installation(s)");
+   }
+
+   return bestExe;
+}
+
+std::string scanForLatestPositronExe()
+{
+   return scanForLatestPositronExe(kPositronInstallDir);
+}
+
+std::string getExe()
+{
+   static const std::string s_exe = []() -> std::string
+   {
+      // 1. Prefer env var
+      std::string envVal = core::system::getenv(kPositronPathEnvVar);
+      if (!envVal.empty() && FilePath(envVal).exists())
+         return envVal;
+
+      // 2. Use exe from positron.conf
+      if (FilePath(options().exe()).exists())
+         return options().exe();
+
+      // 3. Scan kPositronInstallDir for installed versions, select the most recent
+      std::string scannedExe = scanForLatestPositronExe();
+      if (!scannedExe.empty())
+         return scannedExe;
+
+      // 4. Fall back to default path
+      if (FilePath(kPositronPathDefault).exists())
+         return std::string(kPositronPathDefault);
+
+      // 5. Fall back to PATH search
+      FilePath positronOnPath;
+      Error error = core::system::findProgramOnPath(kPositronExecutableName, &positronOnPath);
+      if (!error && positronOnPath.exists())
+         return positronOnPath.getAbsolutePath();
+
+      return std::string();
+   }();
+
+   return s_exe;
 }
 
 bool validInstallation()

@@ -1,7 +1,7 @@
 ## Posit Workbench 2026.04.0 "Globemaster Allium" Release Notes
 
 ### New
--
+- (rstudio-pro#9933): Moved the Positron Pro custom bootstrap extensions directory from `/usr/lib/rstudio-server/bin/positron-server/extensions/custom-bootstrap` to `/etc/rstudio/positron-custom-bootstrap`. Existing extensions are migrated automatically on upgrade.
 
 ### Fixed
 - (rstudio-pro#3334) Fixed an issue where durations over 24 hours would render incorrectly in the admin dashboard

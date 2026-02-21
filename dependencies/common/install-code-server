@@ -57,15 +57,6 @@ install-positron() {
   echo "${CODE_SERVER_DIR} ${POSITRON_VERSION}-${ARCH} copied to ${POSITRON_DIR}"
 }
 
-install-extension() {
-  url="https://open-vsx.org/api/${publisher}/${name}/${version}/file/${extensionName}-${version}.vsix"
-  BOOTSTRAP_DIR="${POSITRON_DIR}/extensions/custom-bootstrap"
-  mkdir -p "${BOOTSTRAP_DIR}"
-
-  echo "Downloading extension from ${url} to ${BOOTSTRAP_DIR}/${extensionName}-${version}.vsix"
-  curl -L "${url}" -o "${BOOTSTRAP_DIR}/${extensionName}-${version}.vsix"
-}
-
 # Only install PWB Code Server
 VSCODE_PRODUCT="PWB Code Server"
 VSCODE_VERSION=2026.04-b25033
@@ -103,13 +94,3 @@ POSITRON_ARCHIVE="${CODE_SERVER_DIR}-${ARCH}-${POSITRON_VERSION}.tar.gz"
 POSITRON_URL="https://cdn.posit.co/positron/dailies/pwb/${ARCH}/positron-workbench-linux-${ARCH_ABRV}-${POSITRON_VERSION}.tar.gz"
 
 install-positron
-
-section "Installing Positron extension(s)"
-
-# Download and install Workbench-specific bootstrap extensions
-publisher="posit"
-name="shiny"
-version="1.2.2"
-extensionName="${publisher}.${name}"
-
-install-extension

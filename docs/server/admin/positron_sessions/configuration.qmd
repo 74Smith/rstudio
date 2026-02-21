@@ -3,7 +3,7 @@ title: Positron Pro Configuration
 ide-name: Positron Pro
 ide-pathname: positron
 ide-workbench-name: positron
-ide-server-path: positron-server/bin/positron-server
+ide-server-path: positron-server/bundled/bin/positron-server
 ide-config: positron.conf
 aliases:
 - /positron_sessions/configuration.html
@@ -18,7 +18,7 @@ The following table lists the various configuration options that are available t
 | Config Option | Description | Default Value |
 |:----------------|------------------------------------|-------------------|
 | enabled | Enables launching of Positron Pro sessions. | 1 (enabled) |
-| exe | Path to the Positron Server executable. Default value points to the binary bundled with Workbench, and shouldn't normally need to be changed. | /usr/lib/rstudio-server/bin/positron-server/bin/positron-server |
+| exe | Path to the Positron Server executable. Default value points to the binary bundled with Workbench, and shouldn't normally need to be changed. | /usr/lib/rstudio-server/bin/positron-server/bundled/bin/positron-server |
 | args | Arguments to be passed to the positron server launch command. You can supply an `--extensions-dir=` to point to previously installed extensions via this parameter. If no `--host` argument is supplied, a default of `--host=0.0.0.0` will be assumed. | `--host=0.0.0.0` |
 | default-session-container-image | The default container image to use when launching a containerized Positron Pro session. |  |
 | session-container-images | Comma-delimited list of images that may be used for running Positron Pro sessions. |  |
@@ -35,7 +35,7 @@ For example, your `positron.conf` file might look like the following:
 
 ``` ini  
 # /etc/rstudio/positron.conf  
-exe=/usr/lib/rstudio-server/bin/positron-server/bin/positron-server  
+exe=/usr/lib/rstudio-server/bin/positron-server/bundled/bin/positron-server
 enabled=1  
 default-session-cluster=Kubernetes
 ```

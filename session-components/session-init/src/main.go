@@ -64,7 +64,7 @@ var (
 			"extras",
 		}, commonSessionDeps...),
 		"adhoc": append([]string{
-			"bin/positron-server/extensions/positron-python/python-env-tools/pet",
+			"bin/positron-server/bundled/extensions/positron-python/python-env-tools/pet",
 		}, commonDeps...),
 	}
 )

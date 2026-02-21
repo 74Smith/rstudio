@@ -127,9 +127,6 @@ ProgramStatus Options::read()
                                                       argv,
                                                       &help);
 
-   // force custom bootstrap directory
-   args_ = "--bootstrap-extensions-dir=/usr/lib/rstudio-server/bin/positron-server/extensions/custom-bootstrap " + args_;
-
    // forcefully disable positron integration if the Job Launcher is not
    // properly configured (we only support running additional workbenches via the Launcher)
    if (!job_launcher::launcherJobsEnabled(job_launcher::JobsEnabledCheck::CHECK_MINIMAL)
