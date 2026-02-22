@@ -110,6 +110,7 @@ if(RSTUDIO_SERVER)
 elseif(RSTUDIO_ELECTRON)
 
   # debian control files (Electron)
+  set(DEBIAN_PREINST preinst-electron.in)
   set(DEBIAN_POSTINST postinst-electron.in)
   set(DEBIAN_POSTRM postrm-electron.in)
 
