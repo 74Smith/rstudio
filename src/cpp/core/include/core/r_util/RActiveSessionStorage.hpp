@@ -61,9 +61,6 @@ public:
    // Implemented for File and Rpc storage to look at scratchPath suspended-data for size
    uintmax_t virtual computeSuspendSize() { return 0; }
 
-   // Implemented for File and Rpc storage to look at scratchPath suspended-data for size
-   uintmax_t virtual computeSuspendSize() { return 0; }
-
 protected:
    virtual ~IActiveSessionStorage() = default;
    IActiveSessionStorage() = default;
