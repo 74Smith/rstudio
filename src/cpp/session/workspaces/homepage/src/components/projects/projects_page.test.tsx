@@ -100,19 +100,22 @@ describe("ProjectsPage", () => {
       </LauncherStoreContext.Provider>
     )
 
-    // Select a row
-    await waitFor(async () => {
+    // Wait for the table row with a checkbox to appear
+    let checkbox!: Element
+    await waitFor(() => {
       const rows = container.querySelectorAll("tbody tr")
       const row = rows.length > 0 ? rows[0] : undefined
 
-      const checkbox = row?.querySelector('[role="checkbox"]')
-      if (!checkbox) {
+      const cb = row?.querySelector('[role="checkbox"]')
+      if (!cb) {
         throw new Error("Checkbox not found in the row")
       }
-
-      await userEvent.click(checkbox)
-      expect(checkbox.getAttribute("data-state")).toEqual("checked")
+      checkbox = cb
     })
+
+    // Select the row (outside waitFor to avoid repeated side effects on retry)
+    await userEvent.click(checkbox)
+    expect(checkbox.getAttribute("data-state")).toEqual("checked")
 
     // Click New Session
     const button = getByText("New Session")
@@ -121,18 +124,18 @@ describe("ProjectsPage", () => {
     // Close the dialog
     await userEvent.keyboard("{Escape}")
 
-    // Assert that the row is unselected.
-    {
+    // Wait for the row to be unselected after the dialog closes
+    await waitFor(() => {
       const rows = container.querySelectorAll("tbody tr")
       const row = rows.length > 0 ? rows[0] : undefined
 
-      const checkbox = row?.querySelector('[role="checkbox"]')
-      if (!checkbox) {
+      const cb = row?.querySelector('[role="checkbox"]')
+      if (!cb) {
         throw new Error("Checkbox not found in the row")
       }
 
-      expect(checkbox.getAttribute("data-state")).toEqual("unchecked")
-    }
+      expect(cb.getAttribute("data-state")).toEqual("unchecked")
+    })
 
     // Click New Session again
     {
