@@ -1443,7 +1443,8 @@ void rCleanup(bool terminatedNormally)
             module_context::activeSession().setActivityState(r_util::kActivityStateDestroyPending, true);
          else
          {
-            Error error = module_context::activeSession().destroy();
+            // Need to remove the sessions/active/session-<id> directory since rworkspaces is not running to do it
+            Error error = module_context::activeSession().clearScratchPath();
             if (error)
                LOG_ERROR(error);
          }

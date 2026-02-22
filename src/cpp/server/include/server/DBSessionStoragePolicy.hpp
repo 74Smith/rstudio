@@ -171,6 +171,7 @@ core::Error recordSessionStateChange(const std::string& sessionId,
 * @param jobId - the job id for the terminated job
 * @param status - the terminated job's status
 * @param exitcode - the terminated job's exit code
+* @param noExitCode - true if the job has no exit code (terminated by a shutdown)
 * @param OUT pSessionTerminated - True if the session's state was updated - so we are the node that finished the session
 * @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
 */
@@ -179,6 +180,7 @@ core::Error recordSessionTerminated(const std::string& sessionId,
                                     const std::string& jobId,
                                     const std::string& status,
                                     int exitCode,
+                                    bool noExitCode,
                                     bool* pSessionTerminated);
 
 /*
@@ -377,6 +379,10 @@ std::string getSessionActivityState(const std::string& sessionId, const std::str
 
 core::Error getActiveSessionRecords(const std::string& username, std::vector<ActiveSessionRecord> *pResults);
 
+core::Error insertActiveSessionRecord(const ActiveSessionRecord& record, const std::string& username, size_t* numAffectedRows = nullptr);
+
+core::Error updateActiveSessionRecord(const ActiveSessionRecord& record, const std::string& username, size_t* numAffectedRows = nullptr);
+
 core::Error getProjectMetadata(const std::string& username, std::vector<ProjectMetadata> *pResults);
 
 core::Error insertProjectMetadata(const ProjectMetadata& project, const std::string& username);
@@ -392,7 +398,8 @@ void recordSessionSuspending(const std::string& sessionId, const std::string& us
 std::string getProjectPath(const std::string& projectId,
                            boost::shared_ptr<core::database::IConnection> connection = nullptr);
 
-std::string getProjectIdForPath(const std::string& projectPath, const core::system::User& user);
+std::string getProjectIdForPath(const std::string& projectPath, const core::system::User& user,
+                                boost::shared_ptr<core::database::IConnection> connection = nullptr);
 
 std::string allocateSessionId();
 

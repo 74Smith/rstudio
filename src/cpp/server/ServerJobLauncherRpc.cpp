@@ -4441,7 +4441,7 @@ void sendLaunchSession(
          }
          LOG_ERROR(error);
          bool rowDeleted = false;
-         Error dbError = storage::recordSessionTerminated(context.scope.id(), context.username, std::string(), rstudio::job_launcher::impls::Job::Status::Failed, -1, &rowDeleted);
+         Error dbError = storage::recordSessionTerminated(context.scope.id(), context.username, std::string(), rstudio::job_launcher::impls::Job::Status::Failed, -1, false, &rowDeleted);
          if (dbError)
             LOG_ERROR(dbError);
          pConnection->writeResponse();
@@ -4452,7 +4452,7 @@ void sendLaunchSession(
    {
       LOG_ERROR(error);
       bool rowDeleted = false;
-      Error dbError = storage::recordSessionTerminated(context.scope.id(), context.username, std::string(), rstudio::job_launcher::impls::Job::Status::Failed, -1, &rowDeleted);
+      Error dbError = storage::recordSessionTerminated(context.scope.id(), context.username, std::string(), rstudio::job_launcher::impls::Job::Status::Failed, -1, false, &rowDeleted);
       if (dbError)
          LOG_ERROR(dbError);
 

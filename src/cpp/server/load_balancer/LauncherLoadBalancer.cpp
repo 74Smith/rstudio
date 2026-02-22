@@ -452,7 +452,7 @@ void recordTerminatedJob(const rstudio_boost::shared_ptr<rstudio::job_launcher::
    }
 
    bool rowDeleted = false;
-   core::Error error = storage::recordSessionTerminated(sessionId, job->user, job->id, job->status, exitCode, &rowDeleted);
+   core::Error error = storage::recordSessionTerminated(sessionId, job->user, job->id, job->status, exitCode, noExitCode, &rowDeleted);
    if (error)
    {
       error.addProperty("description", "Error trying to record activity_state for terminated job");

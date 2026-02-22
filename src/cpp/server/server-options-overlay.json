@@ -313,6 +313,13 @@
             "description": "The interval in minutes between session reaper runs, which cleans up stale sessions."
          },
          {
+            "name": {"constant": "kFinishedSessionCullMinutes", "value": "finished-session-cull-minutes"},
+            "type": "int",
+            "defaultValue": 1440,
+            "isHidden": true,
+            "description": "The interval in minutes for the homepage to retain sessions with no job present."
+         },
+         {
             "name": {"constant": "kLauncherWwwPath", "value": "launcher-www-path"},
             "type": "string",
             "defaultValue": "www-launcher",

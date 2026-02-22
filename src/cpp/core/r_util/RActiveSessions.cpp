@@ -177,7 +177,7 @@ std::vector<boost::shared_ptr<ActiveSession> > ActiveSessions::list(bool validat
    // Try batch loading all session properties in one call
    std::map<std::string, std::map<std::string, std::string>> batchProperties;
    Error batchError = storage_->listSessionProperties(propertiesToCache, &batchProperties);
-   bool hasBatchData = !batchError && !batchProperties.empty();
+   bool hasBatchData = !batchError;
 
    std::vector<std::string> sessionIds;
    if (hasBatchData)

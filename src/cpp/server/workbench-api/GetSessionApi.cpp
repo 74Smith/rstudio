@@ -505,6 +505,140 @@ core::Error jsonToProject(const json::Object& jsonProj, const core::system::User
    return core::Success();
 }
 
+core::Error jsonToSessionRecord(const json::Object& jsonSession, const core::system::User& user, storage::ActiveSessionRecord* pRecord)
+{
+   core::Error error = json::readObject(jsonSession,
+                                        "id", pRecord->sessionId_,
+                                        "activity_state", pRecord->activityState_);
+   if (error)
+   {
+      error.addProperty("description", "error reading required session properties (id, activity_state)");
+      return error;
+   }
+
+   error = json::getOptionalParam(jsonSession, "label", std::string(), &(pRecord->displayLabel_));
+   if (error)
+      return error;
+
+   // If display_name is present but label was empty, use display_name
+   if (pRecord->displayLabel_.empty())
+   {
+      error = json::getOptionalParam(jsonSession, "display_name", std::string(), &(pRecord->displayLabel_));
+      if (error)
+         return error;
+   }
+
+   std::string workbench;
+   error = json::getOptionalParam(jsonSession, "workbench", std::string(kWorkbenchRStudio), &workbench);
+   if (error)
+      return error;
+   pRecord->workbench_ = workbench;
+
+   // created and last_used are millis-since-epoch doubles in the JSON
+   pRecord->createdTimestampUTC_ = getOptionalJsonMillisTime(jsonSession, "created");
+   if (pRecord->createdTimestampUTC_.is_not_a_date_time())
+      pRecord->createdTimestampUTC_ = boost::posix_time::second_clock::universal_time();
+
+   pRecord->lastUsedTimestampUTC_ = getOptionalJsonMillisTime(jsonSession, "last_used");
+   if (pRecord->lastUsedTimestampUTC_.is_not_a_date_time())
+      pRecord->lastUsedTimestampUTC_ = pRecord->createdTimestampUTC_;
+
+   boost::posix_time::ptime lastStateUpdated = getOptionalJsonMillisTime(jsonSession, "last_state_updated");
+   if (!lastStateUpdated.is_not_a_date_time())
+      pRecord->lastStateUpdatedTimestampUTC_ = lastStateUpdated;
+
+   // launch_parameters is a JSON object
+   error = json::getOptionalParam(jsonSession, "launch_parameters", json::Object(), &(pRecord->launchParamsJson_));
+   if (error)
+      return error;
+
+   // R version info
+   std::string rVersion;
+   error = json::getOptionalParam(jsonSession, "r_version", std::string(), &rVersion);
+   if (!error && !rVersion.empty())
+      pRecord->rVersion_ = rVersion;
+
+   std::string rVersionLabel;
+   error = json::getOptionalParam(jsonSession, "r_version_label", std::string(), &rVersionLabel);
+   if (!error && !rVersionLabel.empty())
+      pRecord->rVersionLabel_ = rVersionLabel;
+
+   std::string rVersionHome;
+   error = json::getOptionalParam(jsonSession, "r_version_home", std::string(), &rVersionHome);
+   if (!error && !rVersionHome.empty())
+      pRecord->rVersionHome_ = rVersionHome;
+
+   // project - from file storage this is a path like "~/myproject/myproject.Rproj" or null
+   // We need to convert it to a project_id for the DB
+   std::string projectStr;
+   error = json::getOptionalParam(jsonSession, "project", std::string(), &projectStr);
+   if (!error && !projectStr.empty())
+   {
+      // Rworkspaces sends back the project id in the project json field for RStudio only
+      if (pRecord->workbench_ == kWorkbenchRStudio)
+         pRecord->project_ = projectStr;
+      else
+      {
+         std::string projectId = storage::getProjectIdForPath(projectStr, user);
+         if (projectId.empty())
+            projectId = core::r_util::ProjectId(kProjectNoneId, user.getUserId()).asString();
+         pRecord->project_ = projectId;
+      }
+   }
+   else
+   {
+      // Check for project_id directly (some JSON has project_id instead of project path)
+      std::string projectId;
+      error = json::getOptionalParam(jsonSession, "project_id", std::string(), &projectId);
+      if (!error && !projectId.empty() && projectId != kProjectNone && projectId != kProjectNoneId)
+      {
+         projectId = convertToLongProjectId(projectId, user);
+         pRecord->project_ = projectId;
+      }
+   }
+
+   // working directory
+   std::string workingDir;
+   error = json::getOptionalParam(jsonSession, "working_dir", std::string(), &workingDir);
+   if (!error && !workingDir.empty())
+   {
+      pRecord->workingDirectory_ = FilePath::resolveAliasedPath(workingDir, user.getHomePath());
+   }
+
+   // boolean fields
+   bool savePromptRequired = false;
+   error = json::getOptionalParam(jsonSession, "save_prompt_required", false, &savePromptRequired);
+   if (!error)
+      pRecord->isSavePromptRequired_ = savePromptRequired;
+
+   bool executing = false;
+   error = json::getOptionalParam(jsonSession, "executing", false, &executing);
+   if (!error)
+      pRecord->isExecuting_ = executing;
+
+   bool running = false;
+   error = json::getOptionalParam(jsonSession, "running", false, &running);
+   if (!error)
+      pRecord->isRunning_ = running;
+
+   // suspend_size
+   int64_t suspendSize = 0;
+   error = json::getOptionalParam(jsonSession, "suspend_size", (int64_t)0, &suspendSize);
+   if (!error)
+      pRecord->suspendSize_ = static_cast<int>(suspendSize);
+   else
+      pRecord->suspendSize_ = 0;
+
+   // Get the licensed user FK
+   int licensedUserFK;
+   error = storage::getLicensedUserKeyForUsername(user.getUsername(), licensedUserFK);
+   if (error)
+      return error;
+   pRecord->userFK_ = licensedUserFK;
+
+   return core::Success();
+}
+
 
 json::Object projectToJson(const rstudio::server::storage::ProjectMetadata& project, const std::string& username)
 {
@@ -541,14 +675,6 @@ json::Array projectsToJson(const std::vector<rstudio::server::storage::ProjectMe
    for (auto project : projects)
       results.push_back(projectToJson(project, username));
    return results;
-}
-
-std::string expandTilde(const core::system::User& user, const std::string& inputPath)
-{
-   std::string resPath = inputPath;
-   if (boost::algorithm::starts_with(resPath, "~"))
-      resPath = user.getHomePath().getAbsolutePath() + resPath.substr(1);
-   return resPath;
 }
 
 std::string replaceTilde(const std::string& inputPath, const core::system::User& user)
@@ -595,13 +721,13 @@ json::Object sessionRecordToJson(const rstudio::server::storage::ActiveSessionRe
 
    if (!project.empty() && (record.workbench_ == kWorkbenchVSCode || record.workbench_ == kWorkbenchPositron))
    {
-      std::string urlProjPath = expandTilde(user, project);
-      if (urlProjPath != user.getHomePath().getAbsolutePath())
+      core::FilePath urlProjPath = FilePath::resolveAliasedPath(project, user.getHomePath());
+      if (urlProjPath.getAbsolutePath() != user.getHomePath().getAbsolutePath())
       {
          if (boost::algorithm::ends_with(project, ".code-workspace"))
-            sessionUrl = sessionUrl + "?workspace=" + urlProjPath;
+            sessionUrl = sessionUrl + "?workspace=" + urlProjPath.getAbsolutePath();
          else
-            sessionUrl = sessionUrl + "?folder=" + urlProjPath;
+            sessionUrl = sessionUrl + "?folder=" + urlProjPath.getAbsolutePath();
       }
    }
 
@@ -917,6 +1043,11 @@ void cullAbandonedSessions(const std::string& username, std::vector<rstudio::ser
       bool found = false;
       const storage::ActiveSessionRecord& session = *sit;
       std::string sessionId = session.sessionId_;
+
+      // This is the only state we want to persist for a long time with no job
+      if (session.activityState_ == core::r_util::kActivityStateSuspended)
+         continue;
+
       for (auto jit = jobs.begin(); jit != jobs.end(); jit++) 
       {
          rstudio::job_launcher::impls::JobPtr job = *jit;
@@ -932,8 +1063,16 @@ void cullAbandonedSessions(const std::string& username, std::vector<rstudio::ser
          if (isSession && found)
             break;
       }
-      // No job for a session that was created 24 hours ago - we'll just remove it
-      if (!found && (now - session.createdTimestampUTC_) > boost::posix_time::time_duration(1, 0, 0))
+      // Found no job for a failed session that was created a day ago - remove it... some failed sessions remain in the db
+      // when using file-storage. These need to be cleaned up when switching to db-storage (or can be removed from the homepage)
+      boost::posix_time::ptime lastUsedTime = session.lastUsedTimestampUTC_.is_not_a_date_time() ? 
+                                                         session.createdTimestampUTC_ : session.lastUsedTimestampUTC_;
+      if (lastUsedTime.is_not_a_date_time())
+         continue; // Skip sessions with no timestamp data — can't determine age
+      boost::posix_time::time_duration cullDuration = boost::posix_time::minutes(
+                core::safe_convert::stringTo<int>(options().getOverlayOption(kFinishedSessionCullMinutes), 1440));
+      boost::posix_time::time_duration lastUsedDuration = now - lastUsedTime;
+      if (!found && lastUsedDuration > cullDuration)
       {
          size_t numRowsRemoved = 0;
          Error error = storage::deleteActiveSessionRecord(sessionId, &numRowsRemoved);
@@ -943,7 +1082,8 @@ void cullAbandonedSessions(const std::string& username, std::vector<rstudio::ser
             LOG_ERROR(error);
          }
          else if (numRowsRemoved == 1)
-            LOG_DEBUG_MESSAGE("Removed session with no job: " + username + ": " + sessionId + " in state: " + session.activityState_);
+            LOG_DEBUG_MESSAGE("Removed session with no job: " + username + ": " + sessionId + " in state: " + session.activityState_ +
+                              " idle for: " + std::to_string(lastUsedDuration.total_seconds() / 60) + " minutes");
          else
             LOG_DEBUG_MESSAGE("Failed to remove session with no job: " + username + ": " + sessionId + " in state: " + session.activityState_);
       }
@@ -1239,9 +1379,15 @@ void migrateProjects(const json::Array& jsonProjects, const std::string& usernam
       return;
    }
 
-   std::set<std::string> projectIndex;
-   for (auto dbProject : dbProjects)
-       projectIndex.insert(dbProject.projectId);
+   // Build an index of existing DB projects keyed by project_id, along with their last_used time
+   std::map<std::string, int64_t> projectIndex;
+   for (const auto& dbProject : dbProjects)
+   {
+      int64_t dbLastUsed = -1;
+      if (dbProject.lastUsed != boost::posix_time::not_a_date_time)
+         dbLastUsed = static_cast<int64_t>(date_time::millisecondsSinceEpoch(dbProject.lastUsed));
+      projectIndex[dbProject.projectId] = dbLastUsed;
+   }
 
    LOG_DEBUG_MESSAGE("Migrating file system projects to the db for user: " + username + " with: " + std::to_string(dbProjects.size()) + " existing db and " + std::to_string(jsonProjects.getSize()) + " found from rworkspaces in the homedir");
 
@@ -1256,20 +1402,187 @@ void migrateProjects(const json::Array& jsonProjects, const std::string& usernam
       if (error)
          continue;
       jsonProjectId = convertToLongProjectId(jsonProjectId, user);
-      // For now, only adding new projects...
-      if (projectIndex.find(jsonProjectId) == projectIndex.end())
+
+      auto dbIt = projectIndex.find(jsonProjectId);
+      if (dbIt == projectIndex.end())
       {
+         // Project doesn't exist in DB - insert it
          storage::ProjectMetadata newProject; 
          core::Error jsonProjError = jsonToProject(jsonProject, user, &newProject);
          if (jsonProjError)
             LOG_ERROR(jsonProjError);
          else
          {
+            // Ignore these - caused by a bug in the VS Code extension would create projects without a path that filled up pwb/recent_projects
+            if (newProject.displayPath.empty() && newProject.canonicalPath.empty())
+               continue;
             core::Error projError = storage::insertProjectMetadata(newProject, username);
             if (!projError)
                LOG_DEBUG_MESSAGE("Migrated project: " + newProject.name + " with id: " + newProject.projectId + " and path: " + newProject.displayPath);
             else
                LOG_ERROR_MESSAGE("Error adding db project for existing workspaces project: " + newProject.name + " with id: " + newProject.projectId + " and path: " + newProject.displayPath + ": " + projError.asString());
+         }
+      }
+      else
+      {
+         // Project already exists in DB - check if the file-system version is more recent
+         boost::posix_time::ptime jsonLastUsed = getOptionalJsonMillisTime(jsonProject, "last_used");
+         int64_t jsonLastUsedMillis = -1;
+         if (!jsonLastUsed.is_not_a_date_time())
+            jsonLastUsedMillis = static_cast<int64_t>(date_time::millisecondsSinceEpoch(jsonLastUsed));
+
+         if (jsonLastUsedMillis > dbIt->second)
+         {
+            storage::ProjectMetadata newProject;
+            core::Error jsonProjError = jsonToProject(jsonProject, user, &newProject);
+            if (jsonProjError)
+            {
+               LOG_ERROR(jsonProjError);
+               continue;
+            }
+
+            // Build an update with the fields from the file-system version
+            storage::ProjectMetadataUpdate update;
+            update.projectId = newProject.projectId;
+            update.name = newProject.name;
+            update.canonicalPath = newProject.canonicalPath;
+            update.displayPath = newProject.displayPath;
+            update.displayName = newProject.displayName;
+            update.lastRVersion = newProject.lastRVersion;
+            update.lastPythonVersion = newProject.lastPythonVersion;
+            update.lastSessionId = newProject.lastSessionId;
+            update.lastUsed = newProject.lastUsed;
+            update.isClosed = newProject.isClosed;
+
+            auto updateResult = storage::updateProjectMetadata(update, username);
+            if (updateResult && updateResult.value() > 0)
+               LOG_DEBUG_MESSAGE("Updated project from migration: " + newProject.name + " with id: " + newProject.projectId +
+                                 " (file-system was more recent: " + std::to_string(jsonLastUsedMillis) + " > " + std::to_string(dbIt->second) + ")");
+            else if (!updateResult)
+               LOG_ERROR_MESSAGE("Error updating db project from migration: " + newProject.name + " with id: " + newProject.projectId + ": " + updateResult.error().asString());
+         }
+      }
+   }
+}
+
+// Helper to get the most recent timestamp from a session record (max of last_used and last_state_updated)
+int64_t getSessionRecordMostRecentTime(const storage::ActiveSessionRecord& record)
+{
+   int64_t mostRecent = -1;
+   if (record.lastUsedTimestampUTC_ != boost::posix_time::not_a_date_time)
+   {
+      int64_t t = static_cast<int64_t>(date_time::millisecondsSinceEpoch(record.lastUsedTimestampUTC_));
+      if (t > mostRecent)
+         mostRecent = t;
+   }
+   if (record.lastStateUpdatedTimestampUTC_ != boost::none && record.lastStateUpdatedTimestampUTC_.get() != boost::posix_time::not_a_date_time)
+   {
+      int64_t t = static_cast<int64_t>(date_time::millisecondsSinceEpoch(record.lastStateUpdatedTimestampUTC_.get()));
+      if (t > mostRecent)
+         mostRecent = t;
+   }
+   return mostRecent;
+}
+
+// Helper to get the most recent timestamp from a JSON session (max of last_used and last_state_updated)
+int64_t getJsonSessionMostRecentTime(const json::Object& jsonSession)
+{
+   int64_t mostRecent = -1;
+
+   double lastUsed = 0.0;
+   core::Error error = json::getOptionalParam(jsonSession, "last_used", 0.0, &lastUsed);
+   if (!error && lastUsed > 0.0)
+   {
+      int64_t t = static_cast<int64_t>(lastUsed);
+      if (t > mostRecent)
+         mostRecent = t;
+   }
+
+   double lastStateUpdated = 0.0;
+   error = json::getOptionalParam(jsonSession, "last_state_updated", 0.0, &lastStateUpdated);
+   if (!error && lastStateUpdated > 0.0)
+   {
+      int64_t t = static_cast<int64_t>(lastStateUpdated);
+      if (t > mostRecent)
+         mostRecent = t;
+   }
+
+   return mostRecent;
+}
+
+void migrateSessions(const json::Array& jsonSessions, const std::string& username)
+{
+   std::vector<storage::ActiveSessionRecord> dbSessions;
+
+   core::system::User user;
+   Error userError = system::getUserFromUsername(username, user);
+   if (userError)
+   {
+      LOG_ERROR(userError);
+      return;
+   }
+
+   Error error = rstudio::server::storage::getActiveSessionRecords(username, &dbSessions);
+   if (error)
+   {
+      error.addProperty("description", "Trying to load current db sessions for migration from file-system");
+      LOG_ERROR(error);
+      return;
+   }
+
+   // Build an index of existing DB sessions keyed by session_id, along with their most recent timestamp
+   std::map<std::string, int64_t> dbSessionIndex;
+   for (const auto& dbSession : dbSessions)
+      dbSessionIndex[dbSession.sessionId_] = getSessionRecordMostRecentTime(dbSession);
+
+   LOG_DEBUG_MESSAGE("Migrating file system sessions to the db for user: " + username + " with: " +
+                     std::to_string(dbSessions.size()) + " existing db and " + std::to_string(jsonSessions.getSize()) +
+                     " found from rworkspaces in the homedir");
+
+   for (auto jsonSessionVal : jsonSessions)
+   {
+      if (!jsonSessionVal.isObject())
+         continue;
+      const json::Object& jsonSession = jsonSessionVal.getObject();
+
+      std::string jsonSessionId;
+      error = json::readObject(jsonSession, "id", jsonSessionId);
+      if (error || jsonSessionId.empty())
+         continue;
+
+      storage::ActiveSessionRecord newRecord;
+      core::Error jsonError = jsonToSessionRecord(jsonSession, user, &newRecord);
+      if (jsonError)
+      {
+         LOG_ERROR(jsonError);
+         continue;
+      }
+
+      auto dbIt = dbSessionIndex.find(jsonSessionId);
+      if (dbIt == dbSessionIndex.end())
+      {
+         // Session doesn't exist in DB - insert it
+         core::Error insertError = storage::insertActiveSessionRecord(newRecord, username);
+         if (!insertError)
+            LOG_DEBUG_MESSAGE("Migrated session: " + jsonSessionId + " in state: " + newRecord.activityState_);
+         else
+            LOG_ERROR_MESSAGE("Error adding db session for existing file-system session: " + jsonSessionId + ": " + insertError.asString());
+      }
+      else
+      {
+         // Session already exists in DB - check if the file-system version is more recent
+         int64_t jsonMostRecent = getJsonSessionMostRecentTime(jsonSession);
+         int64_t dbMostRecent = dbIt->second;
+
+         if (jsonMostRecent > dbMostRecent)
+         {
+            size_t numUpdated = 0;
+            core::Error updateError = storage::updateActiveSessionRecord(newRecord, username, &numUpdated);
+            if (!updateError && numUpdated > 0)
+               LOG_DEBUG_MESSAGE("Updated session from migration: " + jsonSessionId + " (file-system was more recent: " +
+                                 std::to_string(jsonMostRecent) + " > " + std::to_string(dbMostRecent) + ")");
+            else if (updateError)
+               LOG_ERROR_MESSAGE("Error updating db session from file-system: " + jsonSessionId + ": " + updateError.asString());
          }
       }
    }
@@ -1391,6 +1704,9 @@ void handleSessionRpcResponse(const std::string& username, std::vector<boost::sh
             migrateProjects(projects, username);
       }
    }
+
+   if (migrateUser)
+      migrateSessions(sessions, username);
 
    if (mostRecentTime == -1)
    {

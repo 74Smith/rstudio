@@ -212,6 +212,7 @@ Error httpServerInit()
    s_pHttpServer.reset(server::httpServerCreate(additionalHeaders));
 
    s_pHttpServer->addStreamingUriPrefix("/workspaces/model");
+   s_pHttpServer->addStreamingUriPrefix("/api/get_session");
    s_pHttpServer->addStreamingUriPrefix("/job_launcher_rpc/status_stream");
    s_pHttpServer->addStreamingUriPrefix("/events/get_events");
    s_pHttpServer->addStreamingUriPrefix("/vscode/");

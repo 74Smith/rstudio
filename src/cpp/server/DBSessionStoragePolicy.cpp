@@ -606,7 +606,7 @@ core::Error recordSessionLaunch(const std::string& inputSessionId, core::system:
 
 
 core::Error recordSessionTerminated(const std::string& sessionId, const std::string& username, const std::string& jobId,
-                                    const std::string& status, int exitCode, bool* pSessionTerminated)
+                                    const std::string& status, int exitCode, bool noExitCode, bool* pSessionTerminated)
 {
    if ( !isTerminalJobStatus(status) )
    {
@@ -614,13 +614,13 @@ core::Error recordSessionTerminated(const std::string& sessionId, const std::str
                          std::string(status) + " was given.", ERROR_LOCATION);
    }
 
-   std::string terminatedState = exitCode == 0 ? core::r_util::kActivityStateFinished : core::r_util::kActivityStateFailed;
+   std::string terminatedState = exitCode == 0 || noExitCode ? core::r_util::kActivityStateFinished : core::r_util::kActivityStateFailed;
    size_t numAffectedRows = 0;
    bool removeActiveSession = false;
    bool terminatedSession = false;
    *pSessionTerminated = false;
 
-   std::vector<std::string> prevStateShutDown = {core::r_util::kActivityStateShuttingDown};
+   std::vector<std::string> prevStateShutDown = {core::r_util::kActivityStateShuttingDown, core::r_util::kActivityStateEnded};
 
    // First check for a session that has been explicitly shutdown - i.e. removing the row
    core::Error error = recordSessionStateChange(sessionId, username, terminatedState, prevStateShutDown, &numAffectedRows);
@@ -926,7 +926,7 @@ core::Error getActiveSessionRecords(const std::string& username, std::vector<Act
    if (error)
       return error;
 
-   for (auto row = rows.begin(); row != rows.end(); row++)
+   for (auto row = rows.begin(); row != rows.end(); rows.next(++row))
    {
       ActiveSessionRecord sessionRecord;
 
@@ -957,6 +957,209 @@ core::Error getActiveSessionRecords(const std::string& username, std::vector<Act
 
       pResults->push_back(sessionRecord);
    }
+
+   return core::Success();
+}
+
+core::Error insertActiveSessionRecord(const ActiveSessionRecord& record, const std::string& username, size_t* numAffectedRows)
+{
+   if (numAffectedRows)
+      *numAffectedRows = 0;
+
+   int licensedUserFK = -1;
+   core::Error error = getLicensedUserKeyForUsername(username, licensedUserFK);
+   if (error)
+      return error;
+
+   boost::shared_ptr<core::database::IConnection> dbConnection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
+      return systemError(boost::system::errc::timed_out, "database connection timed out", ERROR_LOCATION);
+
+   std::string createdTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch(record.createdTimestampUTC_));
+   std::string lastUsedTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch(record.lastUsedTimestampUTC_));
+   std::string lastStateUpdatedTime;
+   if (record.lastStateUpdatedTimestampUTC_ != boost::none && record.lastStateUpdatedTimestampUTC_.get() != boost::posix_time::not_a_date_time)
+      lastStateUpdatedTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch(record.lastStateUpdatedTimestampUTC_.get()));
+   else
+      lastStateUpdatedTime = lastUsedTime;
+
+   std::string launchParams = record.launchParamsJson_.write();
+
+   std::string workingDirStr;
+   if (record.workingDirectory_ != boost::none)
+   {
+      workingDirStr = record.workingDirectory_.get().getAbsolutePath();
+      std::replace(workingDirStr.begin(), workingDirStr.end(), '\\', '/');
+   }
+
+   boost::optional<std::string> runningTimestampStr;
+   if (record.runningTimestampUTC_.has_value() && record.runningTimestampUTC_.value() != boost::posix_time::not_a_date_time)
+      runningTimestampStr = boost::posix_time::to_iso_string(record.runningTimestampUTC_.value());
+
+   boost::optional<std::string> lastResumedStr;
+   if (record.lastResumedTimestampUTC_.has_value() && record.lastResumedTimestampUTC_.value() != boost::posix_time::not_a_date_time)
+      lastResumedStr = boost::posix_time::to_iso_string(record.lastResumedTimestampUTC_.value());
+
+   boost::optional<std::string> suspendTimestampStr;
+   if (record.suspendTimestampUTC_.has_value() && record.suspendTimestampUTC_.value() != boost::posix_time::not_a_date_time)
+      suspendTimestampStr = boost::posix_time::to_iso_string(record.suspendTimestampUTC_.value());
+
+   std::string savePromptStr = record.isSavePromptRequired_ ? trueAsString_ : falseAsString_;
+   std::string executingStr = (record.isExecuting_.has_value() && record.isExecuting_.value()) ? trueAsString_ : falseAsString_;
+   std::string runningStr = (record.isRunning_.has_value() && record.isRunning_.value()) ? trueAsString_ : falseAsString_;
+   std::string initialStr = (record.isInitial_.has_value() && record.isInitial_.value()) ? trueAsString_ : falseAsString_;
+
+   // Use INSERT ... WHERE NOT EXISTS to avoid duplicates in load-balanced environments
+   const std::string statement =
+      "INSERT INTO active_session_metadata(session_id, user_id, workbench, created, running_timestamp, last_used, "
+      "   r_version, r_version_label, r_version_home, project, working_directory, activity_state, label, launch_parameters, "
+      "   save_prompt_required, executing, running, last_state_updated, initial, last_resumed, blocking_suspend, suspend_timestamp, suspend_size) "
+      "SELECT :session_id, :user_id, :workbench, :created, :running_timestamp, :last_used, "
+      "   :r_version, :r_version_label, :r_version_home, :project, :working_directory, :activity_state, :label, :launch_parameters, "
+      "   :save_prompt_required, :executing, :running, :last_state_updated, :initial, :last_resumed, :blocking_suspend, :suspend_timestamp, :suspend_size "
+      "WHERE NOT EXISTS ( "
+      "   SELECT 1 FROM active_session_metadata WHERE session_id = :session_id AND user_id = :user_id2"
+      ")";
+
+   core::database::Query query = dbConnection->query(statement)
+      .withInput(record.sessionId_, "session_id")
+      .withInput(licensedUserFK, "user_id")
+      .withInput(licensedUserFK, "user_id2")
+      .withInput(record.workbench_, "workbench")
+      .withInput(createdTime, "created")
+      .withOptionalInput(runningTimestampStr, "running_timestamp")
+      .withInput(lastUsedTime, "last_used")
+      .withOptionalInput(record.rVersion_, "r_version")
+      .withOptionalInput(record.rVersionLabel_, "r_version_label")
+      .withOptionalInput(record.rVersionHome_, "r_version_home")
+      .withOptionalInput(record.project_, "project")
+      .withInput(workingDirStr, "working_directory")
+      .withInput(record.activityState_, "activity_state")
+      .withInput(record.displayLabel_, "label")
+      .withInput(launchParams, "launch_parameters")
+      .withInput(savePromptStr, "save_prompt_required")
+      .withInput(executingStr, "executing")
+      .withInput(runningStr, "running")
+      .withInput(lastStateUpdatedTime, "last_state_updated")
+      .withInput(initialStr, "initial")
+      .withOptionalInput(lastResumedStr, "last_resumed")
+      .withOptionalInput(record.blockingSuspend_, "blocking_suspend")
+      .withOptionalInput(suspendTimestampStr, "suspend_timestamp")
+      .withInput(record.suspendSize_, "suspend_size");
+
+   error = dbConnection->execute(query);
+   if (error)
+      return error;
+
+   size_t numRows = query.getAffectedRows();
+   if (numAffectedRows)
+      *numAffectedRows = numRows;
+
+   if (numRows == 1)
+      LOG_DEBUG_MESSAGE("Inserted migrated session record: " + record.sessionId_ + " for user: " + username +
+                        " in state: " + record.activityState_);
+   else
+      LOG_DEBUG_MESSAGE("Session record already exists for migrated session: " + record.sessionId_ + " for user: " + username);
+
+   return core::Success();
+}
+
+core::Error updateActiveSessionRecord(const ActiveSessionRecord& record, const std::string& username, size_t* numAffectedRows)
+{
+   if (numAffectedRows)
+      *numAffectedRows = 0;
+
+   int licensedUserFK = -1;
+   core::Error error = getLicensedUserKeyForUsername(username, licensedUserFK);
+   if (error)
+      return error;
+
+   boost::shared_ptr<core::database::IConnection> dbConnection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
+      return systemError(boost::system::errc::timed_out, "database connection timed out", ERROR_LOCATION);
+
+   std::string createdTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch(record.createdTimestampUTC_));
+   std::string lastUsedTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch(record.lastUsedTimestampUTC_));
+   std::string lastStateUpdatedTime;
+   if (record.lastStateUpdatedTimestampUTC_ != boost::none && record.lastStateUpdatedTimestampUTC_.get() != boost::posix_time::not_a_date_time)
+      lastStateUpdatedTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch(record.lastStateUpdatedTimestampUTC_.get()));
+   else
+      lastStateUpdatedTime = lastUsedTime;
+
+   std::string launchParams = record.launchParamsJson_.write();
+
+   std::string workingDirStr;
+   if (record.workingDirectory_ != boost::none)
+   {
+      workingDirStr = record.workingDirectory_.get().getAbsolutePath();
+      std::replace(workingDirStr.begin(), workingDirStr.end(), '\\', '/');
+   }
+
+   boost::optional<std::string> runningTimestampStr;
+   if (record.runningTimestampUTC_.has_value() && record.runningTimestampUTC_.value() != boost::posix_time::not_a_date_time)
+      runningTimestampStr = boost::posix_time::to_iso_string(record.runningTimestampUTC_.value());
+
+   boost::optional<std::string> lastResumedStr;
+   if (record.lastResumedTimestampUTC_.has_value() && record.lastResumedTimestampUTC_.value() != boost::posix_time::not_a_date_time)
+      lastResumedStr = boost::posix_time::to_iso_string(record.lastResumedTimestampUTC_.value());
+
+   boost::optional<std::string> suspendTimestampStr;
+   if (record.suspendTimestampUTC_.has_value() && record.suspendTimestampUTC_.value() != boost::posix_time::not_a_date_time)
+      suspendTimestampStr = boost::posix_time::to_iso_string(record.suspendTimestampUTC_.value());
+
+   std::string savePromptStr = record.isSavePromptRequired_ ? trueAsString_ : falseAsString_;
+   std::string executingStr = (record.isExecuting_.has_value() && record.isExecuting_.value()) ? trueAsString_ : falseAsString_;
+   std::string runningStr = (record.isRunning_.has_value() && record.isRunning_.value()) ? trueAsString_ : falseAsString_;
+   std::string initialStr = (record.isInitial_.has_value() && record.isInitial_.value()) ? trueAsString_ : falseAsString_;
+
+   const std::string statement =
+      "UPDATE active_session_metadata SET "
+      "   workbench = :workbench, created = :created, running_timestamp = :running_timestamp, last_used = :last_used, "
+      "   r_version = :r_version, r_version_label = :r_version_label, r_version_home = :r_version_home, "
+      "   project = :project, working_directory = :working_directory, activity_state = :activity_state, "
+      "   label = :label, launch_parameters = :launch_parameters, save_prompt_required = :save_prompt_required, "
+      "   executing = :executing, running = :running, last_state_updated = :last_state_updated, "
+      "   initial = :initial, last_resumed = :last_resumed, blocking_suspend = :blocking_suspend, "
+      "   suspend_timestamp = :suspend_timestamp, suspend_size = :suspend_size "
+      "WHERE session_id = :session_id AND user_id = :user_id";
+
+   core::database::Query query = dbConnection->query(statement)
+      .withInput(record.workbench_, "workbench")
+      .withInput(createdTime, "created")
+      .withOptionalInput(runningTimestampStr, "running_timestamp")
+      .withInput(lastUsedTime, "last_used")
+      .withOptionalInput(record.rVersion_, "r_version")
+      .withOptionalInput(record.rVersionLabel_, "r_version_label")
+      .withOptionalInput(record.rVersionHome_, "r_version_home")
+      .withOptionalInput(record.project_, "project")
+      .withInput(workingDirStr, "working_directory")
+      .withInput(record.activityState_, "activity_state")
+      .withInput(record.displayLabel_, "label")
+      .withInput(launchParams, "launch_parameters")
+      .withInput(savePromptStr, "save_prompt_required")
+      .withInput(executingStr, "executing")
+      .withInput(runningStr, "running")
+      .withInput(lastStateUpdatedTime, "last_state_updated")
+      .withInput(initialStr, "initial")
+      .withOptionalInput(lastResumedStr, "last_resumed")
+      .withOptionalInput(record.blockingSuspend_, "blocking_suspend")
+      .withOptionalInput(suspendTimestampStr, "suspend_timestamp")
+      .withInput(record.suspendSize_, "suspend_size")
+      .withInput(record.sessionId_, "session_id")
+      .withInput(licensedUserFK, "user_id");
+
+   error = dbConnection->execute(query);
+   if (error)
+      return error;
+
+   size_t numRows = query.getAffectedRows();
+   if (numAffectedRows)
+      *numAffectedRows = numRows;
+
+   if (numRows == 1)
+      LOG_DEBUG_MESSAGE("Updated migrated session record: " + record.sessionId_ + " for user: " + username);
+   else
+      LOG_DEBUG_MESSAGE("No rows updated for migrated session: " + record.sessionId_ + " for user: " + username);
 
    return core::Success();
 }
@@ -1059,17 +1262,21 @@ core::Error deleteActiveSessionRecord(const std::string& inputSessionId, size_t 
 }
 
 // This return an empty string, logging an error if the project path cannot be found.
-std::string getProjectIdForPath(const std::string& projectPath, const core::system::User& user)
+std::string getProjectIdForPath(const std::string& projectPath, const core::system::User& user,
+                                boost::shared_ptr<core::database::IConnection> connection)
 {
-   boost::shared_ptr<core::database::IConnection> dbConnection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
+   boost::shared_ptr<core::database::IConnection> dbConnection = connection;
+   if (!dbConnection)
    {
-      LOG_ERROR_MESSAGE("Database time out looking up project id for path: " + projectPath + " for user: " + user.getUsername());
-      return "";
+      if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
+      {
+         LOG_ERROR_MESSAGE("Database time out looking up project id for project path: " + projectPath);
+         return "";
+      }
    }
 
    int licensedUserFK = -1;
-   core::Error error = getLicensedUserKeyForUsername(user.getUsername(), licensedUserFK);
+   core::Error error = getKeyForLicensedUsersTable(dbConnection, user.getUserId(), user.getUsername(), &licensedUserFK);
    if (error)
    {
       LOG_ERROR(error);
@@ -1188,7 +1395,7 @@ core::Error getProjectMetadata(const std::string& username, std::vector<ProjectM
    if (error)
       return error;
 
-   for (auto row = rows.begin(); row != rows.end(); row++)
+   for (auto row = rows.begin(); row != rows.end(); rows.next(++row))
    {
       ProjectMetadata project;
 

@@ -175,6 +175,9 @@ void Options::addOverlayOptions(
       (kServerSessionReaperRunMinutes,
       value<std::string>(&overlayOptions_[kServerSessionReaperRunMinutes])->default_value("30"),
       "The interval in minutes between session reaper runs, which cleans up stale sessions.")
+      (kFinishedSessionCullMinutes,
+      value<std::string>(&overlayOptions_[kFinishedSessionCullMinutes])->default_value("1440"),
+      "The interval in minutes for the homepage to retain sessions with no job present.")
       (kLauncherWwwPath,
       value<std::string>(&overlayOptions_[kLauncherWwwPath])->default_value("www-launcher"),
       "The relative path from the RStudio installation directory, or absolute path where the launcher WWW files reside.")

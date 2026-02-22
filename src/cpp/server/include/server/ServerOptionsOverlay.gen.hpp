@@ -77,6 +77,7 @@
 #define kServerAclsHelperPath                        "server-acls-helper-path"
 #define kServerSessionReaperPath                     "rserver-session-reaper"
 #define kServerSessionReaperRunMinutes               "session-reaper-run-minutes"
+#define kFinishedSessionCullMinutes                  "finished-session-cull-minutes"
 #define kLauncherWwwPath                             "launcher-www-path"
 #define kLauncherAddress                             "launcher-address"
 #define kLauncherPort                                "launcher-port"

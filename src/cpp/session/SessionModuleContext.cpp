@@ -1926,7 +1926,7 @@ r_util::ActiveSession& activeSession()
       std::string id = options().sessionScope().id();
 
       if (!id.empty())
-         pSession = activeSessions().get(id);
+         pSession = activeSessions().get(id, {}); // load all properties into the cache
       else if (options().programMode() == kSessionProgramModeDesktop)
       {
          // if no active session, create one and use the launcher token as a

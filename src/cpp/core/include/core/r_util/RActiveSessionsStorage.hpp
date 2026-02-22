@@ -46,7 +46,7 @@ namespace r_util {
          std::map<std::string, std::map<std::string, std::string>>* pSessionProperties) const
       {
          // Default: not implemented, callers should fall back to per-session loading
-         return Success();
+         return Error(boost::system::errc::operation_not_supported, ERROR_LOCATION);
       }
 
    protected:
