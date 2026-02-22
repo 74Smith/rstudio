@@ -166,10 +166,10 @@ class PostgresDBActiveSessionStorageTest : public DBActiveSessionStorageTestFixt
 protected:
    void InitializeDatabase() override
    {
-      // Skip if ENABLE_POSTGRES is not set
-      if (!std::getenv("ENABLE_POSTGRES"))
+      // Skip if POSTGRES_ENABLED is not set
+      if (!std::getenv("POSTGRES_ENABLED") || std::string(std::getenv("POSTGRES_ENABLED")) != "1")
       {
-         GTEST_SKIP() << "PostgreSQL tests skipped because ENABLE_POSTGRES is not set.";
+         GTEST_SKIP() << "PostgreSQL tests skipped because POSTGRES_ENABLED is not set to '1'.";
       }
       
       PostgresqlConnectionOptions options = postgresConnectionOptions();
@@ -502,4 +502,183 @@ TEST_F(PostgresDBActiveSessionStorageTest, OwnershipCannotBeTransferredToNonExis
    // THEN: Error is returned
    ASSERT_TRUE(error);
    ASSERT_EQ(error.getCode(), errc::DBError);
+}
+
+// ===== isEmpty / isValid tests =====
+
+// Test isEmpty returns true for non-existent session
+TEST_F(SqliteDBActiveSessionStorageTest, IsEmptyReturnsTrueForNonexistentSession)
+{
+   // GIVEN: An initialized database with no session rows
+   
+   // WHEN: Checking if the session is empty
+   bool isEmpty = false;
+   Error error = storage->isEmpty(&isEmpty);
+   
+   // THEN: No error and isEmpty is true
+   ASSERT_FALSE(error) << "isEmpty failed: " << error.asString();
+   ASSERT_TRUE(isEmpty);
+}
+
+// Test isEmpty returns false for existing session
+TEST_F(SqliteDBActiveSessionStorageTest, IsEmptyReturnsFalseForExistingSession)
+{
+   // GIVEN: A session has been inserted
+   ASSERT_FALSE(storage->writeProperties(initialProps));
+   
+   // WHEN: Checking if the session is empty
+   bool isEmpty = true;
+   Error error = storage->isEmpty(&isEmpty);
+   
+   // THEN: No error and isEmpty is false
+   ASSERT_FALSE(error) << "isEmpty failed: " << error.asString();
+   ASSERT_FALSE(isEmpty);
+}
+
+// Test isValid returns false for non-existent session
+TEST_F(SqliteDBActiveSessionStorageTest, IsValidReturnsFalseForNonexistentSession)
+{
+   // GIVEN: An initialized database with no session rows
+   
+   // WHEN: Checking if the session is valid
+   bool isValid = true;
+   Error error = storage->isValid(&isValid);
+   
+   // THEN: No error and isValid is false
+   ASSERT_FALSE(error) << "isValid failed: " << error.asString();
+   ASSERT_FALSE(isValid);
+}
+
+// Test isValid returns false for R session without project set
+TEST_F(SqliteDBActiveSessionStorageTest, IsValidReturnsFalseForRSessionWithoutProject)
+{
+   // GIVEN: An R session with no project property set (editor = "RStudio")
+   ASSERT_FALSE(storage->writeProperties(initialProps));
+   
+   // WHEN: Checking if the session is valid
+   bool isValid = true;
+   Error error = storage->isValid(&isValid);
+   
+   // THEN: No error and isValid is false (R sessions require a project)
+   ASSERT_FALSE(error) << "isValid failed: " << error.asString();
+   ASSERT_FALSE(isValid);
+}
+
+// Test isValid returns true for R session with project set
+TEST_F(SqliteDBActiveSessionStorageTest, IsValidReturnsTrueForRSessionWithProject)
+{
+   // GIVEN: An R session with project property set
+   ASSERT_FALSE(storage->writeProperties(initialProps));
+   ASSERT_FALSE(storage->writeProperty("project", "none"));
+   
+   // WHEN: Checking if the session is valid
+   bool isValid = false;
+   Error error = storage->isValid(&isValid);
+   
+   // THEN: No error and isValid is true
+   ASSERT_FALSE(error) << "isValid failed: " << error.asString();
+   ASSERT_TRUE(isValid);
+}
+
+// Test isValid returns true for VS Code session (non-R) without project
+TEST_F(SqliteDBActiveSessionStorageTest, IsValidReturnsTrueForVSCodeSession)
+{
+   // GIVEN: A VS Code session (no project required)
+   std::map<std::string, std::string> vscodeProps = initialProps;
+   vscodeProps["editor"] = "VSCode";
+   ASSERT_FALSE(storage->writeProperties(vscodeProps));
+   
+   // WHEN: Checking if the session is valid
+   bool isValid = false;
+   Error error = storage->isValid(&isValid);
+   
+   // THEN: No error and isValid is true (VS Code doesn't need project)
+   ASSERT_FALSE(error) << "isValid failed: " << error.asString();
+   ASSERT_TRUE(isValid);
+}
+
+// Test clearScratchPath succeeds for DB storage (no-op)
+TEST_F(SqliteDBActiveSessionStorageTest, ClearScratchPathSucceeds)
+{
+   // GIVEN: A session has been inserted
+   ASSERT_FALSE(storage->writeProperties(initialProps));
+   
+   // WHEN: Clearing the scratch path
+   Error error = storage->clearScratchPath();
+   
+   // THEN: No error (DB storage has no scratch path to clear)
+   ASSERT_FALSE(error) << "clearScratchPath failed: " << error.asString();
+   
+   // AND: Session is still present in the DB
+   bool isEmpty = true;
+   error = storage->isEmpty(&isEmpty);
+   ASSERT_FALSE(error);
+   ASSERT_FALSE(isEmpty);
+}
+
+// Test destroy removes the session from the DB
+TEST_F(SqliteDBActiveSessionStorageTest, DestroyRemovesSession)
+{
+   // GIVEN: A session has been inserted
+   ASSERT_FALSE(storage->writeProperties(initialProps));
+   bool isEmpty = true;
+   ASSERT_FALSE(storage->isEmpty(&isEmpty));
+   ASSERT_FALSE(isEmpty);
+   
+   // WHEN: Destroying the session
+   Error error = storage->destroy();
+   ASSERT_FALSE(error) << "destroy failed: " << error.asString();
+   
+   // THEN: Session is no longer in the DB
+   isEmpty = false;
+   ASSERT_FALSE(storage->isEmpty(&isEmpty));
+   ASSERT_TRUE(isEmpty);
+}
+
+// PostgreSQL equivalents
+
+TEST_F(PostgresDBActiveSessionStorageTest, IsEmptyReturnsTrueForNonexistentSession)
+{
+   bool isEmpty = false;
+   Error error = storage->isEmpty(&isEmpty);
+   ASSERT_FALSE(error) << "isEmpty failed: " << error.asString();
+   ASSERT_TRUE(isEmpty);
+}
+
+TEST_F(PostgresDBActiveSessionStorageTest, IsEmptyReturnsFalseForExistingSession)
+{
+   ASSERT_FALSE(storage->writeProperties(initialProps));
+   bool isEmpty = true;
+   Error error = storage->isEmpty(&isEmpty);
+   ASSERT_FALSE(error) << "isEmpty failed: " << error.asString();
+   ASSERT_FALSE(isEmpty);
+}
+
+TEST_F(PostgresDBActiveSessionStorageTest, IsValidReturnsFalseForNonexistentSession)
+{
+   bool isValid = true;
+   Error error = storage->isValid(&isValid);
+   ASSERT_FALSE(error) << "isValid failed: " << error.asString();
+   ASSERT_FALSE(isValid);
+}
+
+TEST_F(PostgresDBActiveSessionStorageTest, IsValidReturnsTrueForRSessionWithProject)
+{
+   ASSERT_FALSE(storage->writeProperties(initialProps));
+   ASSERT_FALSE(storage->writeProperty("project", "none"));
+   bool isValid = false;
+   Error error = storage->isValid(&isValid);
+   ASSERT_FALSE(error) << "isValid failed: " << error.asString();
+   ASSERT_TRUE(isValid);
+}
+
+TEST_F(PostgresDBActiveSessionStorageTest, IsValidReturnsTrueForVSCodeSession)
+{
+   std::map<std::string, std::string> vscodeProps = initialProps;
+   vscodeProps["editor"] = "VSCode";
+   ASSERT_FALSE(storage->writeProperties(vscodeProps));
+   bool isValid = false;
+   Error error = storage->isValid(&isValid);
+   ASSERT_FALSE(error) << "isValid failed: " << error.asString();
+   ASSERT_TRUE(isValid);
 }

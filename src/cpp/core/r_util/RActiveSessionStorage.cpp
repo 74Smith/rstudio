@@ -14,6 +14,7 @@
  */
 
 #include <boost/current_function.hpp>
+#include <boost/thread/thread.hpp>
 
 #include <core/Log.hpp>
 #include <core/FileSerializer.hpp>
@@ -217,9 +218,66 @@ Error FileActiveSessionStorage::destroy()
    return scratchPath_.removeIfExists();
 }
 
+Error FileActiveSessionStorage::clearScratchPath()
+{
+   return scratchPath_.removeIfExists();
+}
+
+Error FileActiveSessionStorage::isEmpty(bool* pIsEmpty)
+{
+   *pIsEmpty = !scratchPath_.exists();
+   return Success();
+}
+
 Error FileActiveSessionStorage::isValid(bool* pValue)
 {
-   *pValue = scratchPath_.exists();
+   *pValue = false;
+
+   if (!scratchPath_.exists())
+      return Success();
+
+   // Check editor property - non-R sessions (VS Code, Positron) don't need project validation
+   std::string editorVal;
+   Error error = readProperty(ActiveSession::kEditor, &editorVal);
+   if (error)
+      return Success(); // Can't read properties, not valid
+
+   bool isRSession = editorVal == kWorkbenchRStudio || editorVal.empty();
+   if (!isRSession)
+   {
+      *pValue = true;
+      return Success();
+   }
+
+   // R session: ensure project property is present and non-empty.
+   // Retry logic handles NFS race conditions where the file may be briefly empty during writes.
+   std::string projectVal;
+   error = readProperty(ActiveSession::kProject, &projectVal);
+   if (error)
+      return Success(); // Can't read, not valid
+
+   if (!projectVal.empty())
+   {
+      *pValue = true;
+      return Success();
+   }
+
+   // Project is empty — check if property file exists and retry
+   FilePath projectFile = getPropertyFile(ActiveSession::kProject);
+   if (projectFile.exists())
+   {
+      int retryCount = 3;
+      do {
+         boost::this_thread::sleep(boost::posix_time::milliseconds(50));
+         error = readProperty(ActiveSession::kProject, &projectVal);
+         if (!error && !projectVal.empty())
+         {
+            *pValue = true;
+            return Success();
+         }
+      } while (--retryCount > 0);
+   }
+
    return Success();
 }
 
@@ -345,7 +403,7 @@ Error RpcActiveSessionStorage::readProperties(const std::set<std::string>& names
    }
 
    if (!names.empty())
-      LOG_DEBUG_MESSAGE("Read properties { " + boost::join(names, ", ") + " } from server for session " + id_ + " result: " + response.result().writeFormatted());
+      LOG_DEBUG_MESSAGE("Response - properties read from server for session " + id_ + ": " + response.result().writeFormatted());
 
    resultObj = response.result().getObject();
 
@@ -501,6 +559,25 @@ Error RpcActiveSessionStorage::destroy()
    LOG_ERROR(error);
    return error;
 #endif
+}
+
+Error RpcActiveSessionStorage::clearScratchPath()
+{
+   if (!scratchPath_.isEmpty())
+      return scratchPath_.removeIfExists();
+   return Success();
+}
+
+Error RpcActiveSessionStorage::isEmpty(bool* pIsEmpty)
+{
+   // isValid returns true when the session exists and is valid,
+   // but isEmpty should return true when the session does NOT exist.
+   bool isValid = false;
+   Error error = this->isValid(&isValid);
+   if (error)
+      return error;
+   *pIsEmpty = !isValid;
+   return Success();
 }
 
 Error RpcActiveSessionStorage::isValid(bool* pValue)

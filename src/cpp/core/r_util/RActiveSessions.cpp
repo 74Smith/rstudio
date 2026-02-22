@@ -166,12 +166,46 @@ bool compareActivityLevel(boost::shared_ptr<ActiveSession> a,
 std::vector<boost::shared_ptr<ActiveSession> > ActiveSessions::list(bool validate,
                                                                     std::vector<boost::shared_ptr<ActiveSession>>* invalidSessions) const
 {
-   std::vector<std::string> sessionIds = storage_->listSessionIds();
+   // Delegate to the property-caching overload with an empty set (= all properties)
+   return list(validate, {}, invalidSessions);
+}
+
+std::vector<boost::shared_ptr<ActiveSession> > ActiveSessions::list(bool validate,
+                                                                    const std::set<std::string>& propertiesToCache,
+                                                                    std::vector<boost::shared_ptr<ActiveSession>>* invalidSessions) const
+{
+   // Try batch loading all session properties in one call
+   std::map<std::string, std::map<std::string, std::string>> batchProperties;
+   Error batchError = storage_->listSessionProperties(propertiesToCache, &batchProperties);
+   bool hasBatchData = !batchError && !batchProperties.empty();
+
+   std::vector<std::string> sessionIds;
+   if (hasBatchData)
+   {
+      // Use session IDs from the batch result
+      for (const auto& kv : batchProperties)
+         sessionIds.push_back(kv.first);
+   }
+   else
+   {
+      // Fall back to listing IDs separately
+      sessionIds = storage_->listSessionIds();
+   }
+
    std::vector<boost::shared_ptr<ActiveSession>> sessions{};
 
    for(const std::string& id : sessionIds)
    {
       boost::shared_ptr<ActiveSession> candidateSession = get(id);
+
+      // Pre-populate cache from batch data if available
+      if (hasBatchData)
+      {
+         auto it = batchProperties.find(id);
+         if (it != batchProperties.end())
+            candidateSession->populateCache(it->second);
+      }
+
       if (validate)
       {
          if (candidateSession->validate())
@@ -223,6 +257,29 @@ boost::shared_ptr<ActiveSession> ActiveSessions::get(const std::string& id) cons
    }
    else
       return boost::shared_ptr<ActiveSession>(new ActiveSession(id));
+}
+
+boost::shared_ptr<ActiveSession> ActiveSessions::get(const std::string& id,
+                                                     const std::set<std::string>& propertiesToCache) const
+{
+   boost::shared_ptr<ActiveSession> session = get(id);
+   if (!session->empty())
+   {
+      if (propertiesToCache.empty())
+      {
+         // Load all properties
+         session->loadAllProperties();
+      }
+      else
+      {
+         // Load specific properties into cache
+         std::map<std::string, std::string> props;
+         Error error = session->readProperties(propertiesToCache, &props);
+         if (error)
+            LOG_ERROR(error);
+      }
+   }
+   return session;
 }
 
 
