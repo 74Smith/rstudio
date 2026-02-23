@@ -64,7 +64,7 @@ fi
 
 # vars
 # Default pinned version of the launcher. Use LAUNCHER_VERSION_OVERRIDE to override this version temporarily.
-LAUNCHER_VERSION=2.21.0-435
+LAUNCHER_VERSION=2.23.0-480
 if [ -n "$LAUNCHER_VERSION_OVERRIDE" ]; then
    echo "Overriding pinned Launcher version ${LAUNCHER_VERSION} with ${LAUNCHER_VERSION_OVERRIDE}"
    LAUNCHER_VERSION="${LAUNCHER_VERSION_OVERRIDE}"
