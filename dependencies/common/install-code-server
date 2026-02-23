@@ -59,7 +59,7 @@ install-positron() {
 
 # Only install PWB Code Server
 VSCODE_PRODUCT="PWB Code Server"
-VSCODE_VERSION=2026.04-b25033
+VSCODE_VERSION=2026.04-b25047
 PLATFORM=$(platform)
 MAJOR_VERSION=$(os-version-major)
 CODE_SERVER_DIR=pwb-code-server
