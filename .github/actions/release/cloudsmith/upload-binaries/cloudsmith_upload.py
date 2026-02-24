@@ -145,12 +145,17 @@ async def check_cloudsmith_package_exists(ctx: UploadContext) -> tuple[bool, str
     filename = ctx.filename
     cloudsmith_repo = ctx.cloudsmith_repo
 
+    print(f"Checking existence for {filename}")
+
+
     cmd = [
         "cloudsmith", "list", "packages",
         owner_repo,
         "--query", f"name:{ctx.file_config.package_name} AND version:{ctx.cloudsmith_version}",
         "--output-format", "json"
     ]
+
+    print(f"  Running: {' '.join(cmd)}")
 
     _, stdout_text, _ = await run_cli_command(
         cmd,
@@ -159,12 +164,73 @@ async def check_cloudsmith_package_exists(ctx: UploadContext) -> tuple[bool, str
     )
 
     try:
-        packages = json.loads(stdout_text)
-        exists = len(packages) > 0
+        response = json.loads(stdout_text)
+
+        log_prefix = f"  {ctx.cloudsmith_repo} name:{ctx.file_config.package_name} AND version:{ctx.cloudsmith_version}"
+        # Handle both response formats: list or dict with 'data' field
+        if isinstance(response, dict):
+            # New format with 'data' field and pagination metadata
+            packages = response.get('data', [])
+            results_total = response.get('meta', {}).get('pagination', {}).get('results_total', 0)
+            print(f"{log_prefix} returned {len(packages)} package(s), results_total={results_total}")
+
+            if not packages or results_total == 0:
+                print(f"  No packages found matching name and version")
+                return False, filename, cloudsmith_repo
+        elif isinstance(response, list):
+            # Old format: direct list of packages
+            packages = response
+            print(f"{log_prefix} returned {len(packages)} package(s)")
+
+            if not packages:
+                print(f"  No packages found matching name and version")
+                return False, filename, cloudsmith_repo
+        else:
+            error_msg = f"Unexpected response format from Cloudsmith: {type(response)}"
+            print(f"ERROR: {error_msg}")
+            raise RuntimeError(error_msg)
+
+
+
+        # Check if this package matches our target distribution
+        # Handle both formats: "ubuntu/jammy" or "ubuntu-jammy"
+        target_str = f"{ctx.target.family}/{ctx.target.version}"
+        target_str_alt = f"{ctx.target.family}-{ctx.target.version}"
+
+        print(f"Comparing target='{target_str} || {target_str_alt}'")
+
+        # Filter packages to only those in the target distribution
+        # The distro_version field typically contains the distribution slug like "ubuntu/jammy" or "el/9"
+        matching_packages = []
+        for pkg in packages:
+            # Try different field names that Cloudsmith might use
+            distro = pkg.get('distro', '')
+            distro_version = pkg.get('distro_version', '')
+
+            # distro_version might be a string like "ubuntu/jammy" or a dict
+            if isinstance(distro_version, dict):
+                # If it's a dict, try to extract family and version
+                distro_family = distro.get("slug", "")
+                distro_ver = distro_version.get("slug", "")
+                distro_str = f"{distro_family}/{distro_ver}"
+            elif isinstance(distro_version, str):
+                distro_str = distro_version
+            else:
+                continue
+
+            if distro_str == target_str or distro_str == target_str_alt or \
+               (ctx.target.family in distro_str and ctx.target.version in distro_str):
+                print(f"  ✓ Match found: {distro_str}")
+                matching_packages.append(pkg)
+
+        exists = len(matching_packages) > 0
+        print(f"Final result: {'EXISTS' if exists else 'NOT FOUND'} ({len(matching_packages)} matching packages)")
+
         return exists, filename, cloudsmith_repo
     except json.JSONDecodeError as e:
         error_msg = f"Could not parse Cloudsmith response for {filename}: {e}"
         print(f"ERROR: {error_msg}")
+        print(f"ERROR: Response was: {stdout_text[:500]}")
         raise RuntimeError(error_msg)
 
 
@@ -303,9 +369,11 @@ async def upload_to_cloudsmith_async(ctx: UploadContext, dry_run: bool) -> bool:
 
     if dry_run:
         cmd.append("--dry-run")
-        print(f"DRY-RUN: Uploading {filename} to {cloudsmith_repo}")
+        print(f"DRY-RUN: Simulating upload of {filename} to {cloudsmith_repo}")
+        print(f"DRY-RUN: No actual upload will be performed")
     else:
-        print(f"Uploading {filename} to {cloudsmith_repo}")
+        print(f"LIVE UPLOAD: {filename} to {cloudsmith_repo}")
+        print(f"WARNING: This will perform an actual upload to Cloudsmith")
 
     cmd.extend([cloudsmith_repo, filename])
 
@@ -408,13 +476,28 @@ def main():
 
     args = parser.parse_args()
 
+    # Validate CLOUDSMITH_API_KEY is always set (required even for dry-run)
+    import os
+    api_key = os.environ.get('CLOUDSMITH_API_KEY')
+    if not api_key:
+        print("ERROR: CLOUDSMITH_API_KEY environment variable must be set")
+        print("The Cloudsmith CLI requires authentication even for dry-run operations")
+        return 1
+
+    if args.dry_run:
+        print("INFO: Running in DRY-RUN mode - no actual uploads will be performed")
+        print("INFO: CLOUDSMITH_API_KEY is set - authenticated for dry-run checks")
+    else:
+        print("INFO: Running in LIVE mode - binaries will be uploaded")
+        print("INFO: CLOUDSMITH_API_KEY is set - authenticated for upload")
+
     # Parse and normalize versions using version_utils
     try:
         pro_parsed = parse_pro_version(args.pro_version)
     except ValueError as e:
         print(f"ERROR: Invalid pro version format: {e}")
         return 1
-    
+
     try:
         os_parsed = parse_os_version(args.os_version)
     except ValueError as e:

@@ -565,7 +565,11 @@ class TestCloudsmithChecking:
 
         with patch('cloudsmith_upload.asyncio.create_subprocess_exec') as mock_exec:
             mock_process = AsyncMock()
-            mock_process.communicate.return_value = (b'[{"name": "rstudio-server", "version": "2026.01.0+392"}]', b'')
+            # Include distro_version field to match the target distribution
+            mock_process.communicate.return_value = (
+                b'[{"name": "rstudio-server", "version": "2026.01.0+392", "distro_version": "ubuntu/jammy"}]',
+                b''
+            )
             mock_process.returncode = 0
             mock_exec.return_value = mock_process
 
@@ -583,7 +587,7 @@ class TestCloudsmithChecking:
 
     @pytest.mark.asyncio
     async def test_check_cloudsmith_package_not_exists(self):
-        """Test checking when package doesn't exist in Cloudsmith."""
+        """Test checking when package doesn't exist in Cloudsmith (old list format)."""
         task = self.create_test_upload_task()
 
         with patch('cloudsmith_upload.asyncio.create_subprocess_exec') as mock_exec:
@@ -599,13 +603,110 @@ class TestCloudsmithChecking:
             assert repo == "posit/open/ubuntu/jammy"
 
     @pytest.mark.asyncio
+    async def test_check_cloudsmith_package_not_exists_new_format(self):
+        """Test checking when package doesn't exist in Cloudsmith (new dict format)."""
+        task = self.create_test_upload_task()
+
+        with patch('cloudsmith_upload.asyncio.create_subprocess_exec') as mock_exec:
+            mock_process = AsyncMock()
+            # New format: dict with 'data' field and metadata
+            response = {
+                'data': [],
+                'meta': {
+                    'pagination': {
+                        'page': 1,
+                        'page_max': 1,
+                        'page_results_from': 0,
+                        'page_results_len': 0,
+                        'page_results_to': 0,
+                        'page_size': 30,
+                        'results_total': 0
+                    }
+                }
+            }
+            mock_process.communicate.return_value = (json.dumps(response).encode(), b'')
+            mock_process.returncode = 0
+            mock_exec.return_value = mock_process
+
+            exists, filename, repo = await check_cloudsmith_package_exists(task)
+
+            assert exists is False
+            assert filename == "rstudio-server-2026.01.0-392-amd64.deb"
+            assert repo == "posit/open/ubuntu/jammy"
+
+    @pytest.mark.asyncio
+    async def test_check_cloudsmith_package_exists_new_format(self):
+        """Test checking when package exists in Cloudsmith (new dict format)."""
+        task = self.create_test_upload_task()
+
+        with patch('cloudsmith_upload.asyncio.create_subprocess_exec') as mock_exec:
+            mock_process = AsyncMock()
+            # New format: dict with 'data' field containing packages
+            response = {
+                'data': [
+                    {
+                        'name': 'rstudio-server',
+                        'version': '2026.01.0+392',
+                        'distro_version': 'ubuntu/jammy'
+                    }
+                ],
+                'meta': {
+                    'pagination': {
+                        'page': 1,
+                        'page_max': 1,
+                        'page_results_from': 1,
+                        'page_results_len': 1,
+                        'page_results_to': 1,
+                        'page_size': 30,
+                        'results_total': 1
+                    }
+                }
+            }
+            mock_process.communicate.return_value = (json.dumps(response).encode(), b'')
+            mock_process.returncode = 0
+            mock_exec.return_value = mock_process
+
+            exists, filename, repo = await check_cloudsmith_package_exists(task)
+
+            assert exists is True
+            assert filename == "rstudio-server-2026.01.0-392-amd64.deb"
+            assert repo == "posit/open/ubuntu/jammy"
+
+    @pytest.mark.asyncio
+    async def test_check_cloudsmith_package_exists_wrong_distro(self):
+        """Test checking when package exists but in a different distribution (false positive bug)."""
+        # Create task for ubuntu/noble
+        task = self.create_test_upload_task(platform="noble", family="ubuntu", version="noble")
+
+        with patch('cloudsmith_upload.asyncio.create_subprocess_exec') as mock_exec:
+            mock_process = AsyncMock()
+            # Package exists in ubuntu/jammy but we're checking for ubuntu/noble
+            mock_process.communicate.return_value = (
+                b'[{"name": "rstudio-server", "version": "2026.01.0+392", "distro_version": "ubuntu/jammy"}]',
+                b''
+            )
+            mock_process.returncode = 0
+            mock_exec.return_value = mock_process
+
+            exists, filename, repo = await check_cloudsmith_package_exists(task)
+
+            # Should return False because distro doesn't match
+            assert exists is False
+            assert filename == "rstudio-server-2026.01.0-392-amd64.deb"
+            assert repo == "posit/open/ubuntu/noble"
+
+    @pytest.mark.asyncio
     async def test_check_cloudsmith_package_exists_rpm(self):
         """Test checking if an RPM package exists in Cloudsmith."""
         task = self.create_test_upload_task(file_type="rpm", arch="x86_64", platform="rhel9", family="el", version="9")
 
         with patch('cloudsmith_upload.asyncio.create_subprocess_exec') as mock_exec:
             mock_process = AsyncMock()
-            mock_process.communicate.return_value = (b'[{"name": "rstudio-server", "version": "2026.01.0+392"}]', b'')
+            # Include distro_version field to match the target distribution
+            mock_process.communicate.return_value = (
+                b'[{"name": "rstudio-server", "version": "2026.01.0+392", "distro_version": "el/9"}]',
+                b''
+            )
             mock_process.returncode = 0
             mock_exec.return_value = mock_process
 
@@ -623,7 +724,7 @@ class TestCloudsmithChecking:
         tasks = [task1, task2]
 
         with patch('cloudsmith_upload.check_cloudsmith_package_exists') as mock_check:
-            # First package exists, second doesn't
+            # First package exists in jammy, second doesn't exist in noble
             mock_check.side_effect = [
                 (True, "rstudio-server-2026.01.0-392-amd64.deb", "posit/open/ubuntu/jammy"),
                 (False, "rstudio-server-2026.01.0-392-amd64.deb", "posit/open/ubuntu/noble"),
@@ -662,6 +763,126 @@ class TestCloudsmithChecking:
 
             with pytest.raises(RuntimeError, match="Connection failed"):
                 await verify_cloudsmith_packages(tasks)
+
+
+class TestAPIKeyValidation:
+    """Test API key validation in main function."""
+
+    def test_api_key_required_for_live_upload(self, tmp_path, monkeypatch):
+        """Test that CLOUDSMITH_API_KEY is required for live uploads."""
+        import os
+        from cloudsmith_upload import main
+
+        # Create minimal config
+        config_data = {
+            "s3_source_bucket": "rstudio-ide-build",
+            "s3_server_release_bucket": "rstudio-server",
+            "s3_desktop_release_bucket": "rstudio-desktop",
+            "s3_debug_source_bucket": "rstudio-debug-symbols",
+            "s3_debug_dest_bucket": "rstudio-dbginfo",
+            "cloudsmith_org": "test-org",
+            "files": []
+        }
+
+        config_file = tmp_path / "test.json"
+        with open(config_file, "w") as f:
+            json.dump(config_data, f)
+
+        import binaries.binaries_config
+        monkeypatch.setattr(binaries.binaries_config, "get_config_path", lambda branch: config_file)
+
+        # Unset CLOUDSMITH_API_KEY
+        monkeypatch.delenv("CLOUDSMITH_API_KEY", raising=False)
+
+        # Mock sys.argv for live upload (no --dry-run)
+        monkeypatch.setattr("sys.argv", [
+            "cloudsmith_upload.py",
+            "--os-version", "2026.01.0+392",
+            "--pro-version", "2026.01.0+392.pro5",
+            "--current-release-branch", "test"
+        ])
+
+        # Should fail with exit code 1
+        exit_code = main()
+        assert exit_code == 1
+
+    def test_api_key_required_for_dry_run(self, tmp_path, monkeypatch):
+        """Test that CLOUDSMITH_API_KEY is required even in dry-run mode."""
+        import os
+        from cloudsmith_upload import main
+
+        # Create minimal config
+        config_data = {
+            "s3_source_bucket": "rstudio-ide-build",
+            "s3_server_release_bucket": "rstudio-server",
+            "s3_desktop_release_bucket": "rstudio-desktop",
+            "s3_debug_source_bucket": "rstudio-debug-symbols",
+            "s3_debug_dest_bucket": "rstudio-dbginfo",
+            "cloudsmith_org": "test-org",
+            "files": []
+        }
+
+        config_file = tmp_path / "test.json"
+        with open(config_file, "w") as f:
+            json.dump(config_data, f)
+
+        import binaries.binaries_config
+        monkeypatch.setattr(binaries.binaries_config, "get_config_path", lambda branch: config_file)
+
+        # Unset CLOUDSMITH_API_KEY
+        monkeypatch.delenv("CLOUDSMITH_API_KEY", raising=False)
+
+        # Mock sys.argv for dry-run
+        monkeypatch.setattr("sys.argv", [
+            "cloudsmith_upload.py",
+            "--os-version", "2026.01.0+392",
+            "--pro-version", "2026.01.0+392.pro5",
+            "--current-release-branch", "test",
+            "--dry-run"
+        ])
+
+        # Should fail with exit code 1 because API key is missing
+        exit_code = main()
+        assert exit_code == 1
+
+    def test_dry_run_succeeds_with_api_key(self, tmp_path, monkeypatch):
+        """Test that dry-run mode succeeds when API key is set."""
+        import os
+        from cloudsmith_upload import main
+
+        # Create minimal config
+        config_data = {
+            "s3_source_bucket": "rstudio-ide-build",
+            "s3_server_release_bucket": "rstudio-server",
+            "s3_desktop_release_bucket": "rstudio-desktop",
+            "s3_debug_source_bucket": "rstudio-debug-symbols",
+            "s3_debug_dest_bucket": "rstudio-dbginfo",
+            "cloudsmith_org": "test-org",
+            "files": []
+        }
+
+        config_file = tmp_path / "test.json"
+        with open(config_file, "w") as f:
+            json.dump(config_data, f)
+
+        import binaries.binaries_config
+        monkeypatch.setattr(binaries.binaries_config, "get_config_path", lambda branch: config_file)
+
+        # Set CLOUDSMITH_API_KEY
+        monkeypatch.setenv("CLOUDSMITH_API_KEY", "test-api-key")
+
+        # Mock sys.argv for dry-run
+        monkeypatch.setattr("sys.argv", [
+            "cloudsmith_upload.py",
+            "--os-version", "2026.01.0+392",
+            "--pro-version", "2026.01.0+392.pro5",
+            "--current-release-branch", "test",
+            "--dry-run"
+        ])
+
+        # Should succeed (exit code 0) - no files to upload
+        exit_code = main()
+        assert exit_code == 0
 
 
 class TestRealConfigFiles:

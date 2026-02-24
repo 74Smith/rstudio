@@ -44,19 +44,30 @@ runs:
         cd ${{ github.action_path }}
         pytest cloudsmith_upload_tests.py -v
 
+    - name: Validate CLOUDSMITH_API_KEY
+      shell: bash
+      run: |
+        if [ -z "${CLOUDSMITH_API_KEY}" ]; then
+          echo "ERROR: CLOUDSMITH_API_KEY environment variable is required"
+          echo "The Cloudsmith CLI requires authentication even for dry-run operations"
+          echo "Please ensure the secret is passed from the workflow to this action"
+          exit 1
+        fi
+        echo "INFO: CLOUDSMITH_API_KEY is set"
+
     - name: Upload binaries to Cloudsmith
       id: upload
       shell: bash
-      env:
-        CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
       run: |
         if [ "${{ inputs.dry-run }}" = "true" ]; then
+          echo "Running in DRY-RUN mode - no uploads will be performed"
           python ${{ github.action_path }}/cloudsmith_upload.py \
             --os-version "${{ inputs.os-version }}" \
             --pro-version "${{ inputs.pro-version }}" \
             --current-release-branch "${{ inputs.current-release-branch }}" \
             --dry-run
         else
+          echo "Running in LIVE mode - binaries will be uploaded to Cloudsmith"
           python ${{ github.action_path }}/cloudsmith_upload.py \
             --os-version "${{ inputs.os-version }}" \
             --pro-version "${{ inputs.pro-version }}" \

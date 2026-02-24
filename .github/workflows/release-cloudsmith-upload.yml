@@ -73,6 +73,8 @@ jobs:
           pro-version: ${{ inputs.pro-version }}
           current-release-branch: ${{ inputs.current-release-branch }}
           dry-run: ${{ inputs.dry-run }}
+        env:
+          CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
 
       - name: Set result URL
         id: set-result-url
