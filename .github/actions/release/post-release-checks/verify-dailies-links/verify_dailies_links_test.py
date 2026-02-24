@@ -58,10 +58,10 @@ def test_verify_download_url_success():
     mock_response.__enter__ = MagicMock(return_value=mock_response)
     mock_response.__exit__ = MagicMock(return_value=None)
 
-    with patch('urllib.request.urlopen', return_value=mock_response):
+    with patch('verify_dailies_links.urlopen', return_value=mock_response):
         result = verify_download_url('https://rstudio.org/download/latest/stable/test.exe')
 
-    assert result is True
+    assert result.success is True
 
 
 def test_verify_download_url_bad_status():
@@ -72,10 +72,10 @@ def test_verify_download_url_bad_status():
     mock_response.__enter__ = MagicMock(return_value=mock_response)
     mock_response.__exit__ = MagicMock(return_value=None)
 
-    with patch('urllib.request.urlopen', return_value=mock_response):
+    with patch('verify_dailies_links.urlopen', return_value=mock_response):
         result = verify_download_url('https://rstudio.org/download/latest/stable/test.exe')
 
-    assert result is False
+    assert result.success is False
 
 
 def test_verify_download_url_no_content_length():
@@ -86,10 +86,10 @@ def test_verify_download_url_no_content_length():
     mock_response.__enter__ = MagicMock(return_value=mock_response)
     mock_response.__exit__ = MagicMock(return_value=None)
 
-    with patch('urllib.request.urlopen', return_value=mock_response):
+    with patch('verify_dailies_links.urlopen', return_value=mock_response):
         result = verify_download_url('https://rstudio.org/download/latest/stable/test.exe')
 
-    assert result is False
+    assert result.success is False
 
 
 def test_verify_dailies_links_success():
@@ -104,7 +104,7 @@ def test_verify_dailies_links_success():
     mock_response.__exit__ = MagicMock(return_value=None)
 
     with patch('verify_dailies_links.fetch_dailies_page', return_value=SAMPLE_HTML):
-        with patch('urllib.request.urlopen', return_value=mock_response):
+        with patch('verify_dailies_links.urlopen', return_value=mock_response):
             result = verify_dailies_links()
 
     assert result is True
@@ -139,7 +139,7 @@ def test_verify_dailies_links_some_fail():
         return mock_response
 
     with patch('verify_dailies_links.fetch_dailies_page', return_value=SAMPLE_HTML):
-        with patch('urllib.request.urlopen', side_effect=mock_urlopen):
+        with patch('verify_dailies_links.urlopen', side_effect=mock_urlopen):
             result = verify_dailies_links()
 
     assert result is False
