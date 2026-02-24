@@ -149,6 +149,42 @@ TEST(FormatCallbackAddressTest, BracketedIPv6UrlWithoutPortGetsPortAppended)
       formatCallbackAddress("https://[::1]", true, "443"));
 }
 
+// Proxy scenario: URL with scheme + path but no port is preserved as-is.
+// Admins behind a reverse proxy set addresses like
+// https://10.12.250.213/rstudio and intentionally omit the port.
+// https://github.com/rstudio/rstudio-pro/pull/10159
+TEST(FormatCallbackAddressTest, UrlWithPathButNoPortPreserved)
+{
+   EXPECT_EQ("https://10.12.250.213/rstudio",
+      formatCallbackAddress("https://10.12.250.213/rstudio", true, "443"));
+}
+
+TEST(FormatCallbackAddressTest, HttpUrlWithPathButNoPortPreserved)
+{
+   EXPECT_EQ("http://server.example.com/rstudio",
+      formatCallbackAddress("http://server.example.com/rstudio", false, "8787"));
+}
+
+TEST(FormatCallbackAddressTest, BracketedIPv6UrlWithPathButNoPortPreserved)
+{
+   EXPECT_EQ("https://[2001:db8::1]/rpc",
+      formatCallbackAddress("https://[2001:db8::1]/rpc", true, "443"));
+}
+
+// Bare hostname with path (no scheme) gets scheme prepended and port
+// inserted before the path, not appended at the end.
+TEST(FormatCallbackAddressTest, BareHostnameWithPathGetsPortBeforePath)
+{
+   EXPECT_EQ("http://myserver:8787/rstudio",
+      formatCallbackAddress("myserver/rstudio", false, "8787"));
+}
+
+TEST(FormatCallbackAddressTest, BareIPv4WithPathGetsPortBeforePath)
+{
+   EXPECT_EQ("http://192.168.1.1:8787/rstudio",
+      formatCallbackAddress("192.168.1.1/rstudio", false, "8787"));
+}
+
 } // namespace job_launcher
 } // namespace server
 } // namespace rstudio

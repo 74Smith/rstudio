@@ -3488,7 +3488,8 @@ std::string formatCallbackAddress(const std::string& rawAddress,
                                   const std::string& defaultPort)
 {
    std::string addr = rawAddress;
-   if (addr.rfind("http", 0) != 0)
+   bool hadScheme = (addr.rfind("http", 0) == 0);
+   if (!hadScheme)
    {
       std::string scheme = sslEnabled ? "https://" : "http://";
       if (addr.find(':') != std::string::npos && addr[0] != '[')
@@ -3500,7 +3501,27 @@ std::string formatCallbackAddress(const std::string& rawAddress,
    boost::smatch match;
    if (!boost::regex_match(addr, match, urlRegex) || !match[2].matched)
    {
-      addr.append(":" + defaultPort);
+      // Only add the default port if:
+      // 1. The original address had no scheme (bare hostname/IP we constructed), OR
+      // 2. The URL has no path component (just scheme + host, clearly missing port)
+      //
+      // If the admin provided a full URL with a path but no port
+      // (e.g. https://server/rstudio), they likely have a proxy in front and
+      // intentionally omitted the port. Respect that to maintain backward
+      // compatibility.
+      if (!hadScheme || !match[3].matched)
+      {
+         if (match[3].matched)
+         {
+            // There's a path — insert port before it
+            std::string::size_type pathPos = match.position(3);
+            addr.insert(pathPos, ":" + defaultPort);
+         }
+         else
+         {
+            addr.append(":" + defaultPort);
+         }
+      }
    }
    return addr;
 }
@@ -3515,10 +3536,11 @@ void addRpcEnvVars(const http::Cookie& cookie,
    // cookie header before validating it with the database value
    env.push_back({kRstudioRpcCookieEnvVar, cookie.cookieHeaderValue()});
 
+   bool sslEnabled = getServerBoolOption(kSslEnabled);
    std::string addr = formatCallbackAddress(
       getServerStringOption(kLauncherSessionsCallbackAddress),
-      getServerBoolOption(kSslEnabled),
-      options().wwwPort());
+      sslEnabled,
+      options().wwwPort(sslEnabled));
    env.push_back({kServerAddressEnvVar, addr});
 }
 
