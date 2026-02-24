@@ -72,6 +72,12 @@ def main():
         full_version=version_info.full_version
     )
 
+    # Check if version already exists (idempotency)
+    version_heading = f"### {version_info.short_version}"
+    if version_heading in content:
+        print(f"Version {version_info.short_version} already exists in {FILE_PATH}, skipping")
+        return 0
+
     # Insert after marker
     try:
         updated_content = insert_after_marker(content, MARKER, new_section)

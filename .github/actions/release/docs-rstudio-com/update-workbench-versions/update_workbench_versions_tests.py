@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+import json
+import subprocess
+import base64
 import pytest
 import tempfile
 import os
@@ -12,8 +15,8 @@ from update_workbench_versions import (
     TableDate,
     validate_file,
     process_date_lines,
-    EXPECTED_HEADER,
-    EXPECTED_SEPARATOR,
+    CANONICAL_HEADER,
+    CANONICAL_SEPARATOR,
     EXPECTED_FOOTER,
 )
 
@@ -171,6 +174,51 @@ class TestValidateFile:
         with pytest.raises(ValueError, match="does not match expected format"):
             validate_file(lines)
 
+    def test_validate_with_blank_line_before_footer(self):
+        """Test that a blank line between last data row and footer is accepted."""
+        lines = [
+            "| Supported Version  | Supported Until   |",
+            "|--------------------|-------------------|",
+            "| 2025.09            | March 31, 2027    |",
+            "",
+            ": {.striped .hover}"
+        ]
+        validate_file(lines)
+
+    def test_validate_with_blank_lines_between_rows(self):
+        """Test that blank lines between data rows are accepted."""
+        lines = [
+            "| Supported Version  | Supported Until   |",
+            "|--------------------|-------------------|",
+            "| 2026.01            | July 31, 2027     |",
+            "",
+            "| 2025.09            | March 31, 2027    |",
+            "",
+            "| 2025.05            | November 30, 2026 |",
+            ": {.striped .hover}"
+        ]
+        validate_file(lines)
+
+    def test_validate_spaced_separator(self):
+        """Test that separators with spaces (e.g. '| --- | --- |') pass."""
+        lines = [
+            "| Supported Version | Supported Until   |",
+            "| ----------------- | ----------------- |",
+            "| 2025.09           | March 31, 2027    |",
+            ": {.striped .hover}"
+        ]
+        validate_file(lines)
+
+    def test_validate_mixed_header_spacing(self):
+        """Test that headers with varying whitespace pass."""
+        lines = [
+            "|Supported Version|Supported Until|",
+            "|-----------------|---------------|",
+            "| 2025.09         | March 31, 2027|",
+            ": {.striped .hover}"
+        ]
+        validate_file(lines)
+
 
 class TestProcessDateLines:
     """Test the process_date_lines function."""
@@ -244,6 +292,38 @@ class TestProcessDateLines:
 
         assert all(isinstance(td, TableDate) for td in result)
 
+    def test_skips_duplicate_version(self):
+        """Test that an existing version is not duplicated."""
+        lines = [
+            '| 2026.01            | July 31, 2027     |',
+            '| 2025.09            | March 31, 2027    |',
+        ]
+        new_version = TableDate.from_version('2026.01')
+        result = process_date_lines(lines, new_version)
+
+        assert len(result) == 2
+        versions = [td.version for td in result]
+        assert versions.count('2026.01') == 1
+        assert result[0].version == '2026.01'
+        assert result[1].version == '2025.09'
+
+    def test_idempotent_output(self):
+        """Test that running twice with the same version gives identical results."""
+        lines = [
+            '| 2025.09            | March 31, 2027    |',
+            '| 2025.05            | November 30, 2026 |',
+        ]
+        new_version = TableDate.from_version('2026.01')
+
+        first_result = process_date_lines(lines, new_version)
+        second_input = [td.to_line() for td in first_result]
+        second_result = process_date_lines(second_input, new_version)
+
+        assert len(first_result) == len(second_result)
+        for a, b in zip(first_result, second_result):
+            assert a.version == b.version
+            assert a.expiration == b.expiration
+
 
 class TestIntegration:
     """Integration tests for complete workflows."""
@@ -274,7 +354,7 @@ class TestIntegration:
             new_data_lines = process_date_lines(date_lines, new_version)
 
             # Build output
-            output_contents = [EXPECTED_HEADER, EXPECTED_SEPARATOR]
+            output_contents = [CANONICAL_HEADER, CANONICAL_SEPARATOR]
             for line in new_data_lines:
                 output_contents.append(line.to_line())
             output_contents.append(EXPECTED_FOOTER)
@@ -291,7 +371,7 @@ class TestIntegration:
             assert '2026.01' in final_content
             assert 'July 31, 2027' in final_content
             assert final_content.endswith('\n')
-            assert EXPECTED_HEADER in final_content
+            assert CANONICAL_HEADER in final_content
             assert EXPECTED_FOOTER in final_content
 
         finally:
@@ -320,7 +400,7 @@ class TestIntegration:
             date_lines = lines[2:-1]
             new_data_lines = process_date_lines(date_lines, new_version)
 
-            output_contents = [EXPECTED_HEADER, EXPECTED_SEPARATOR]
+            output_contents = [CANONICAL_HEADER, CANONICAL_SEPARATOR]
             for line in new_data_lines:
                 output_contents.append(line.to_line())
             output_contents.append(EXPECTED_FOOTER)
@@ -339,6 +419,207 @@ class TestIntegration:
 
         finally:
             os.unlink(temp_path)
+
+
+    def test_idempotent_full_workflow(self):
+        """Test that running the full workflow twice produces identical output."""
+        sample_content = """| Supported Version  | Supported Until   |
+|--------------------|-------------------|
+| 2025.09            | March 31, 2027    |
+| 2025.05            | November 30, 2026 |
+: {.striped .hover}
+"""
+
+        def run_workflow(path, version):
+            with open(path, 'r') as f:
+                lines = [line.rstrip('\n') for line in f.readlines()]
+            validate_file(lines)
+            new_version = TableDate.from_version(version)
+            date_lines = [line for line in lines[2:-1] if line.strip()]
+            new_data_lines = process_date_lines(date_lines, new_version)
+            output_contents = [CANONICAL_HEADER, CANONICAL_SEPARATOR]
+            for line in new_data_lines:
+                output_contents.append(line.to_line())
+            output_contents.append(EXPECTED_FOOTER)
+            joined_output = '\n'.join(output_contents)
+            with open(path, 'w') as f:
+                f.write(joined_output + '\n')
+
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.md', delete=False) as f:
+            f.write(sample_content)
+            temp_path = f.name
+
+        try:
+            run_workflow(temp_path, '2026.01')
+            with open(temp_path, 'r') as f:
+                first_output = f.read()
+
+            run_workflow(temp_path, '2026.01')
+            with open(temp_path, 'r') as f:
+                second_output = f.read()
+
+            assert first_output == second_output
+            assert first_output.count('2026.01') == 1
+
+        finally:
+            os.unlink(temp_path)
+
+    def test_full_update_workflow_with_blank_lines(self):
+        """Test complete workflow when input file has blank lines."""
+        sample_content = """| Supported Version  | Supported Until   |
+|--------------------|-------------------|
+| 2025.09            | March 31, 2027    |
+| 2025.05            | November 30, 2026 |
+
+: {.striped .hover}
+"""
+
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.md', delete=False) as f:
+            f.write(sample_content)
+            temp_path = f.name
+
+        try:
+            with open(temp_path, 'r') as f:
+                lines = [line.rstrip('\n') for line in f.readlines()]
+
+            validate_file(lines)
+
+            new_version = TableDate.from_version('2026.01')
+            date_lines = [line for line in lines[2:-1] if line.strip()]
+            new_data_lines = process_date_lines(date_lines, new_version)
+
+            output_contents = [CANONICAL_HEADER, CANONICAL_SEPARATOR]
+            for line in new_data_lines:
+                output_contents.append(line.to_line())
+            output_contents.append(EXPECTED_FOOTER)
+
+            joined_output = '\n'.join(output_contents)
+            with open(temp_path, 'w') as f:
+                f.write(joined_output + '\n')
+
+            with open(temp_path, 'r') as f:
+                final_content = f.read()
+
+            assert '2026.01' in final_content
+            assert '2025.09' in final_content
+            assert '2025.05' in final_content
+            assert CANONICAL_HEADER in final_content
+            assert EXPECTED_FOOTER in final_content
+            # Output should not contain blank lines
+            output_lines = final_content.strip().split('\n')
+            assert all(line.strip() for line in output_lines)
+
+        finally:
+            os.unlink(temp_path)
+
+
+def _fetch_docs_file(path: str) -> str | None:
+    """Fetch a file from the docs.rstudio.com repo via gh CLI.
+
+    Returns the file contents as a string, or None if unavailable.
+    """
+    try:
+        result = subprocess.run(
+            [
+                'gh', 'api',
+                f'repos/rstudio/docs.rstudio.com/contents/{path}',
+                '--jq', '.content',
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        if result.returncode != 0:
+            return None
+        return base64.b64decode(result.stdout.strip()).decode()
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return None
+
+
+_REAL_FILE_PATH = '_snippets/supported-vers-tables/rstudio.md'
+_real_file_content = _fetch_docs_file(_REAL_FILE_PATH)
+
+_skip_no_real_file = pytest.mark.skipif(
+    _real_file_content is None,
+    reason=(
+        f"Could not fetch {_REAL_FILE_PATH} from "
+        "rstudio/docs.rstudio.com (gh CLI unavailable or no access)"
+    ),
+)
+
+
+@_skip_no_real_file
+class TestRealFile:
+    """Integration tests that run against the live file in docs.rstudio.com."""
+
+    def test_validate_real_file(self):
+        """The real file must pass validation."""
+        assert _real_file_content is not None
+        lines = [
+            line.rstrip('\n')
+            for line in _real_file_content.splitlines(keepends=True)
+        ]
+        validate_file(lines)
+
+    def test_parse_all_data_rows(self):
+        """Every data row in the real file must parse into a TableDate."""
+        assert _real_file_content is not None
+        lines = _real_file_content.strip().splitlines()
+        data_lines = [l for l in lines[2:] if l.strip() and l != EXPECTED_FOOTER]
+        assert len(data_lines) > 0, "Expected at least one data row"
+
+        for line in data_lines:
+            td = TableDate.from_line(line)
+            assert td.version, f"Failed to parse version from: {line}"
+            assert td.expiration, f"Failed to parse date from: {line}"
+
+    def test_update_against_real_file(self):
+        """Run the full update workflow against the real file content."""
+        assert _real_file_content is not None
+        lines = [
+            line.rstrip('\n')
+            for line in _real_file_content.splitlines(keepends=True)
+        ]
+        validate_file(lines)
+
+        new_version = TableDate.from_version('2099.01')
+        date_lines = [l for l in lines[2:-1] if l.strip()]
+        new_data_lines = process_date_lines(date_lines, new_version)
+
+        output_contents = [CANONICAL_HEADER, CANONICAL_SEPARATOR]
+        for td in new_data_lines:
+            output_contents.append(td.to_line())
+        output_contents.append(EXPECTED_FOOTER)
+
+        joined = '\n'.join(output_contents)
+
+        # Re-validate the output we produced
+        output_lines = joined.splitlines()
+        validate_file(output_lines)
+
+        assert '2099.01' in joined
+        assert joined.startswith(CANONICAL_HEADER)
+
+    def test_idempotent_against_real_file(self):
+        """Updating the real file twice with the same version is idempotent."""
+        assert _real_file_content is not None
+        content: str = _real_file_content
+
+        def run_once(text: str, version: str) -> str:
+            lines = text.strip().splitlines()
+            validate_file(lines)
+            new_ver = TableDate.from_version(version)
+            date_lines = [l for l in lines[2:-1] if l.strip()]
+            new_data = process_date_lines(date_lines, new_ver)
+            out = [CANONICAL_HEADER, CANONICAL_SEPARATOR]
+            for td in new_data:
+                out.append(td.to_line())
+            out.append(EXPECTED_FOOTER)
+            return '\n'.join(out) + '\n'
+
+        first = run_once(content, '2099.01')
+        second = run_once(first, '2099.01')
+        assert first == second
 
 
 if __name__ == '__main__':
