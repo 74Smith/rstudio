@@ -32,277 +32,59 @@ using namespace rstudio::core;
 
 namespace rstudio::server::session::project_storage {
 
-Result<storage::ProjectMetadata> parseNewProjectRequestParams(json::JsonRpcRequest& rpcRequest)
+namespace {
+Error operator||(const Error& lhs, const Error& rhs)
 {
-   storage::ProjectMetadata params;
-
-   if (rpcRequest.kwparams.getSize() == 0)
-   {
-      const auto error = systemError(boost::system::errc::invalid_argument,
-                          "No parameters provided", ERROR_LOCATION);
-      return Unexpected(error);
+   if (!lhs) {
+      return lhs;
    }
-
-   // Required fields: path, name, launch_parameters
-   if (!rpcRequest.kwparams.hasMember(kSessionProjectStoragePathField))
-   {
-      const auto error = systemError(boost::system::errc::invalid_argument,
-                          "Missing required field: path", ERROR_LOCATION);
-      return Unexpected(error);
-   }
-   if (!rpcRequest.kwparams[kSessionProjectStoragePathField].isString())
-   {
-      const auto error = systemError(boost::system::errc::invalid_argument,
-                          "Invalid path: must be string", ERROR_LOCATION);
-      return Unexpected(error);
-   }
-   params.displayPath = params.canonicalPath = rpcRequest.kwparams[kSessionProjectStoragePathField].getString();
-   
-   if (!rpcRequest.kwparams.hasMember(kSessionProjectStorageNameField))
-   {
-      const auto error = systemError(boost::system::errc::invalid_argument,
-                          "Missing required field: name", ERROR_LOCATION);
-      return Unexpected(error);
-   }
-   if (!rpcRequest.kwparams[kSessionProjectStorageNameField].isString())
-   {
-      const auto error = systemError(boost::system::errc::invalid_argument,
-                          "Invalid name: must be string", ERROR_LOCATION);
-      return Unexpected(error);
-   }
-   params.name = rpcRequest.kwparams[kSessionProjectStorageNameField].getString();
-
-   if (!rpcRequest.kwparams.hasMember(kSessionProjectStorageLaunchParametersField))
-   {
-      const auto error = systemError(boost::system::errc::invalid_argument,
-                          "Missing required field: launch_parameters", ERROR_LOCATION);
-      return Unexpected(error);
-   }
-   if (!rpcRequest.kwparams[kSessionProjectStorageLaunchParametersField].isObject())
-   {
-      const auto error = systemError(boost::system::errc::invalid_argument,
-                          "Invalid launch_parameters: must be object", ERROR_LOCATION);
-      return Unexpected(error);
-   }
-   params.launchParams = rpcRequest.kwparams[kSessionProjectStorageLaunchParametersField].getObject();
-
-   // Extract optional fields with defaults
-   if (rpcRequest.kwparams.hasMember(kSessionProjectStorageProjectIdField))
-   {
-      if (!rpcRequest.kwparams[kSessionProjectStorageProjectIdField].isString())
-      {
-         const auto error = systemError(boost::system::errc::invalid_argument,
-                           "Invalid project_id: must be string or empty", ERROR_LOCATION);
-         return Unexpected(error);
-      }
-      params.projectId = rpcRequest.kwparams[kSessionProjectStorageProjectIdField].getString();
-   }
-
-   if (rpcRequest.kwparams.hasMember(kSessionProjectStorageDisplayNameField))
-   {
-      if (rpcRequest.kwparams[kSessionProjectStorageDisplayNameField].isString())
-         params.displayName = rpcRequest.kwparams[kSessionProjectStorageDisplayNameField].getString();
-   }
-   params.displayName = params.displayName.empty() ? params.name : params.displayName;
-
-   if (rpcRequest.kwparams.hasMember(kSessionProjectStorageRVersionField))
-   {
-      if (rpcRequest.kwparams[kSessionProjectStorageRVersionField].isString())
-         params.lastRVersion = rpcRequest.kwparams[kSessionProjectStorageRVersionField].getString();
-   }
-
-   if (rpcRequest.kwparams.hasMember(kSessionProjectStoragePythonVersionField))
-   {
-      if (rpcRequest.kwparams[kSessionProjectStoragePythonVersionField].isString())
-         params.lastPythonVersion = rpcRequest.kwparams[kSessionProjectStoragePythonVersionField].getString();
-   }
-
-   params.lastEditor = "RStudio";
-   if (rpcRequest.kwparams.hasMember(kSessionProjectStorageEditorField))
-   {
-      if (rpcRequest.kwparams[kSessionProjectStorageEditorField].isString())
-         params.lastEditor = rpcRequest.kwparams[kSessionProjectStorageEditorField].getString();
-   }
-
-   // `Editors` is editors that have been used with this project. Defaults to `lastEditor` when empty
-   if (rpcRequest.kwparams.hasMember(kSessionProjectStorageEditorsField))
-   {
-      if (rpcRequest.kwparams[kSessionProjectStorageEditorsField].isArray())
-         params.editors = rpcRequest.kwparams[kSessionProjectStorageEditorsField].getArray();
-      else
-         params.editors.push_back(json::Value(params.lastEditor));
-   }
-   else
-   {
-      params.editors.push_back(json::Value(params.lastEditor));
-   }
-
-   return params;
+   return rhs;
 }
+} // anonymous namespace
 
-Result<storage::ProjectMetadataUpdate> parseUpdateProjectRequestParams(json::JsonRpcRequest& rpcRequest)
+Result<storage::ProjectMetadataUpdate> parseProjectMetadataRequestParams(json::JsonRpcRequest& rpcRequest)
 {
    storage::ProjectMetadataUpdate params;
 
-   if (rpcRequest.kwparams.getSize() == 0)
-   {
-      const auto error = systemError(boost::system::errc::invalid_argument,
-                          "No parameters provided", ERROR_LOCATION);
+   json::Object fields;
+
+   // get required kwparams
+   Error error = json::readObject(rpcRequest.kwparams, kSessionProjectStorageProjectIdField, params.projectId) ||
+      json::readObject(rpcRequest.kwparams, kSessionProjectStorageFieldsField, fields);
+   if (error)
       return Unexpected(error);
-   }
 
-   // Extract required project_id 
-   if (!rpcRequest.kwparams.hasMember(kSessionProjectStorageProjectIdField))
-   {
-      const auto error = systemError(boost::system::errc::invalid_argument,
-                          "Missing required field: project_id", ERROR_LOCATION);
+   // get optional fields
+   boost::optional<std::string> lastUsed;
+   error = json::readObject(fields, kSessionProjectStoragePathField, params.canonicalPath) ||
+      json::readObject(fields, kSessionProjectStorageNameField, params.name) ||
+      json::readObject(fields, kSessionProjectStorageProjectIdField, params.projectId) ||
+      json::readObject(fields, kSessionProjectStorageRVersionField, params.lastRVersion) ||
+      json::readObject(fields, kSessionProjectStoragePythonVersionField, params.lastPythonVersion) ||
+      json::readObject(fields, kSessionProjectStorageLaunchParametersField, params.launchParams) ||
+      json::readObject(fields, kSessionProjectStorageDisplayNameField, params.displayName) ||
+      json::readObject(fields, kSessionProjectStorageLastSessionIdField, params.lastSessionId) ||
+      json::readObject(fields, kSessionProjectStorageEditorField, params.lastEditor) ||
+      json::readObject(fields, kSessionProjectStorageEditorsField, params.editors) ||
+      json::readObject(fields, kSessionProjectStorageIsClosedField, params.isClosed) ||
+      json::readObject(fields, kSessionProjectStorageLastUsedField, lastUsed);
+   if (error)
       return Unexpected(error);
-   }
-   if (!rpcRequest.kwparams[kSessionProjectStorageProjectIdField].isString())
-   {
-      const auto error = systemError(boost::system::errc::invalid_argument,
-                          "Invalid project_id: must be string", ERROR_LOCATION);
-      return Unexpected(error);
-   }
-   params.projectId = rpcRequest.kwparams[kSessionProjectStorageProjectIdField].getString();
 
-   // Extract optional fields
-   if (rpcRequest.kwparams.hasMember(kSessionProjectStoragePathField))
+   if (lastUsed.has_value())
    {
-      if (rpcRequest.kwparams[kSessionProjectStoragePathField].isString())
-         params.displayPath = params.canonicalPath = rpcRequest.kwparams[kSessionProjectStoragePathField].getString();
-   }
-
-   if (rpcRequest.kwparams.hasMember(kSessionProjectStorageNameField))
-   {
-      if (rpcRequest.kwparams[kSessionProjectStorageNameField].isString())
-         params.name = rpcRequest.kwparams[kSessionProjectStorageNameField].getString();
-   }
-
-   if (rpcRequest.kwparams.hasMember(kSessionProjectStorageDisplayNameField))
-   {
-      if (rpcRequest.kwparams[kSessionProjectStorageDisplayNameField].isString())
-         params.displayName = rpcRequest.kwparams[kSessionProjectStorageDisplayNameField].getString();
-   }
-
-   if (rpcRequest.kwparams.hasMember(kSessionProjectStorageEditorField))
-   {
-      if (rpcRequest.kwparams[kSessionProjectStorageEditorField].isString())
-         params.lastEditor = rpcRequest.kwparams[kSessionProjectStorageEditorField].getString();
-   }
-
-   if (rpcRequest.kwparams.hasMember(kSessionProjectStorageEditorsField))
-   {
-      if (rpcRequest.kwparams[kSessionProjectStorageEditorsField].isArray())
-         params.editors = rpcRequest.kwparams[kSessionProjectStorageEditorsField].getArray();
-   }
-
-   if (rpcRequest.kwparams.hasMember(kSessionProjectStorageRVersionField))
-   {
-      if (rpcRequest.kwparams[kSessionProjectStorageRVersionField].isString())
-         params.lastRVersion = rpcRequest.kwparams[kSessionProjectStorageRVersionField].getString();
-   }
-
-   if (rpcRequest.kwparams.hasMember(kSessionProjectStoragePythonVersionField))
-   {
-      if (rpcRequest.kwparams[kSessionProjectStoragePythonVersionField].isString())
-         params.lastPythonVersion = rpcRequest.kwparams[kSessionProjectStoragePythonVersionField].getString();
+      boost::posix_time::ptime lastUsedTime;
+      bool ok = date_time::parseUtcTimeFromZoneString(lastUsed.value(), &lastUsedTime);
+      if (ok)
+         params.lastUsed = lastUsedTime;
    }
 
    return params;
 }
 
-Result<bool> userHasAccessToProjectId(const std::string& projectId,
-                                      const std::string& username)
-{
-   std::vector<storage::ProjectMetadata> projects;
-   Error error = storage::getProjectMetadata(username, &projects);
-   if (error)
-      return Unexpected(error);
-
-   for (const auto& project : projects)
-   {
-      if (project.projectId == projectId)
-      {
-         return true;
-      }
-   }
-
-   return false;
-}
-
-void handleNewProjectRpc(const std::string& username,
-                         const http::Request& request,
-                         http::Response* pResponse)
-{
-   const std::string& body = request.body();
-   json::JsonRpcRequest rpcRequest;
-   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
-   if (error)
-   {
-      error.addProperty("user", username);
-      error.addProperty("body", body);
-      error.addOrUpdateProperty("description",
-                                "Failed to parse new project RPC request: " + body);
-      json::setJsonRpcError(error, pResponse, true);
-      LOG_ERROR(error);
-      return;
-   }
-
-   const auto paramsResult = parseNewProjectRequestParams(rpcRequest);
-   if (!paramsResult)
-   {
-      error = paramsResult.error();
-      error.addProperty("user", username);
-      json::setJsonRpcError(error, pResponse, true);
-      LOG_ERROR(error);
-      return;
-   }
-   storage::ProjectMetadata params = paramsResult.value();
-
-   // Populate fields that aren't provided by the request params
-   params.ownerId = 0;  // Will be set to the user's licensed_users FK by insertProjectMetadata
-   params.userId = 0;
-   params.isClosed = false;
-   params.lastSessionId = "";
-   params.created = boost::posix_time::second_clock::universal_time();
-   params.lastUsed = boost::posix_time::not_a_date_time;
-   params.shareTime = boost::posix_time::not_a_date_time; 
-
-   auto idResult = storage::allocateProjectId(params.projectId);
-   if (!idResult)
-   {
-      error = idResult.error();
-      error.addProperty("user", username);
-      error.addOrUpdateProperty("description", "Internal server error");
-      json::setJsonRpcError(error, pResponse, false);
-      LOG_ERROR(error);
-      return;
-   }
-   params.projectId = idResult.value();
-
-   error = storage::insertProjectMetadata(params, username);
-   if (error)
-   {
-      error.addProperty("user", username);
-      error.addProperty("project_id", params.projectId);
-      error.addOrUpdateProperty("description", "Failed to insert project metadata");
-      json::setJsonRpcError(error, pResponse, true);
-      LOG_ERROR(error);
-      return;
-   }
-
-   json::JsonRpcResponse response;
-   json::Object result;
-   result["project_id"] = params.projectId;
-   result["operation"] = "create";
-   response.setResult(result);
-   json::setJsonRpcResponse(response, pResponse);
-}
-
-void handleUpdateProjectRpc(const std::string& username,
-                            const http::Request& request,
-                            http::Response* pResponse)
+void handleProjectMetadataRpc(const std::string& username,
+                              const http::Request& request,
+                              http::Response* pResponse)
 {
    const std::string& body = request.body();
    json::JsonRpcRequest rpcRequest;
@@ -318,7 +100,7 @@ void handleUpdateProjectRpc(const std::string& username,
       return;
    }
 
-   const auto paramsResult = parseUpdateProjectRequestParams(rpcRequest);
+   const auto paramsResult = parseProjectMetadataRequestParams(rpcRequest);
    if (!paramsResult)
    {
       error = paramsResult.error();
@@ -329,62 +111,34 @@ void handleUpdateProjectRpc(const std::string& username,
    }
    storage::ProjectMetadataUpdate params = paramsResult.value();
 
-   auto updateResult = storage::updateProjectMetadata(params, username);
-   if (!updateResult)
+   error = storage::upsertProjectMetadata(params, username);
+   if (error)
    {
-      error = updateResult.error();
       error.addProperty("user", username);
-      error.addOrUpdateProperty("description", "Failed to update project metadata");
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
       return;
    }
 
-   int rowsAffected = updateResult.value();
-   if (rowsAffected > 0)
-   {
-      json::JsonRpcResponse response;
-      json::Object result;
-      result[kSessionProjectStorageUsernameField] = username;
-      result[kSessionProjectStorageProjectIdField] = params.projectId;
-      result["operation"] = "update";
-      if (params.displayPath.has_value()) result[kSessionProjectStoragePathField] = params.displayPath.value();
-      if (params.name.has_value()) result[kSessionProjectStorageNameField] = params.name.value();
-      if (params.displayName.has_value()) result[kSessionProjectStorageDisplayNameField] = params.displayName.value();
-      if (params.lastEditor.has_value()) result[kSessionProjectStorageEditorField] = params.lastEditor.value();
-      if (params.editors.has_value()) result[kSessionProjectStorageEditorsField] = params.editors.value();
-      if (params.lastRVersion.has_value()) result[kSessionProjectStorageRVersionField] = params.lastRVersion.value();
-      if (params.lastPythonVersion.has_value()) result[kSessionProjectStoragePythonVersionField] = params.lastPythonVersion.value();
-      response.setResult(result);
-      json::setJsonRpcResponse(response, pResponse);
-
-      return;
-   }
-
-   // project doesn't exist. Check if we got enough metadata to be able to create a new project
-   LOG_DEBUG_MESSAGE("No existing project found with project_id " + params.projectId + " for user " + username + ". Attempting to create new project instead.");
-   handleNewProjectRpc(username, request, pResponse);
+   json::JsonRpcResponse response;
+   json::Object result;
+   result["ok"] = true;
+   response.setResult(result);
+   json::setJsonRpcResponse(response, pResponse);
 }
 
 
 Error initialize()
 {
-   auto newProjectHandler = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
+   auto projectMetadataHandler = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
    {
-      handleNewProjectRpc(username, pConn->request(), &pConn->response());
+      handleProjectMetadataRpc(username, pConn->request(), &pConn->response());
       pConn->writeResponse();
    };
 
-   auto updateProjectHandler = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
+   if (!options().sessionUseFileStorage())
    {
-      handleUpdateProjectRpc(username, pConn->request(), &pConn->response());
-      pConn->writeResponse();
-   };
-
-   if (options().sessionUseFileStorage())
-   {
-      session_rpc::addHttpProxyHandler(kSessionNewProjectStorageRpc, newProjectHandler);
-      session_rpc::addHttpProxyHandler(kSessionUpdateProjectStorageRpc, updateProjectHandler);
+      session_rpc::addHttpProxyHandler(kSessionProjectStorageRpc, projectMetadataHandler);
    }
 
    return Success();

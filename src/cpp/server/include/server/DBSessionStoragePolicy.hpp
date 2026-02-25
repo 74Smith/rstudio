@@ -95,33 +95,42 @@ struct ProjectMetadata
    boost::posix_time::ptime lastUsed;
    std::string lastEditor;
    bool isClosed;
-   std::optional<core::json::Array> sharedUsers;
+   boost::optional<core::json::Array> sharedUsers;
 };
 
 // Same struct as ProjectMetadata but with all fields optional, for use in project updates where only some fields may be updated
 struct ProjectMetadataUpdate
 {
-   core::Result<std::optional<core::database::Query>> translateToUpdateProjectMetadataQuery(boost::shared_ptr<core::database::IConnection> dbConnection, int licensedUserId) const;
+   core::Result<boost::optional<core::database::Query>> translateToUpdateProjectMetadataQuery(boost::shared_ptr<core::database::IConnection> dbConnection, int licensedUserId) const;
+   core::Result<boost::optional<core::database::Query>> translateToInsertProjectMetadataQuery(boost::shared_ptr<core::database::IConnection> dbConnection, int licensedUserId) const;
+   core::Result<boost::optional<core::database::Query>> translateToUpsertUserProjectQuery(boost::shared_ptr<core::database::IConnection> dbConnection, int licensedUserId) const;
 
-   core::Result<std::optional<core::database::Query>> translateToUpdateUserProjectQuery(boost::shared_ptr<core::database::IConnection> dbConnection, int licensedUserId) const;
+   ProjectMetadataUpdate() = default;
+   ProjectMetadataUpdate(const ProjectMetadataUpdate&) = default;
+   ProjectMetadataUpdate(ProjectMetadataUpdate&&) = default;
+   ProjectMetadataUpdate(const ProjectMetadata& other);
+
+   ProjectMetadataUpdate& operator=(const ProjectMetadataUpdate&) = default;
+   ProjectMetadataUpdate& operator=(ProjectMetadataUpdate&&) = default;
 
    std::string projectId;
-   std::optional<std::string> name;
-   std::optional<int> ownerId;
-   std::optional<int> userId; 
-   std::optional<std::string> canonicalPath;
-   std::optional<std::string> displayPath;
-   std::optional<core::json::Array> projectPaths;
-   std::optional<std::string> displayName;
-   std::optional<core::json::Array> editors;
-   std::optional<std::string> lastRVersion;
-   std::optional<std::string> lastPythonVersion;
-   std::optional<boost::posix_time::ptime> shareTime;
-   std::optional<std::string> lastSessionId;
-   std::optional<boost::posix_time::ptime> lastUsed;
-   std::optional<std::string> lastEditor;
-   std::optional<bool> isClosed;
-   std::optional<core::json::Array> sharedUsers;
+   boost::optional<std::string> name;
+   boost::optional<int> ownerId;
+   boost::optional<int> userId;
+   boost::optional<std::string> canonicalPath;
+   boost::optional<std::string> displayPath;
+   boost::optional<core::json::Array> projectPaths;
+   boost::optional<std::string> displayName;
+   boost::optional<core::json::Array> editors;
+   boost::optional<std::string> lastRVersion;
+   boost::optional<std::string> lastPythonVersion;
+   boost::optional<core::json::Object> launchParams;
+   boost::optional<boost::posix_time::ptime> shareTime;
+   boost::optional<std::string> lastSessionId;
+   boost::optional<boost::posix_time::ptime> lastUsed;
+   boost::optional<std::string> lastEditor;
+   boost::optional<bool> isClosed;
+   boost::optional<core::json::Array> sharedUsers;
 };
 
 /*
@@ -158,9 +167,9 @@ core::Error recordSessionLaunch(const std::string& sessionId,
 * @param OUT numAffectedRows - Number of rows updated. 0 if the current state does not match one of the previous states.
 * @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
 */
-core::Error recordSessionStateChange(const std::string& sessionId, 
-                                     const std::string& username, 
-                                     const std::string& newState, 
+core::Error recordSessionStateChange(const std::string& sessionId,
+                                     const std::string& username,
+                                     const std::string& newState,
                                      const std::vector<std::string>& prevStates,
                                      size_t * numAffectedRows = nullptr);
 
@@ -223,7 +232,7 @@ core::Error getAllLicensedUserKeys(std::unordered_map<int, std::string>& userKey
 
 //-------------- Audit DB ---------------------
 
-/* 
+/*
 * @brief POD structure containing the columns that make up a row from the jobs table in the audit database
 */
 struct AuditJobRecord
@@ -279,7 +288,7 @@ struct AuditSessionRecord
    boost::optional<std::string> project_;                                    // Open project, if any
    std::string displayLabel_;                                                // Display label for the session
    boost::optional<bool> isSavePromptRequired_;                              // Whether or not a save prompt is required
-   boost::optional<bool> isExecuting_;                                       // Whether the session is currently executing code 
+   boost::optional<bool> isExecuting_;                                       // Whether the session is currently executing code
    boost::optional<bool> isRunning_;                                         // Whether the session is currently running
    boost::optional<bool> isInitial_;                                         // Whether or not this is the initial metadata for the session
    boost::optional<boost::posix_time::ptime> lastResumedTimestampUTC_;       // When the session was last resumed
@@ -317,10 +326,10 @@ core::Error createAuditSessionRecord(const AuditSessionRecord& sessionRecord, si
 * @param filterTimeBegin - The start time for filtering finished sessions.
 * @param filterTimeEnd - The end time for filtering finished sessions.
 * @param sessions - The array to populate with the retrieved session information.
-* 
+*
 * @return core::Error - Success() on success; error otherwise.
 */
-core::Error getAllHistoricalSessions(const boost::posix_time::ptime & filterTimeBegin, 
+core::Error getAllHistoricalSessions(const boost::posix_time::ptime & filterTimeBegin,
                                      const boost::posix_time::ptime & filterTimeEnd,
                                      std::vector<std::pair<AuditSessionRecord, AuditJobRecord>> & records);
 
@@ -331,11 +340,11 @@ core::Error getAllHistoricalSessions(const boost::posix_time::ptime & filterTime
 * @param filterTimeBegin - The start time for filtering finished sessions.
 * @param filterTimeEnd - The end time for filtering finished sessions.
 * @param sessions - The array to populate with the retrieved session information.
-* 
+*
 * @return core::Error - Success() on success; error otherwise.
 */
-core::Error getHistoricalSessionsForUser(const int licensedUserFk, 
-                                      const boost::posix_time::ptime & filterTimeBegin, 
+core::Error getHistoricalSessionsForUser(const int licensedUserFk,
+                                      const boost::posix_time::ptime & filterTimeBegin,
                                       const boost::posix_time::ptime & filterTimeEnd,
                                       std::vector<std::pair<AuditSessionRecord, AuditJobRecord>> & records);
 
@@ -383,11 +392,22 @@ core::Error insertActiveSessionRecord(const ActiveSessionRecord& record, const s
 
 core::Error updateActiveSessionRecord(const ActiveSessionRecord& record, const std::string& username, size_t* numAffectedRows = nullptr);
 
+enum class ProjectAccess
+{
+   NoAccess,
+   Owner,
+   Shared,
+   NewProject,
+};
+
+core::Result<ProjectAccess> getProjectAccessLevel(const std::string& projectId,
+                                                  const std::string& username);
+
 core::Error getProjectMetadata(const std::string& username, std::vector<ProjectMetadata> *pResults);
 
-core::Error insertProjectMetadata(const ProjectMetadata& project, const std::string& username);
+core::Error getProjectMetadataById(const std::string& projectId, ProjectMetadata* pResult);
 
-core::Result<int> updateProjectMetadata(const ProjectMetadataUpdate& project, const std::string& username);
+core::Error upsertProjectMetadata(ProjectMetadataUpdate project, const std::string& username);
 
 core::Error updateProjectClosedState(const std::string& username, const std::string& projectId, bool isClosed);
 

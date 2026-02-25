@@ -1048,7 +1048,7 @@ void cullAbandonedSessions(const std::string& username, std::vector<rstudio::ser
       if (session.activityState_ == core::r_util::kActivityStateSuspended)
          continue;
 
-      for (auto jit = jobs.begin(); jit != jobs.end(); jit++) 
+      for (auto jit = jobs.begin(); jit != jobs.end(); jit++)
       {
          rstudio::job_launcher::impls::JobPtr job = *jit;
          bool isSession = false;
@@ -1065,7 +1065,7 @@ void cullAbandonedSessions(const std::string& username, std::vector<rstudio::ser
       }
       // Found no job for a failed session that was created a day ago - remove it... some failed sessions remain in the db
       // when using file-storage. These need to be cleaned up when switching to db-storage (or can be removed from the homepage)
-      boost::posix_time::ptime lastUsedTime = session.lastUsedTimestampUTC_.is_not_a_date_time() ? 
+      boost::posix_time::ptime lastUsedTime = session.lastUsedTimestampUTC_.is_not_a_date_time() ?
                                                          session.createdTimestampUTC_ : session.lastUsedTimestampUTC_;
       if (lastUsedTime.is_not_a_date_time())
          continue; // Skip sessions with no timestamp data — can't determine age
@@ -1391,12 +1391,12 @@ void migrateProjects(const json::Array& jsonProjects, const std::string& usernam
 
    LOG_DEBUG_MESSAGE("Migrating file system projects to the db for user: " + username + " with: " + std::to_string(dbProjects.size()) + " existing db and " + std::to_string(jsonProjects.getSize()) + " found from rworkspaces in the homedir");
 
-   for (auto jsonProjectVal : jsonProjects) 
+   for (auto jsonProjectVal : jsonProjects)
    {
       if (!jsonProjectVal.isObject())
          continue;
       const json::Object& jsonProject = jsonProjectVal.getObject();
-         
+
       std::string jsonProjectId;
       error = json::readObject(jsonProject, "id", jsonProjectId);
       if (error)
@@ -1407,7 +1407,7 @@ void migrateProjects(const json::Array& jsonProjects, const std::string& usernam
       if (dbIt == projectIndex.end())
       {
          // Project doesn't exist in DB - insert it
-         storage::ProjectMetadata newProject; 
+         storage::ProjectMetadata newProject;
          core::Error jsonProjError = jsonToProject(jsonProject, user, &newProject);
          if (jsonProjError)
             LOG_ERROR(jsonProjError);
@@ -1416,7 +1416,7 @@ void migrateProjects(const json::Array& jsonProjects, const std::string& usernam
             // Ignore these - caused by a bug in the VS Code extension would create projects without a path that filled up pwb/recent_projects
             if (newProject.displayPath.empty() && newProject.canonicalPath.empty())
                continue;
-            core::Error projError = storage::insertProjectMetadata(newProject, username);
+            core::Error projError = storage::upsertProjectMetadata(newProject, username);
             if (!projError)
                LOG_DEBUG_MESSAGE("Migrated project: " + newProject.name + " with id: " + newProject.projectId + " and path: " + newProject.displayPath);
             else
@@ -1442,24 +1442,13 @@ void migrateProjects(const json::Array& jsonProjects, const std::string& usernam
             }
 
             // Build an update with the fields from the file-system version
-            storage::ProjectMetadataUpdate update;
-            update.projectId = newProject.projectId;
-            update.name = newProject.name;
-            update.canonicalPath = newProject.canonicalPath;
-            update.displayPath = newProject.displayPath;
-            update.displayName = newProject.displayName;
-            update.lastRVersion = newProject.lastRVersion;
-            update.lastPythonVersion = newProject.lastPythonVersion;
-            update.lastSessionId = newProject.lastSessionId;
-            update.lastUsed = newProject.lastUsed;
-            update.isClosed = newProject.isClosed;
-
-            auto updateResult = storage::updateProjectMetadata(update, username);
-            if (updateResult && updateResult.value() > 0)
+            storage::ProjectMetadataUpdate update(newProject);
+            error = storage::upsertProjectMetadata(update, username);
+            if (!error)
                LOG_DEBUG_MESSAGE("Updated project from migration: " + newProject.name + " with id: " + newProject.projectId +
                                  " (file-system was more recent: " + std::to_string(jsonLastUsedMillis) + " > " + std::to_string(dbIt->second) + ")");
-            else if (!updateResult)
-               LOG_ERROR_MESSAGE("Error updating db project from migration: " + newProject.name + " with id: " + newProject.projectId + ": " + updateResult.error().asString());
+            else
+               LOG_ERROR_MESSAGE("Error updating db project from migration: " + newProject.name + " with id: " + newProject.projectId + ": " + error.asString());
          }
       }
    }

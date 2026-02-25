@@ -31,10 +31,10 @@ namespace storage {
 
 
 // Project RPC endpoint
-constexpr const char * kSessionNewProjectStorageRpc = "/storage/new_project";
-constexpr const char * kSessionUpdateProjectStorageRpc = "/storage/update_project";
+constexpr const char * kSessionProjectStorageRpc = "/storage/project_metadata";
 
 // Fields in the Project RPC bodies
+constexpr const char * kSessionProjectStorageFieldsField = "fields";
 constexpr const char * kSessionProjectStorageUsernameField = "username";
 constexpr const char * kSessionProjectStorageProjectIdField = "project_id";
 constexpr const char * kSessionProjectStoragePathField = "path";
@@ -46,6 +46,9 @@ constexpr const char * kSessionProjectStorageLaunchParametersField = "launch_par
 constexpr const char * kSessionProjectStorageRVersionField = "r_version";
 constexpr const char * kSessionProjectStoragePythonVersionField = "python_version";
 constexpr const char * kSessionProjectStorageShareUsersField = "share_users";
+constexpr const char * kSessionProjectStorageLastSessionIdField = "last_session_id";
+constexpr const char * kSessionProjectStorageIsClosedField = "is_closed";
+constexpr const char * kSessionProjectStorageLastUsedField = "last_used";
 
 namespace rstudio::server::session::project_storage {
 
@@ -56,15 +59,11 @@ core::Result<std::string> findUnusedProjectIdForUser(const std::string& proposed
 
 
 core::Result<bool> userHasAccessToProjectId(const std::string& projectId,
-                                      const std::string& username);
+                                            const std::string& username);
 
-void handleNewProjectRpc(const std::string& username,
-                         const core::http::Request& request,
-                         core::http::Response* pResponse);
-
-void handleUpdateProjectRpc(const std::string& username,
-                            const core::http::Request& request,
-                            core::http::Response* pResponse);
+void handleProjectMetadataRpc(const std::string& username,
+                              const core::http::Request& request,
+                              core::http::Response* pResponse);
 }
 
 #endif // SERVER_SESSION_PROJECT_STORAGE_HPP

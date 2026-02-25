@@ -46,7 +46,9 @@ inline std::pair<FilePath, boost::shared_ptr<database::IConnection>> setupTestDa
 inline void cleanupTestDatabase(const FilePath& dbPath)
 {
    if (boost::filesystem::exists(dbPath.getAbsolutePath()))
+   {
       ASSERT_FALSE(dbPath.removeIfExists());
+   }
 }
 
 // Helper function to create a test Section with all required fields
