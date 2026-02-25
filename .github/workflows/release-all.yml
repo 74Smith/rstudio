@@ -276,6 +276,112 @@ jobs:
     runs-on: ubuntu-latest
     if: always()
     steps:
+      - name: Check overall workflow status
+        id: workflow-status
+        run: |
+          # Check if all jobs succeeded
+          if [ "${{ needs.cloudsmith-upload.result }}" = "success" ] && \
+             [ "${{ needs.update-docs.result }}" = "success" ] && \
+             [ "${{ needs.update-rstudio-web.result }}" = "success" ] && \
+             [ "${{ needs.update-rstudio-pro.result }}" = "success" ] && \
+             [ "${{ needs.update-aws-main.result }}" = "success" ] && \
+             [ "${{ needs.update-dailies.result }}" = "success" ] && \
+             [ "${{ needs.update-helm.result }}" = "success" ] && \
+             [ "${{ needs.update-docker-products.result }}" = "success" ] && \
+             [ "${{ needs.update-rstudio-com.result }}" = "success" ] && \
+             [ "${{ needs.copy-artifacts.result }}" = "success" ] && \
+             [ "${{ needs.update-rstudio.result }}" = "success" ] && \
+             [ "${{ needs.generate-sbom.result }}" = "success" ] && \
+             [ "${{ needs.tag-repos.result }}" = "success" ]; then
+            echo "status=success" >> $GITHUB_OUTPUT
+            echo "emoji=:white_check_mark:" >> $GITHUB_OUTPUT
+          else
+            echo "status=failure" >> $GITHUB_OUTPUT
+            echo "emoji=:x:" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build Slack notification message
+        id: slack-message
+        run: |
+          # Determine run mode
+          if [ "${{ needs.setup.outputs.dry-run }}" = "true" ]; then
+            MODE="🧪 Dry-run"
+          else
+            MODE="🚀 Production"
+          fi
+
+          # Build PR list
+          PR_LIST=""
+          if [ "${{ needs.setup.outputs.dry-run }}" = "false" ]; then
+            # Only show PRs in non-dry-run mode
+            if [ "${{ needs.update-docs.result }}" = "success" ] && [ -n "${{ needs.update-docs.outputs.result-url }}" ]; then
+              PR_LIST="${PR_LIST}\n• <${{ needs.update-docs.outputs.result-url }}|docs.rstudio.com>"
+            fi
+            if [ "${{ needs.update-rstudio-web.result }}" = "success" ] && [ -n "${{ needs.update-rstudio-web.outputs.result-url }}" ]; then
+              PR_LIST="${PR_LIST}\n• <${{ needs.update-rstudio-web.outputs.result-url }}|rstudio-web>"
+            fi
+            if [ "${{ needs.update-rstudio-pro.result }}" = "success" ] && [ -n "${{ needs.update-rstudio-pro.outputs.result-url }}" ]; then
+              PR_LIST="${PR_LIST}\n• <${{ needs.update-rstudio-pro.outputs.result-url }}|rstudio-pro>"
+            fi
+            if [ "${{ needs.update-aws-main.result }}" = "success" ] && [ -n "${{ needs.update-aws-main.outputs.result-url }}" ]; then
+              PR_LIST="${PR_LIST}\n• <${{ needs.update-aws-main.outputs.result-url }}|aws-main>"
+            fi
+            if [ "${{ needs.update-dailies.result }}" = "success" ] && [ -n "${{ needs.update-dailies.outputs.result-url }}" ]; then
+              PR_LIST="${PR_LIST}\n• <${{ needs.update-dailies.outputs.result-url }}|latest-builds>"
+            fi
+            if [ "${{ needs.update-helm.result }}" = "success" ] && [ -n "${{ needs.update-helm.outputs.result-url }}" ]; then
+              PR_LIST="${PR_LIST}\n• <${{ needs.update-helm.outputs.result-url }}|helm>"
+            fi
+            if [ "${{ needs.update-docker-products.result }}" = "success" ] && [ -n "${{ needs.update-docker-products.outputs.result-url }}" ]; then
+              PR_LIST="${PR_LIST}\n• <${{ needs.update-docker-products.outputs.result-url }}|rstudio-docker-products>"
+            fi
+            if [ "${{ needs.update-rstudio-com.result }}" = "success" ] && [ -n "${{ needs.update-rstudio-com.outputs.result-url }}" ]; then
+              PR_LIST="${PR_LIST}\n• <${{ needs.update-rstudio-com.outputs.result-url }}|rstudio-com>"
+            fi
+            if [ "${{ needs.update-rstudio.result }}" = "success" ] && [ -n "${{ needs.update-rstudio.outputs.result-url }}" ]; then
+              PR_LIST="${PR_LIST}\n• <${{ needs.update-rstudio.outputs.result-url }}|rstudio (OSS)>"
+            fi
+            if [ "${{ needs.generate-sbom.result }}" = "success" ] && [ -n "${{ needs.generate-sbom.outputs.result-url }}" ]; then
+              PR_LIST="${PR_LIST}\n• <${{ needs.generate-sbom.outputs.result-url }}|SBOM>"
+            fi
+            if [ "${{ needs.tag-repos.result }}" = "success" ] && [ -n "${{ needs.tag-repos.outputs.result-url }}" ]; then
+              PR_LIST="${PR_LIST}\n• <${{ needs.tag-repos.outputs.result-url }}|Tag Repos>"
+            fi
+          fi
+
+          # Prepare PR section
+          if [ -n "$PR_LIST" ]; then
+            PR_SECTION="\n*Pull Requests Created:*${PR_LIST}"
+          else
+            PR_SECTION=""
+          fi
+
+          # Build the message
+          {
+            echo "text<<EOF"
+            echo "${{ steps.workflow-status.outputs.emoji }} *Release All Workflow* - ${{ steps.workflow-status.outputs.status == 'success' && 'Completed Successfully' || 'Failed' }}"
+            echo ""
+            echo "*Mode:* ${MODE}"
+            echo "*Pro Version:* \`${{ needs.setup.outputs.pro-version }}\`"
+            echo "*OS Version:* \`${{ needs.setup.outputs.os-version }}\`"
+            echo "*Current Branch:* \`${{ needs.setup.outputs.current-release-branch }}\`"
+            echo "*Next Branch:* \`${{ needs.setup.outputs.next-release-branch }}\`"
+            echo -e "${PR_SECTION}"
+            echo ""
+            echo "<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Workflow Run>"
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
+
+      - name: Send Slack notification
+        uses: slackapi/slack-github-action@v2.0.0
+        with:
+          webhook-type: incoming-webhook
+          webhook: ${{ secrets.WORKBENCH_RELEASE_SLACK_WEBHOOK_URL }}
+          payload: |
+            {
+              "text": ${{ toJSON(steps.slack-message.outputs.text) }}
+            }
+
       - name: Debug Job Outputs
         run: |
           echo "=== Debug: Job Results and Outputs ==="
