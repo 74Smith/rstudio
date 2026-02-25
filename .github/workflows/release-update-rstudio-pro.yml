@@ -66,7 +66,7 @@ jobs:
   release-update-rstudio-pro:
     runs-on: ubuntu-latest
     outputs:
-      pr-url: ${{ steps.create-pr.outputs.pull-request-url }}
+      pr-url: ${{ steps.set-pr-url.outputs.url }}
       pr-number: ${{ steps.create-pr.outputs.pull-request-number }}
       result-url: ${{ steps.set-result-url.outputs.url }}
     steps:
@@ -167,6 +167,15 @@ jobs:
         run: |
           echo "Pull request created successfully!"
           echo "PR #${{ steps.create-pr.outputs.pull-request-number }}: ${{ steps.create-pr.outputs.pull-request-url }}"
+
+      - name: Set PR URL
+        id: set-pr-url
+        run: |
+          if [ "${{ inputs.dry-run }}" = "true" ]; then
+            echo "url=https://github.com/rstudio/rstudio-pro/pull/1" >> $GITHUB_OUTPUT
+          else
+            echo "url=${{ steps.create-pr.outputs.pull-request-url }}" >> $GITHUB_OUTPUT
+          fi
 
       - name: Set result URL
         id: set-result-url

@@ -1,0 +1,143 @@
+name: Release - Wait for PR Merge
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr-url:
+        description: "Full PR URL (e.g., https://github.com/rstudio/rstudio-pro/pull/123)"
+        required: false
+        type: string
+      timeout-hours:
+        description: "Maximum time to wait for PR merge (in hours)"
+        required: false
+        type: number
+        default: 5
+      poll-interval-minutes:
+        description: "Time between status checks (in minutes)"
+        required: false
+        type: number
+        default: 5
+      dry-run:
+        description: "Run in dry-run mode (for testing)"
+        required: false
+        type: boolean
+        default: false
+      suppress-summary:
+        description: "Suppress workflow summary output (for parent workflows)"
+        required: false
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      pr-url:
+        description: "Full PR URL (e.g., https://github.com/rstudio/rstudio-pro/pull/123 - defaults to PR #1 if not provided)"
+        required: false
+        type: string
+      timeout-hours:
+        description: "Maximum time to wait for PR merge (in hours)"
+        required: false
+        type: number
+        default: 5
+      poll-interval-minutes:
+        description: "Time between status checks (in minutes)"
+        required: false
+        type: number
+        default: 5
+      dry-run:
+        description: "Run in dry-run mode (for testing)"
+        required: false
+        type: boolean
+        default: false
+      suppress-summary:
+        description: "Suppress workflow summary output (for parent workflows)"
+        required: false
+        type: boolean
+        default: false
+      workflow-ref:
+        description: "Git ref to checkout for workflow actions"
+        required: false
+        type: string
+    outputs:
+      pr-url:
+        description: "PR URL that was monitored"
+        value: ${{ jobs.wait-for-pr-merge.outputs.pr-url }}
+      merged:
+        description: "Whether the PR was merged (true/false)"
+        value: ${{ jobs.wait-for-pr-merge.outputs.merged }}
+      timed-out:
+        description: "Whether the wait timed out (true/false)"
+        value: ${{ jobs.wait-for-pr-merge.outputs.timed-out }}
+      pr-state:
+        description: "Final state of the PR (merged, closed, open)"
+        value: ${{ jobs.wait-for-pr-merge.outputs.pr-state }}
+      elapsed-minutes:
+        description: "Time elapsed waiting (in minutes)"
+        value: ${{ jobs.wait-for-pr-merge.outputs.elapsed-minutes }}
+    secrets:
+      RELEASE_APP_ID:
+        required: true
+        description: "GitHub App ID for generating repository-specific tokens"
+      RELEASE_APP_PRIVATE_KEY:
+        required: true
+        description: "GitHub App private key for generating repository-specific tokens"
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  wait-for-pr-merge:
+    runs-on: ubuntu-latest
+    outputs:
+      pr-url: ${{ steps.pr-url.outputs.pr-url }}
+      merged: ${{ steps.wait.outputs.merged }}
+      timed-out: ${{ steps.wait.outputs.timed-out }}
+      pr-state: ${{ steps.wait.outputs.pr-state }}
+      elapsed-minutes: ${{ steps.wait.outputs.elapsed-minutes }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.workflow-ref }}
+
+      - name: Set PR URL
+        id: pr-url
+        run: |
+          # Use provided PR URL, or default to PR #1 for testing (push events, empty input)
+          PR_URL="${{ inputs.pr-url }}"
+          if [ -z "$PR_URL" ]; then
+            PR_URL="https://github.com/rstudio/rstudio-pro/pull/1"
+            echo "Using default PR URL for testing: $PR_URL"
+          fi
+          echo "pr-url=$PR_URL" >> $GITHUB_OUTPUT
+
+      - name: Wait for PR merge
+        id: wait
+        uses: ./.github/actions/release/wait-for-pr-merge
+        with:
+          pr-url: ${{ steps.pr-url.outputs.pr-url }}
+          timeout-hours: ${{ inputs.timeout-hours || 5 }}
+          poll-interval-minutes: ${{ inputs.poll-interval-minutes || 5 }}
+          dry-run: ${{ inputs.dry-run || false }}
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+      - name: Summary
+        if: always() && inputs.suppress-summary == false
+        run: |
+          echo "## PR Merge Wait Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **PR URL**: ${{ steps.pr-url.outputs.pr-url }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Final State**: ${{ steps.wait.outputs.pr-state }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Merged**: ${{ steps.wait.outputs.merged }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Timed Out**: ${{ steps.wait.outputs.timed-out }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Elapsed Time**: ${{ steps.wait.outputs.elapsed-minutes }} minutes" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          if [ "${{ steps.wait.outputs.merged }}" = "true" ]; then
+            echo "✓ **Success**: PR was merged" >> $GITHUB_STEP_SUMMARY
+          elif [ "${{ steps.wait.outputs.timed-out }}" = "true" ]; then
+            echo "✗ **Timeout**: PR was not merged within ${{ inputs.timeout-hours }} hours" >> $GITHUB_STEP_SUMMARY
+          elif [ "${{ steps.wait.outputs.pr-state }}" = "closed" ]; then
+            echo "✗ **Closed**: PR was closed without merging" >> $GITHUB_STEP_SUMMARY
+          fi

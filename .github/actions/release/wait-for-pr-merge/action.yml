@@ -1,0 +1,90 @@
+name: 'Wait for PR Merge'
+description: 'Wait for a GitHub PR to be merged before continuing'
+
+inputs:
+  pr-url:
+    description: 'Full PR URL (e.g., https://github.com/rstudio/rstudio-pro/pull/123)'
+    required: true
+  timeout-hours:
+    description: 'Maximum time to wait for PR merge (in hours)'
+    required: false
+    default: '8'
+  poll-interval-minutes:
+    description: 'Time between status checks (in minutes)'
+    required: false
+    default: '5'
+  dry-run:
+    description: 'Run in dry-run mode (for testing)'
+    required: false
+    default: 'false'
+  app-id:
+    description: 'GitHub App ID for generating repository-specific tokens'
+    required: true
+  private-key:
+    description: 'GitHub App private key for generating repository-specific tokens'
+    required: true
+
+outputs:
+  merged:
+    description: 'Whether the PR was merged (true/false)'
+    value: ${{ steps.wait.outputs.merged }}
+  timed-out:
+    description: 'Whether the wait timed out (true/false)'
+    value: ${{ steps.wait.outputs.timed-out }}
+  pr-state:
+    description: 'Final state of the PR (merged, closed, open)'
+    value: ${{ steps.wait.outputs.pr-state }}
+  elapsed-minutes:
+    description: 'Time elapsed waiting (in minutes)'
+    value: ${{ steps.wait.outputs.elapsed-minutes }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        pip install -r ${{ github.action_path }}/requirements.txt
+
+    - name: Run tests
+      shell: bash
+      run: |
+        cd ${{ github.action_path }}
+        pytest get_target_repo_test.py wait_for_pr_merge_test.py -v
+
+    - name: Extract target repository
+      id: repo
+      shell: bash
+      run: |
+        python ${{ github.action_path }}/get_target_repo.py \
+          --pr-url "${{ inputs.pr-url }}" \
+          --output-file "$GITHUB_OUTPUT"
+
+    - name: Generate GitHub App token for target repository
+      id: app-token
+      uses: actions/create-github-app-token@v1
+      with:
+        app-id: ${{ inputs.app-id }}
+        private-key: ${{ inputs.private-key }}
+        owner: rstudio
+        repositories: ${{ steps.repo.outputs.repo-name }}
+
+    - name: Wait for PR merge
+      id: wait
+      shell: bash
+      env:
+        GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        GITHUB_APP_ID: ${{ inputs.app-id }}
+        GITHUB_APP_PRIVATE_KEY: ${{ inputs.private-key }}
+      run: |
+        python ${{ github.action_path }}/wait_for_pr_merge.py \
+          --pr-url "${{ inputs.pr-url }}" \
+          --timeout-hours "${{ inputs.timeout-hours }}" \
+          --poll-interval-minutes "${{ inputs.poll-interval-minutes }}" \
+          --output-file "$GITHUB_OUTPUT" \
+          ${{ inputs.dry-run == 'true' && '--dry-run' || '' }}

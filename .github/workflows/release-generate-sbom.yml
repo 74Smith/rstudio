@@ -70,7 +70,7 @@ jobs:
     name: Generate SBOM
     runs-on: ubuntu-22.04
     outputs:
-      pr-url: ${{ steps.create-pr.outputs.pull-request-url }}
+      pr-url: ${{ steps.set-pr-url.outputs.url }}
       pr-number: ${{ steps.create-pr.outputs.pull-request-number }}
       result-url: ${{ steps.set-result-url.outputs.url }}
     defaults:
@@ -414,6 +414,15 @@ jobs:
           labels: |
             automated
           reviewers: ${{ inputs.reviewers }}
+
+      - name: Set PR URL
+        id: set-pr-url
+        run: |
+          if [ "${{ inputs.dry-run }}" = "true" ]; then
+            echo "url=https://github.com/rstudio/rstudio-pro/pull/1" >> $GITHUB_OUTPUT
+          else
+            echo "url=${{ steps.create-pr.outputs.pull-request-url }}" >> $GITHUB_OUTPUT
+          fi
 
       - name: Set result URL
         id: set-result-url

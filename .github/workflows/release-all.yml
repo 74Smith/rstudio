@@ -533,3 +533,272 @@ jobs:
           else
             echo "| **Tag Repos** | × | Failed |" >> $GITHUB_STEP_SUMMARY
           fi
+
+  # Wait for PRs to be merged
+  wait-docs:
+    needs:
+      - setup
+      - update-docs
+    if: needs.update-docs.outputs.pr-url != ''
+    uses: ./.github/workflows/release-wait-for-pr-merge.yml
+    with:
+      pr-url: ${{ needs.update-docs.outputs.pr-url }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      suppress-summary: true
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  wait-rstudio-web:
+    needs:
+      - setup
+      - update-rstudio-web
+    if: needs.update-rstudio-web.outputs.pr-url != ''
+    uses: ./.github/workflows/release-wait-for-pr-merge.yml
+    with:
+      pr-url: ${{ needs.update-rstudio-web.outputs.pr-url }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      suppress-summary: true
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  wait-rstudio-pro:
+    needs:
+      - setup
+      - update-rstudio-pro
+    if: needs.update-rstudio-pro.outputs.pr-url != ''
+    uses: ./.github/workflows/release-wait-for-pr-merge.yml
+    with:
+      pr-url: ${{ needs.update-rstudio-pro.outputs.pr-url }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      suppress-summary: true
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  wait-aws-main:
+    needs:
+      - setup
+      - update-aws-main
+    if: needs.update-aws-main.outputs.pr-url != ''
+    uses: ./.github/workflows/release-wait-for-pr-merge.yml
+    with:
+      pr-url: ${{ needs.update-aws-main.outputs.pr-url }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      suppress-summary: true
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  wait-dailies:
+    needs:
+      - setup
+      - update-dailies
+    if: needs.update-dailies.outputs.pr-url != ''
+    uses: ./.github/workflows/release-wait-for-pr-merge.yml
+    with:
+      pr-url: ${{ needs.update-dailies.outputs.pr-url }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      suppress-summary: true
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  wait-helm:
+    needs:
+      - setup
+      - update-helm
+    if: needs.update-helm.outputs.pr-url != ''
+    uses: ./.github/workflows/release-wait-for-pr-merge.yml
+    with:
+      pr-url: ${{ needs.update-helm.outputs.pr-url }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      suppress-summary: true
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  wait-docker-products:
+    needs:
+      - setup
+      - update-docker-products
+    if: needs.update-docker-products.outputs.pr-url != ''
+    uses: ./.github/workflows/release-wait-for-pr-merge.yml
+    with:
+      pr-url: ${{ needs.update-docker-products.outputs.pr-url }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      suppress-summary: true
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  wait-rstudio-com:
+    needs:
+      - setup
+      - update-rstudio-com
+    if: needs.update-rstudio-com.outputs.pr-url != ''
+    uses: ./.github/workflows/release-wait-for-pr-merge.yml
+    with:
+      pr-url: ${{ needs.update-rstudio-com.outputs.pr-url }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      suppress-summary: true
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  wait-rstudio:
+    needs:
+      - setup
+      - update-rstudio
+    if: needs.update-rstudio.outputs.pr-url != ''
+    uses: ./.github/workflows/release-wait-for-pr-merge.yml
+    with:
+      pr-url: ${{ needs.update-rstudio.outputs.pr-url }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      suppress-summary: true
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  wait-sbom:
+    needs:
+      - setup
+      - generate-sbom
+    if: needs.generate-sbom.outputs.pr-url != ''
+    uses: ./.github/workflows/release-wait-for-pr-merge.yml
+    with:
+      pr-url: ${{ needs.generate-sbom.outputs.pr-url }}
+      dry-run: ${{ needs.setup.outputs.dry-run == 'true' }}
+      suppress-summary: true
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  wait-summary:
+    needs:
+      - setup
+      - wait-docs
+      - wait-rstudio-web
+      - wait-rstudio-pro
+      - wait-aws-main
+      - wait-dailies
+      - wait-helm
+      - wait-docker-products
+      - wait-rstudio-com
+      - wait-rstudio
+      - wait-sbom
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Display PR Merge Results
+        run: |
+          echo "# PR Merge Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Repository | PR | Status | Time (min) |" >> $GITHUB_STEP_SUMMARY
+          echo "|------------|-------|--------|------------|" >> $GITHUB_STEP_SUMMARY
+
+          # Helper function to format row
+          format_row() {
+            local name="$1"
+            local result="$2"
+            local pr_url="$3"
+            local pr_state="$4"
+            local merged="$5"
+            local timed_out="$6"
+            local elapsed="$7"
+
+            if [ "$result" = "skipped" ]; then
+              echo "| **$name** | - | ⊘ Skipped | - |" >> $GITHUB_STEP_SUMMARY
+            elif [ "$result" != "success" ]; then
+              echo "| **$name** | [$pr_url]($pr_url) | ✗ Failed | - |" >> $GITHUB_STEP_SUMMARY
+            elif [ "$merged" = "true" ]; then
+              echo "| **$name** | [$pr_url]($pr_url) | ✓ Merged | $elapsed |" >> $GITHUB_STEP_SUMMARY
+            elif [ "$timed_out" = "true" ]; then
+              echo "| **$name** | [$pr_url]($pr_url) | ⏱ Timeout | $elapsed |" >> $GITHUB_STEP_SUMMARY
+            elif [ "$pr_state" = "closed" ]; then
+              echo "| **$name** | [$pr_url]($pr_url) | ✗ Closed | $elapsed |" >> $GITHUB_STEP_SUMMARY
+            else
+              echo "| **$name** | [$pr_url]($pr_url) | ○ Open | $elapsed |" >> $GITHUB_STEP_SUMMARY
+            fi
+          }
+
+          format_row "docs.rstudio.com" \
+            "${{ needs.wait-docs.result }}" \
+            "${{ needs.wait-docs.outputs.pr-url }}" \
+            "${{ needs.wait-docs.outputs.pr-state }}" \
+            "${{ needs.wait-docs.outputs.merged }}" \
+            "${{ needs.wait-docs.outputs.timed-out }}" \
+            "${{ needs.wait-docs.outputs.elapsed-minutes }}"
+
+          format_row "rstudio-web" \
+            "${{ needs.wait-rstudio-web.result }}" \
+            "${{ needs.wait-rstudio-web.outputs.pr-url }}" \
+            "${{ needs.wait-rstudio-web.outputs.pr-state }}" \
+            "${{ needs.wait-rstudio-web.outputs.merged }}" \
+            "${{ needs.wait-rstudio-web.outputs.timed-out }}" \
+            "${{ needs.wait-rstudio-web.outputs.elapsed-minutes }}"
+
+          format_row "rstudio-pro" \
+            "${{ needs.wait-rstudio-pro.result }}" \
+            "${{ needs.wait-rstudio-pro.outputs.pr-url }}" \
+            "${{ needs.wait-rstudio-pro.outputs.pr-state }}" \
+            "${{ needs.wait-rstudio-pro.outputs.merged }}" \
+            "${{ needs.wait-rstudio-pro.outputs.timed-out }}" \
+            "${{ needs.wait-rstudio-pro.outputs.elapsed-minutes }}"
+
+          format_row "aws-main" \
+            "${{ needs.wait-aws-main.result }}" \
+            "${{ needs.wait-aws-main.outputs.pr-url }}" \
+            "${{ needs.wait-aws-main.outputs.pr-state }}" \
+            "${{ needs.wait-aws-main.outputs.merged }}" \
+            "${{ needs.wait-aws-main.outputs.timed-out }}" \
+            "${{ needs.wait-aws-main.outputs.elapsed-minutes }}"
+
+          format_row "latest-builds (dailies)" \
+            "${{ needs.wait-dailies.result }}" \
+            "${{ needs.wait-dailies.outputs.pr-url }}" \
+            "${{ needs.wait-dailies.outputs.pr-state }}" \
+            "${{ needs.wait-dailies.outputs.merged }}" \
+            "${{ needs.wait-dailies.outputs.timed-out }}" \
+            "${{ needs.wait-dailies.outputs.elapsed-minutes }}"
+
+          format_row "helm" \
+            "${{ needs.wait-helm.result }}" \
+            "${{ needs.wait-helm.outputs.pr-url }}" \
+            "${{ needs.wait-helm.outputs.pr-state }}" \
+            "${{ needs.wait-helm.outputs.merged }}" \
+            "${{ needs.wait-helm.outputs.timed-out }}" \
+            "${{ needs.wait-helm.outputs.elapsed-minutes }}"
+
+          format_row "rstudio-docker-products" \
+            "${{ needs.wait-docker-products.result }}" \
+            "${{ needs.wait-docker-products.outputs.pr-url }}" \
+            "${{ needs.wait-docker-products.outputs.pr-state }}" \
+            "${{ needs.wait-docker-products.outputs.merged }}" \
+            "${{ needs.wait-docker-products.outputs.timed-out }}" \
+            "${{ needs.wait-docker-products.outputs.elapsed-minutes }}"
+
+          format_row "rstudio-com" \
+            "${{ needs.wait-rstudio-com.result }}" \
+            "${{ needs.wait-rstudio-com.outputs.pr-url }}" \
+            "${{ needs.wait-rstudio-com.outputs.pr-state }}" \
+            "${{ needs.wait-rstudio-com.outputs.merged }}" \
+            "${{ needs.wait-rstudio-com.outputs.timed-out }}" \
+            "${{ needs.wait-rstudio-com.outputs.elapsed-minutes }}"
+
+          format_row "rstudio (OSS)" \
+            "${{ needs.wait-rstudio.result }}" \
+            "${{ needs.wait-rstudio.outputs.pr-url }}" \
+            "${{ needs.wait-rstudio.outputs.pr-state }}" \
+            "${{ needs.wait-rstudio.outputs.merged }}" \
+            "${{ needs.wait-rstudio.outputs.timed-out }}" \
+            "${{ needs.wait-rstudio.outputs.elapsed-minutes }}"
+
+          format_row "SBOM" \
+            "${{ needs.wait-sbom.result }}" \
+            "${{ needs.wait-sbom.outputs.pr-url }}" \
+            "${{ needs.wait-sbom.outputs.pr-state }}" \
+            "${{ needs.wait-sbom.outputs.merged }}" \
+            "${{ needs.wait-sbom.outputs.timed-out }}" \
+            "${{ needs.wait-sbom.outputs.elapsed-minutes }}"
