@@ -13,7 +13,7 @@ import { HomepageActions } from '../actions/homepage.actions';
 
 test.describe('Managed Credentials - Basic', () => {
 
-  test('Verify managed credentials in new session dialog @managedcredentials @smoke', async ({ page }) => {
+  test('Verify managed credentials in new session dialog @managedcredentials', async ({ page }) => {
     /**
      * Verify that managed credentials widgets appear in the new session dialog
      */
@@ -41,7 +41,7 @@ test.describe('Managed Credentials - Basic', () => {
     await page.locator('button:has-text("Cancel")').click();
   });
 
-  test('Verify managed credentials in homepage settings @managedcredentials @smoke', async ({ page }) => {
+  test('Verify managed credentials in homepage settings @managedcredentials', async ({ page }) => {
     /**
      * Verify Managed Credentials page in Settings has Databricks and Snowflake providers listed.
      */
