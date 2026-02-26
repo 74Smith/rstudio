@@ -88,7 +88,7 @@ fi
 
 # Install Positron
 CODE_SERVER_DIR=positron-server
-POSITRON_VERSION=2026.03.0-174
+POSITRON_VERSION=2026.03.0-212
 POSITRON_DIR="${INSTALL_DIR}/${CODE_SERVER_DIR}"
 POSITRON_ARCHIVE="${CODE_SERVER_DIR}-${ARCH}-${POSITRON_VERSION}.tar.gz"
 POSITRON_URL="https://cdn.posit.co/positron/dailies/pwb/${ARCH}/positron-workbench-linux-${ARCH_ABRV}-${POSITRON_VERSION}.tar.gz"
