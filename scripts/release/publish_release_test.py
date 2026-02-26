@@ -43,12 +43,34 @@ from publish_release import (
     wait_for_pull_requests_to_merge,
     run_jenkins_download_dryrun,
     run_jenkins_download_real,
+    extract_news_content,
     #verify_docs_installation_page,
     #announce_release_publishing_complete,
 )
 
 from release_common import LocalRepo
 from test_helpers import mock_output_writer, read_testdata_file
+
+
+def test_extract_news_content_with_release_notes_header():
+    content = """## RStudio 2026.04.0 "Globemaster Allium" Release Notes
+
+### New
+- Item 1
+"""
+    result = extract_news_content(content)
+    assert '## RStudio 2026.04.0 "Globemaster Allium" Release Notes' not in result
+    assert "### New" in result
+
+
+def test_extract_news_content_without_release_notes_header():
+    content = """Some header
+
+### New
+- Item 1
+"""
+    result = extract_news_content(content)
+    assert "### New" in result
 
 
 # **********************************

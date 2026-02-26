@@ -45,7 +45,9 @@ format:
 
 ## Introduction
 
-This page provides the release notes associated with each release of RStudio and Posit Workbench. Please contact customer support (<a href="mailto:support@posit.co">support@posit.co</a>) for questions about the described changes.
+This page provides the release notes associated with each release of RStudio and Posit Workbench. Please contact customer support using the [Posit support form](https://support.posit.co/hc/en-us/requests/new) for questions about the described changes.
+
+<!-- release-notes-insertion-point: do not remove -->
 
 ## 2026.01.0 {#rstudio-2026.01.0}
 
@@ -172,10 +174,10 @@ class TestUpdateReleaseNotes:
         assert "Workbench feature 1" in updated_content
 
         # Verify it was inserted after the introduction
-        intro_pos = updated_content.find("support@posit.co")
+        marker_pos = updated_content.find("<!-- release-notes-insertion-point")
         new_section_pos = updated_content.find("## 2026.04.0")
         old_section_pos = updated_content.find("## 2026.01.0")
-        assert intro_pos < new_section_pos < old_section_pos
+        assert marker_pos < new_section_pos < old_section_pos
 
     def test_update_release_notes_missing_news_file(self, tmp_path):
         # Setup directory structure without NEWS file

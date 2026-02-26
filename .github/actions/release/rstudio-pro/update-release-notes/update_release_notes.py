@@ -32,7 +32,7 @@ RELEASE_NOTES_TEMPLATE = """
 {news}"""
 
 # Marker after which to insert new release notes
-INSERTION_MARKER = 'This page provides the release notes associated with each release of RStudio and Posit Workbench. Please contact customer support (<a href="mailto:support@posit.co">support@posit.co</a>) for questions about the described changes.\n'
+INSERTION_MARKER = '<!-- release-notes-insertion-point: do not remove -->\n'
 
 
 def short_version(release: str) -> str:
