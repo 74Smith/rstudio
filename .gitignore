@@ -56,6 +56,10 @@ rstudio-automation-results.xml
 dependencies/common/positron-server/
 dependencies/common/pwb-code-server/
 
+# Playwright test results and reports
+test-results/
+playwright-report/
+
 venv/
 .venv/
 

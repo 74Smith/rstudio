@@ -14,6 +14,7 @@ export class SourcePane extends PageObject {
   public visualEditorContent: Locator;
   public runTestsBtn: Locator;
   public runCodeBtn: Locator;
+  public contentPane: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -26,6 +27,7 @@ export class SourcePane extends PageObject {
     this.visualEditorContent = page.locator("//div[@role='tabpanel' and not(contains(@style, 'display: none'))]//*[starts-with(@class,'body')]");
     this.runTestsBtn = page.locator("[title*='Run tests']");
     this.runCodeBtn = page.locator("[title*='Run the current line or selection']");
+    this.contentPane = page.locator("//div[@role='tabpanel' and not(contains(@style, 'display: none'))]//*[starts-with(@id,'rstudio_source_text_editor')]//*[@class='ace_content']");
   }
 
   async sendText(value: string): Promise<void> {

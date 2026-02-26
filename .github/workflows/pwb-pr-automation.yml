@@ -88,6 +88,12 @@ jobs:
     name: PWB PR Automation
     runs-on: ubuntu-latest-8x
     needs: [parse-tags, wait-for-build]
+    env:
+      # 1Password base paths
+      OP_DATABRICKS_OAUTH_BASE: "op://x565qx5xo52lrmz6pjptc2pcom/3chafyvact6ksfad3fe3ueupcm"
+      OP_DATABRICKS_SERVICE_ACCOUNT_BASE: "op://x565qx5xo52lrmz6pjptc2pcom/kp22x5h47xhywfy7jxncjhqxu4"
+      OP_SNOWFLAKE_OAUTH_BASE: "op://x565qx5xo52lrmz6pjptc2pcom/s3hbd3rlx3t7salovq3gnyyhce"
+      OP_SNOWFLAKE_USER_BASE: "op://x565qx5xo52lrmz6pjptc2pcom/q6ukjms7fj2pm4xc3pml7zzaqu"
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-compose-action@v1
@@ -106,7 +112,8 @@ jobs:
         working-directory: ./docker/workbench-pr
 
       - name: Build and run Workbench PR Docker Compose
-        run: docker compose -f docker/workbench-pr/docker-compose.yml up --build -d
+        run: |
+          docker compose -f docker/workbench-pr/docker-compose.yml up --build -d
         env:
           RSW_LICENSE_KEY: ${{ secrets.RSW_LICENSE_KEY }}
 
@@ -126,6 +133,172 @@ jobs:
             elapsed=$((elapsed + 5))
           done
           echo "Workbench is ready!"
+
+      - name: Load secrets from 1Password
+        if: contains(needs.parse-tags.outputs.tags, 'managedcredentials') || contains(needs.parse-tags.outputs.tags, 'snowflake') || contains(needs.parse-tags.outputs.tags, 'databricks')
+        id: op-load-secrets
+        uses: 1password/load-secrets-action@v2
+        with:
+          export-env: true
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          # Databricks OAuth integration
+          DATABRICKS_URL: "${{ env.OP_DATABRICKS_OAUTH_BASE }}/url"
+          DATABRICKS_CLIENT_ID: "${{ env.OP_DATABRICKS_OAUTH_BASE }}/client-id"
+          # Databricks service account credentials
+          DATABRICKS_SERVICE_ACCOUNT_EMAIL: "${{ env.OP_DATABRICKS_SERVICE_ACCOUNT_BASE }}/username"
+          DATABRICKS_SERVICE_ACCOUNT_PASSWORD: "${{ env.OP_DATABRICKS_SERVICE_ACCOUNT_BASE }}/password" # pragma: allowlist secret
+          DATABRICKS_SERVICE_ACCOUNT_OTP_SECRET: "${{ env.OP_DATABRICKS_SERVICE_ACCOUNT_BASE }}/one-time password" # pragma: allowlist secret
+          # Snowflake OAuth integration
+          SNOWFLAKE_ACCOUNT: "${{ env.OP_SNOWFLAKE_OAUTH_BASE }}/account"
+          SNOWFLAKE_CLIENT_ID: "${{ env.OP_SNOWFLAKE_OAUTH_BASE }}/client-id"
+          SNOWFLAKE_CLIENT_SECRET: "${{ env.OP_SNOWFLAKE_OAUTH_BASE }}/client-secret" # pragma: allowlist secret
+          # Snowflake test user credentials
+          SNOWFLAKE_USERNAME: "${{ env.OP_SNOWFLAKE_USER_BASE }}/username"
+          SNOWFLAKE_PASSWORD: "${{ env.OP_SNOWFLAKE_USER_BASE }}/DEV Password" # pragma: allowlist secret
+
+      - name: Setup Managed Credentials - Configure OAuth
+        if: contains(needs.parse-tags.outputs.tags, 'managedcredentials') || contains(needs.parse-tags.outputs.tags, 'snowflake') || contains(needs.parse-tags.outputs.tags, 'databricks')
+        run: |
+          # Debug: List all env vars to see if 1Password exported them
+          echo "DEBUG: All environment variables:"
+          env | grep -E "DATABRICKS|SNOWFLAKE" || echo "No DATABRICKS or SNOWFLAKE vars found"
+          echo "---"
+          # Configure Databricks OAuth if needed
+          if [[ "${{ needs.parse-tags.outputs.tags }}" =~ "managedcredentials" ]] || [[ "${{ needs.parse-tags.outputs.tags }}" =~ "databricks" ]]; then
+            echo "Setting up Databricks OAuth..."
+
+            # Secrets are available as environment variables from 1Password action
+            # No need to reassign, but we'll validate them
+
+            # Debug: Show what we received (mask sensitive parts)
+            echo "DEBUG: DATABRICKS_URL length: ${#DATABRICKS_URL}"
+            echo "DEBUG: DATABRICKS_CLIENT_ID length: ${#DATABRICKS_CLIENT_ID}"
+
+            # Validate we have values
+            if [[ -z "$DATABRICKS_URL" ]]; then
+              echo "❌ ERROR: DATABRICKS_URL is empty!"
+              exit 1
+            fi
+            if [[ -z "$DATABRICKS_CLIENT_ID" ]]; then
+              echo "❌ ERROR: DATABRICKS_CLIENT_ID is empty!"
+              exit 1
+            fi
+
+            # Extract workspace name from URL
+            WORKSPACE_NAME=$(echo "$DATABRICKS_URL" | sed -E 's|https?://([^.]+).*|\1|')
+            echo "DEBUG: WORKSPACE_NAME: $WORKSPACE_NAME"
+
+            # Create databricks.conf using bash variables
+            {
+              echo "[$WORKSPACE_NAME]"
+              echo "name = Databricks Dev Workspace"
+              echo "url = $DATABRICKS_URL"
+              echo "client-id = $DATABRICKS_CLIENT_ID"
+            } > /tmp/databricks.conf
+
+            # Debug: Show what we created
+            echo "DEBUG: Contents of /tmp/databricks.conf:"
+            cat /tmp/databricks.conf
+
+            # Copy to workbench container
+            docker cp /tmp/databricks.conf workbench-pr-workbench-1:/etc/rstudio/databricks.conf
+
+            # Verify it was copied correctly
+            echo "DEBUG: Contents of databricks.conf inside container:"
+            docker exec workbench-pr-workbench-1 cat /etc/rstudio/databricks.conf
+
+            # Enable Databricks in rserver.conf
+            docker exec workbench-pr-workbench-1 bash -c 'echo "databricks-enabled=1" >> /etc/rstudio/rserver.conf'
+
+            # Clean up
+            rm /tmp/databricks.conf
+
+            echo "✅ Databricks OAuth configured"
+          fi
+
+          # Configure Snowflake OAuth if needed
+          if [[ "${{ needs.parse-tags.outputs.tags }}" =~ "managedcredentials" ]] || [[ "${{ needs.parse-tags.outputs.tags }}" =~ "snowflake" ]]; then
+            echo "Setting up Snowflake OAuth..."
+
+            # Secrets are available as environment variables from 1Password action
+            # No need to reassign, but we'll validate them
+
+            # Debug: Show what we received (mask sensitive parts)
+            echo "DEBUG: SNOWFLAKE_ACCOUNT length: ${#SNOWFLAKE_ACCOUNT}"
+            echo "DEBUG: SNOWFLAKE_CLIENT_ID length: ${#SNOWFLAKE_CLIENT_ID}"
+            echo "DEBUG: SNOWFLAKE_CLIENT_SECRET length: ${#SNOWFLAKE_CLIENT_SECRET}"
+
+            # Validate we have values
+            if [[ -z "$SNOWFLAKE_ACCOUNT" ]]; then
+              echo "❌ ERROR: SNOWFLAKE_ACCOUNT is empty!"
+              exit 1
+            fi
+            if [[ -z "$SNOWFLAKE_CLIENT_ID" ]]; then
+              echo "❌ ERROR: SNOWFLAKE_CLIENT_ID is empty!"
+              exit 1
+            fi
+            if [[ -z "$SNOWFLAKE_CLIENT_SECRET" ]]; then
+              echo "❌ ERROR: SNOWFLAKE_CLIENT_SECRET is empty!"
+              exit 1
+            fi
+
+            # Create snowflake.conf using bash variables
+            {
+              echo "[$SNOWFLAKE_ACCOUNT]"
+              echo "client-id = $SNOWFLAKE_CLIENT_ID"
+              echo "client-secret = $SNOWFLAKE_CLIENT_SECRET"
+              echo "account = $SNOWFLAKE_ACCOUNT"
+            } > /tmp/snowflake.conf
+
+            # Debug: Show what we created (be careful with sensitive data)
+            echo "DEBUG: snowflake.conf created with $(wc -l < /tmp/snowflake.conf) lines"
+
+            # Copy to workbench container
+            docker cp /tmp/snowflake.conf workbench-pr-workbench-1:/etc/rstudio/snowflake.conf
+
+            # Verify structure (don't print secrets)
+            echo "DEBUG: Verifying snowflake.conf was copied (showing line count only):"
+            docker exec workbench-pr-workbench-1 bash -c 'wc -l /etc/rstudio/snowflake.conf'
+
+            # Add managed credentials settings to rserver.conf
+            docker exec workbench-pr-workbench-1 bash -c 'echo "allow-refresh-snowflake-roles=1" >> /etc/rstudio/rserver.conf'
+
+            # Clean up
+            rm /tmp/snowflake.conf
+
+            echo "✅ Snowflake OAuth configured"
+          fi
+
+          # Restart workbench services to pick up new configs
+          echo "Restarting workbench services to apply OAuth configurations..."
+          docker exec workbench-pr-workbench-1 supervisorctl restart rstudio-workbench rstudio-launcher
+
+          # Give services a moment to restart
+          sleep 10
+
+          # Verify web server is responding
+          echo "Verifying web server..."
+          for i in {1..12}; do
+            if curl -s http://localhost:8787 > /dev/null; then
+              echo "✅ Workbench is ready with OAuth configurations!"
+              exit 0
+            fi
+            echo "Waiting for web server... (attempt $i/12)"
+            sleep 5
+          done
+
+          echo "❌ Web server did not come back up after restart"
+          echo ""
+          echo "Service status:"
+          docker exec workbench-pr-workbench-1 supervisorctl status
+          echo ""
+          echo "Container logs (last 100 lines):"
+          docker logs workbench-pr-workbench-1 --tail 100
+          echo ""
+          echo "RServer logs (last 50 lines):"
+          docker exec workbench-pr-workbench-1 tail -50 /var/log/rstudio/rstudio-server/rserver.log || echo "Could not read rserver.log"
+          exit 1
 
       - name: Install R dependencies for E2E tests
         run: |
@@ -167,16 +340,17 @@ jobs:
       - name: Run Playwright E2E tests
         working-directory: ./e2e
         env:
-          WORKBENCH_URL: http://127.0.0.1:8787
+          WORKBENCH_URL: http://localhost:8787
           USE_WORKBENCH_CONTAINER: true
           WORKBENCH_CONTAINER: workbench-pr-workbench-1
+          # Credentials are loaded from 1Password in earlier step and available as env vars
         run: |
           if [ -z "${{ steps.transform-tags.outputs.grep_pattern }}" ]; then
             echo "Running all tests (no grep filter)"
-            npm run test
+            npm run test:no-creds
           else
             echo "Running tests with grep pattern: ${{ steps.transform-tags.outputs.grep_pattern }}"
-            npm run test -- --grep "${{ steps.transform-tags.outputs.grep_pattern }}"
+            npm run test:no-creds -- --grep "${{ steps.transform-tags.outputs.grep_pattern }}"
           fi
 
       - name: Parse test results
@@ -193,6 +367,15 @@ jobs:
           echo "failed=$FAILED" >> $GITHUB_OUTPUT
           echo "skipped=$SKIPPED" >> $GITHUB_OUTPUT
           echo "flaky=$FLAKY" >> $GITHUB_OUTPUT
+
+      - name: Check Playwright report contents
+        if: always()
+        run: |
+          echo "Contents of e2e/playwright-report:"
+          ls -la e2e/playwright-report || echo "Directory does not exist"
+          echo ""
+          echo "Report file structure:"
+          find e2e/playwright-report -type f || echo "No files found"
 
       - name: Upload Playwright report
         if: always()
@@ -224,7 +407,11 @@ jobs:
             | :---: | :---: | :---: |
             | ${{ steps.summary.outputs.passed }} | ${{ steps.summary.outputs.failed }} | ${{ steps.summary.outputs.skipped }} |
 
-            📊 **[View Full HTML Report](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})** - Download the `playwright-report` artifact and open `index.html`
+            📊 **View Full HTML Report:**
+            1. Go to the [workflow run page](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
+            2. Scroll to "Artifacts" section at the bottom
+            3. Click `playwright-report` to download (downloads as .zip)
+            4. Extract the zip file and open `index.html` in a browser
 
             ---
             <sub>Last updated: ${{ github.event.pull_request.head.sha }} • [Workflow run #${{ github.run_number }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})</sub>

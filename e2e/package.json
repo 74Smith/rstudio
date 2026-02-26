@@ -8,8 +8,12 @@
   },
   "scripts": {
     "install:browsers": "npx playwright install --with-deps",
-    "test": "playwright test",
-    "test:debug": "playwright test --headed --grep",
+    "test": "op run --env-file=.env.1password -- playwright test",
+    "test:no-creds": "playwright test",
+    "test:debug": "op run --env-file=.env.1password -- playwright test --headed",
     "report": "playwright show-report"
+  },
+  "dependencies": {
+    "otpauth": "^9.5.0"
   }
 }

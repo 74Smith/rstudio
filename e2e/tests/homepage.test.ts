@@ -10,7 +10,7 @@ import { ConsolePaneActions } from '../actions/console_pane.actions';
 import { createUser } from '../actions/userCreation';
 import { performLogin } from '../actions/login.actions';
 
-test.describe('Homepage Smoke @smoke @homepage', () => {
+test.describe('Homepage @smoke @homepage', () => {
   
   let page: Page;
   let homepage: Homepage;

@@ -22,4 +22,12 @@ export class IDEActions {
       return false;
     }
   }
+
+  async clickRStudioServerHomeBtn(): Promise<void> {
+    await this.ide.rstudioServerHomeBtn.click();
+  }
+
+  async expectRStudioContainerVisible(timeout: number = 60000): Promise<void> {
+    await expect(this.ide.rstudioContainer).toBeVisible({ timeout });
+  }
 }

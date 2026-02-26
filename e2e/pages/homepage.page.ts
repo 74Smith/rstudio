@@ -15,6 +15,8 @@ class NewSessionDialog extends PageSection {
   memoryInput: Locator;
   cluster: Locator;
   launchButton: Locator;
+  snowflakeWidget: Locator;
+  databricksWidget: Locator;
 
   constructor(section: Locator) {
     super(section);
@@ -26,6 +28,8 @@ class NewSessionDialog extends PageSection {
     this.memoryInput = this.section.getByRole("spinbutton", { name: "Memory" });
     this.cluster = this.section.getByRole("combobox", { name: "Cluster" });
     this.launchButton = this.section.getByRole("button", { name: "Launch" });
+    this.snowflakeWidget = this.section.locator('[aria-label="Snowflake Credential Selection"]').first();
+    this.databricksWidget = this.section.locator('[aria-label="Databricks Credential Selection"]').first();
   }
 
   ideTabByName(ideName: string): Locator {
@@ -43,10 +47,18 @@ class NewSessionDialog extends PageSection {
   async clickIdeTabByName(ideName: string): Promise<void> {
     await this.ideTabByName(ideName).click();
   }
+
+  async hasSnowflake(): Promise<boolean> {
+    return await this.snowflakeWidget.isVisible({ timeout: 5000 }).catch(() => false);
+  }
+
+  async hasDatabricks(): Promise<boolean> {
+    return await this.databricksWidget.isVisible({ timeout: 5000 }).catch(() => false);
+  }
 }
 
 export class Homepage extends PageObject {
-  public ide: IDE;
+  readonly ide: IDE;
   readonly positWorkbenchLogo: Locator;
   readonly currentUser: Locator;
   readonly noProjects: Locator;
@@ -60,74 +72,80 @@ export class Homepage extends PageObject {
   readonly checkbox: Locator;
   readonly newSessionDialog: NewSessionDialog;
   readonly deleteProjBtn: Locator;
-  public homepageHeader: Locator;
-  public managedCredentialsBtn: Locator;
-  public signOutBtn: Locator;
-  public switchToLegacyHomepageBtn: Locator;
-  public switchToNewHomepageBtn: Locator;
-  public oldSignOutButton: Locator;
-  public homepageSettingsBtn: Locator;
-  public homepageView: Locator;
-  public sessionList: Locator;
-  public topSession: Locator;
-  public topSessionElement: Locator;
-  public topSessionLink: Locator;
-  public newSession: Locator;
-  public newProjectBtn: Locator;
-  public openProjectBtn: Locator;
-  public projectList: Locator;
-  public publishedSection: Locator;
-  public newProjectButton: Locator;
-  public newSessionBtn: Locator;
-  public suspendAll: Locator;
-  public quitLatestSession: Locator;
-  public forceQuit: Locator;
-  public sessionInfoTable: Locator;
-  public confirmQuit: Locator;
-  public confirmForceQuit: Locator;
-  public quitVSCSessionButton: Locator;
-  public sessionInfoBtn: Locator;
-  public renameBtn: Locator;
-  public suspendBtn: Locator;
-  public sessionTabBtn: Locator;
-  public launcherTab: Locator;
-  public detailsLink: Locator;
-  public okBtnSessionInfo: Locator;
-  public tabContent: Locator;
-  public openSessionDesktopLink: Locator;
-  public sessionNameField: Locator;
-  public newSessionModal: Locator;
-  public launcherUI: Locator;
-  public launchButton: Locator;
-  public startSessionButtonDisabled: Locator;
-  public cancelSessionButton: Locator;
-  public clusterDropdown: Locator;
-  public resourceProfile: Locator;
-  public workbenchIDESelector: Locator;
-  public autoJoinCheckbox: Locator;
-  public sessionNameInput: Locator;
-  public jupyterLabIcon: Locator;
-  public rStudioProIcon: Locator;
-  public vsCodeIcon: Locator;
-  public positronProIcon: Locator;
-  public cpusInput: Locator;
-  public cpuRequest: Locator;
-  public memoryInput: Locator;
-  public memoryRequest: Locator;
-  public queueDropdown: Locator;
-  public imageDropdown: Locator;
-  public imageEditButton: Locator;
-  public databricksDropdown: Locator;
-  public databricksWorkspace: Locator;
-  public databricksSignInError: Locator;
-  public selectAWSCredBtn: Locator;
-  public selectDatabricksCredBtn: Locator;
-  public editCredentials: Locator;
-  public quitAllBtn: Locator;
-  public sessionDetailsDialogHeader: Locator;
-  public sessionDetailsDialog: Locator;
-  public editSessionNameField: Locator;
-
+  readonly homepageHeader: Locator;
+  readonly managedCredentialsBtn: Locator;
+  readonly signOutBtn: Locator;
+  readonly switchToLegacyHomepageBtn: Locator;
+  readonly switchToNewHomepageBtn: Locator;
+  readonly oldSignOutButton: Locator;
+  readonly homepageSettingsBtn: Locator;
+  readonly homepageView: Locator;
+  readonly sessionList: Locator;
+  readonly topSession: Locator;
+  readonly topSessionElement: Locator;
+  readonly topSessionLink: Locator;
+  readonly newSession: Locator;
+  readonly newProjectBtn: Locator;
+  readonly openProjectBtn: Locator;
+  readonly projectList: Locator;
+  readonly publishedSection: Locator;
+  readonly newProjectButton: Locator;
+  readonly newSessionBtn: Locator;
+  readonly suspendAll: Locator;
+  readonly quitLatestSession: Locator;
+  readonly forceQuit: Locator;
+  readonly sessionInfoTable: Locator;
+  readonly confirmQuit: Locator;
+  readonly confirmForceQuit: Locator;
+  readonly quitVSCSessionButton: Locator;
+  readonly sessionInfoBtn: Locator;
+  readonly renameBtn: Locator;
+  readonly suspendBtn: Locator;
+  readonly sessionTabBtn: Locator;
+  readonly launcherTab: Locator;
+  readonly detailsLink: Locator;
+  readonly okBtnSessionInfo: Locator;
+  readonly tabContent: Locator;
+  readonly openSessionDesktopLink: Locator;
+  readonly sessionNameField: Locator;
+  readonly newSessionModal: Locator;
+  readonly launcherUI: Locator;
+  readonly launchButton: Locator;
+  readonly startSessionButtonDisabled: Locator;
+  readonly cancelSessionButton: Locator;
+  readonly clusterDropdown: Locator;
+  readonly resourceProfile: Locator;
+  readonly workbenchIDESelector: Locator;
+  readonly autoJoinCheckbox: Locator;
+  readonly sessionNameInput: Locator;
+  readonly jupyterLabIcon: Locator;
+  readonly rStudioProIcon: Locator;
+  readonly vsCodeIcon: Locator;
+  readonly positronProIcon: Locator;
+  readonly cpusInput: Locator;
+  readonly cpuRequest: Locator;
+  readonly memoryInput: Locator;
+  readonly memoryRequest: Locator;
+  readonly queueDropdown: Locator;
+  readonly imageDropdown: Locator;
+  readonly imageEditButton: Locator;
+  readonly databricksDropdown: Locator;
+  readonly databricksWorkspace: Locator;
+  readonly databricksSignInError: Locator;
+  readonly selectAWSCredBtn: Locator;
+  readonly selectDatabricksCredBtn: Locator;
+  readonly editCredentials: Locator;
+  readonly quitAllBtn: Locator;
+  readonly sessionDetailsDialogHeader: Locator;
+  readonly sessionDetailsDialog: Locator;
+  readonly editSessionNameField: Locator;
+  readonly settingsHeader: Locator;
+  readonly managedCredentialsBtnInSettings: Locator;
+  readonly managedCredentialsPageHeader: Locator;
+  readonly snowflakeRole1: Locator;
+  readonly snowflakeHeader: Locator;
+  readonly databricksHeader: Locator;
+  readonly snowflakeWidgetButton: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -143,6 +161,7 @@ export class Homepage extends PageObject {
     this.switchToNewHomepageBtn = page.getByRole('link', { name: 'Switch to new homepage' });
     this.oldSignOutButton = page.locator('#signOutBtn');
     this.homepageSettingsBtn = page.locator('//a[text()=" Settings"]');
+    this.settingsHeader = page.locator('h1').filter({ hasText: 'Settings ' }).first();
     this.projectsTab = this.page.getByRole("link", { name: "Projects", exact: true });
     this.jobsTab = this.page.getByRole("link", { name: "Jobs", exact: true });
     this.homepageView = page.locator('body #app');
@@ -205,6 +224,7 @@ export class Homepage extends PageObject {
     this.imageEditButton = page.locator('#rstudio_group_image button');
     this.databricksDropdown = page.locator('#rstudio_group_databricks_workspace #rstudio_label_databricks_workspace');
     this.databricksWorkspace = page.locator('#rstudio_group_databricks_workspace');
+    this.databricksHeader = page.locator('h3').filter({ hasText: 'Databricks' });
     this.databricksSignInError = page.locator("#rstudio_group_databricks_workspace [class*='error']");
     this.selectAWSCredBtn = page.locator('#aws-credential-selection');
     this.selectDatabricksCredBtn = page.locator('#databricks-credential-selection');
@@ -213,7 +233,13 @@ export class Homepage extends PageObject {
     this.sessionDetailsDialogHeader = page.locator("[data-slot='dialog-title']");
     this.sessionDetailsDialog = page.locator("[class*='modal-dialog']");
     this.newSessionDialog = new NewSessionDialog(this.page.getByRole("dialog"));
+    this.managedCredentialsBtnInSettings = page.locator('//a[text()="Managed Credentials"]')
+    this .managedCredentialsPageHeader = page.locator('h2').filter({ hasText: 'Managed Credentials' });
+    this.snowflakeRole1 = page.locator('#snowflake-snowflake-role-1').first();
+    this.snowflakeHeader = page.locator('h3').filter({ hasText: 'Snowflake' });
+    this.snowflakeWidgetButton = page.locator('[id="snowflake-credential-selection"] button');
   }
+
 
   session_link_by_name(sessionName: string): Locator {
     return this.page.locator(`a[title='${sessionName}']`);

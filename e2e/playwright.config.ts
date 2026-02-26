@@ -18,13 +18,14 @@ export default defineConfig({
   fullyParallel: true, // Tests within file still run in parallel
   grep: process.env.TEST_TAG ? new RegExp(`@${process.env.TEST_TAG}`) : undefined,
   use: {
-    baseURL: process.env.WORKBENCH_URL || 'http://127.0.0.1:8787',
+    baseURL: process.env.WORKBENCH_URL || 'http://localhost:8787',
     headless: true,
-    trace: 'retain-on-failure',
+    trace: process.env.CI ? 'on' : 'retain-on-failure', // Always capture traces in CI for full HTML report
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     actionTimeout: 15_000, // Increase individual action timeout
-    navigationTimeout: 30_000 // Increase navigation timeout
+    navigationTimeout: 30_000, // Increase navigation timeout
+    ignoreHTTPSErrors: true // Accept self-signed certificates for local OAuth mocks
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }]
 })

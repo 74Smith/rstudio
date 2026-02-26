@@ -153,6 +153,13 @@ export class HomepageActions {
         await expect(this.loginPage.username).toBeVisible({ timeout: 10_000 });
     }
 
+    async navigateToHomepageSettings(): Promise<void> {
+        await this.homepage.currentUser.click();
+        await expect(this.homepage.homepageSettingsBtn).toBeVisible({ timeout: 10_000 });
+        await this.homepage.homepageSettingsBtn.click();
+        await expect(this.homepage.settingsHeader).toBeVisible({ timeout: 10_000 });
+    }
+
     async quitAllSessions(): Promise<void> {
         await expect(this.homepage.quitAllBtn).toBeVisible({ timeout: 10_000 });
         await this.homepage.quitAllBtn.click();
@@ -175,5 +182,30 @@ export class HomepageActions {
         } catch {
             return false;
         }
+    }
+
+    async clickCheckboxBySessionName(sessionName: string): Promise<void> {
+        await this.clickOnSessionCheckbox(sessionName);
+    }
+
+    async clickQuitButton(): Promise<void> {
+        await expect(this.homepage.quitButton).toBeVisible();
+        await this.homepage.quitButton.click();
+    }
+
+    async expectSessionVisible(sessionName: string, timeout: number = 30000): Promise<void> {
+        await expect(this.homepage.sessionByNameLink(sessionName)).toBeVisible({ timeout });
+    }
+
+    async expectSessionNotVisible(sessionName: string, timeout: number = 30000): Promise<void> {
+        await expect(this.homepage.sessionByNameLink(sessionName)).not.toBeVisible({ timeout });
+    }
+
+    async expectNoProjects(timeout: number = 30000): Promise<void> {
+        await expect(this.homepage.noProjects).toBeVisible({ timeout });
+    }
+
+    async expectHomepageVisible(timeout: number = 30000): Promise<void> {
+        await expect(this.homepage.homepageHeader).toBeVisible({ timeout });
     }
 }
