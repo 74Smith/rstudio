@@ -55,7 +55,6 @@ pipeline {
       steps {
         script {
           utils.postReviewCheck(title: "Snyk Code Scan")
-          utils.postReviewCheck(title: "Detect Secrets")
         }
       }
     }

@@ -298,18 +298,6 @@ op item get "Workbench Snowflake SVC_WORKBENCH_TEST_USER" --vault "IDE/Workbench
 
 **Fix:** Add `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_CLIENT_ID`, and `SNOWFLAKE_CLIENT_SECRET` secrets (see above)
 
-### "Secrets detected" - detect-secrets Job Failed
-
-**Cause:** Test credentials flagged as potential secrets
-
-**Fix:** Update `.secrets.baseline`:
-```bash
-cd /Users/azatorshkoeva/Repos/rstudio-pro
-detect-secrets scan --baseline git_hooks/secrets/.secrets.baseline --update
-git add git_hooks/secrets/.secrets.baseline
-git commit -m "Update secrets baseline"
-```
-
 ### No Tests Run
 
 **Cause:** Tags not in PR description, or wrong tag format
