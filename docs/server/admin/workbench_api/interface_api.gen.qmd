@@ -862,7 +862,7 @@ POST /api/stop_session {
    "kwparams": {
       "session_ids": "id1,id2,...",
       "force_quit" : false,
-      "suspend_session": false
+      "suspend": false
    }
 }
 ```
@@ -875,7 +875,7 @@ POST /api/stop_session {
 |------------------------|---------------------------------------|----------------------------------------------------|
 | session_ids (required) | string                                | A comma separated list of session IDs to stop, suspend or force quit |
 | force_quit             | boolean                               | Sends the kill signal to forcefully quit the session process. |
-| suspend_session        | boolean                               | For sessions that support suspension, e.g. RStudio, tells the session to save its state before exiting. |
+| suspend                | boolean                               | For sessions that support suspension, e.g. RStudio, tells the session to save its state before exiting. |
 
 
 #### Result

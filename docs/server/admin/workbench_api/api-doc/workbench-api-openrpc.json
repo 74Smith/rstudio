@@ -797,7 +797,7 @@
     {
       "name": "stop_session",
       "summary": "Stops one or more session given a list of session_ids. Optionally force quit, or suspend the sessions. Use an admin or super-admin API token with write access to stop a session on behalf of another user.",
-      "description": "```bash\nPOST /api/stop_session {\n   \"method\": \"stop_session\",\n   \"kwparams\": {\n      \"session_ids\": \"id1,id2,...\",\n      \"force_quit\" : false,\n      \"suspend_session\": false\n   }\n}\n```",
+      "description": "```bash\nPOST /api/stop_session {\n   \"method\": \"stop_session\",\n   \"kwparams\": {\n      \"session_ids\": \"id1,id2,...\",\n      \"force_quit\" : false,\n      \"suspend\": false\n   }\n}\n```",
       "paramStructure": "by-name",
 
       "params": [
@@ -818,7 +818,7 @@
           }
         },
         {
-          "name": "suspend_session",
+          "name": "suspend",
           "required": false,
           "summary": "For sessions that support suspension, e.g. RStudio, tells the session to save its state before exiting.",
           "schema": {
