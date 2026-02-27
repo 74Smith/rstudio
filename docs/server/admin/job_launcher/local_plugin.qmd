@@ -79,7 +79,7 @@ Red Hat Enterprise Linux 8 does not have cgroups v2 enabled by default, which is
 sudo grubby --update-kernel=ALL --args="systemd.unified_cgroup_hierarchy=1"
 ```
 
-- Edit `/etc/systemd/system.conf` and set `DefaultCpuAccounting=yes`
+- Edit `/etc/systemd/system.conf` and set `DefaultCPUAccounting=yes`
 - Reboot the system
 
 #### Verify Cgroups V2 is enabled on Linux
