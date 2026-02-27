@@ -98,7 +98,19 @@ that your evaluation license is active:
 
   :::{.callout-note collapse="true"}
   ## License file activation *(recommended)*
-  If you were provided a license file, follow the steps in the [License activation - License file](../../license_management/license_management.html#license-file) section to activate your license.
+
+  Transfer the license file to the server hosting Posit Workbench, ensure ownership and read permissions for the Posit Workbench service user, and activate it with the commands:
+  
+    ```bash
+    $ sudo chown rstudio-server <license-file>.lic
+    $ sudo chmod 0600 <license-file>.lic
+    $ sudo cp -a <license-file>.lic /var/lib/rstudio-server/.
+    $ sudo rstudio-server restart
+    ```
+
+  The default Posit Workbench `server-user` user is `rstudio-server`. If you’ve configured a different [server-user](../../reference/rserver_conf.html#server-user), ensure that user has file ownership.
+
+  For more information on license file activation, refer to the [License file](../../license_management/license_management.html#license-file) section of the Workbench Administration Guide.
   :::
 
   :::{.callout-note collapse="true"}
@@ -114,14 +126,16 @@ that your evaluation license is active:
 
   :::{.callout-note collapse="true"}
   ## Using offline activation
-  If your server is offline, you can use [this app](http://apps.rstudio.com/offline-activation/) to activate your offline license. For more information about offline license activation, refer to the [Offline activation](../../license_management/license_management.html#offline-activation).
+  If your server is offline, you can use [this app](http://apps.rstudio.com/offline-activation/) to activate your offline license. 
+  
+  For more information about offline license activation, refer to the [Offline activation](../../license_management/license_management.html#license-key-offline-activation) section of the Workbench Administration Guide.
   :::
 
   :::{.callout-note collapse="true"}
   ## Using a floating license server
-  If you are using a floating licensing server, refer to the [floating licensing section of the Workbench Administration Guide](../../license_management/license_management.qmd#floating-licensing).
+  If you are using a floating licensing server, refer to the [floating licensing](../../license_management/license_management.qmd#floating-licensing) section of the Workbench Administration Guide.
 
-  For more information on different options of activating your license, refer to the [license management section of the Workbench Administration Guide](../../license_management/license_management.qmd).
+  For more information on different options of activating your license, refer to the [license management](../../license_management/license_management.qmd) section of the Workbench Administration Guide.
   :::
 
 ## Step 4. Verify installation

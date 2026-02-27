@@ -62,7 +62,7 @@ When running Workbench in Kubernetes, shared storage is required to persist data
 
 ### Posit Workbench license validation
 
-A valid Posit Workbench license is required to run Posit Workbench in Kubernetes. If you use an existing Posit Workbench license, you must also confirm that you have enough license activations available. Check your license status using the steps outlined in the [Licensing Management guide](../../license_management/license_management.qmd#license-activation). If you have questions, reach out to your Posit Customer Success representative before proceeding.
+A valid Posit Workbench license is required to run Posit Workbench in Kubernetes. If you use an existing Posit Workbench license, you must also confirm that you have enough license activations available. Check your license status using the steps outlined in the [Licensing Management guide](../../license_management/license_management.qmd#license-status). If you have questions, reach out to your Posit Customer Success representative before proceeding.
 
 To request a separate evaluation license, you can email Customer Success or sales@posit.co and specify that you are trialing this feature.
 

@@ -15,5 +15,5 @@ To configure custom network ports, see the [Network Ports and Address](../access
 
 For online license activation, you need to allow outbound access to wyday.com.
 
-Please see the [Outbound access > Licensing](../license_management/license_management.qmd#online-activation) section for granting access.
+Please see the [Outbound access > Licensing](../license_management/license_management.qmd#license-key-online-activation) section for granting access.
 

@@ -38,18 +38,20 @@ This means you will continue to have full access to all of the features accordin
 
 ## License status 
 
-Initially, Posit Workbench operates in evaluation mode and then subsequently requires activation for continued use. If you find that an automatic evaluation is not available on your system, speak to your dedicated Posit Customer Success contact or submit the [Posit Support form](https://support.posit.co/hc/en-us/requests/new) to speak about your evaluation.
+Initially, Posit Workbench operates in evaluation mode and then subsequently requires activation for continued use. If you find that an automatic evaluation is not available on your system, speak to your dedicated Posit Customer Success contact about your evaluation.
 
 **How do I check the status of my current license?**
 
 To check the status of your current license, use the license status command:
 
-
 ```bash
 sudo rstudio-server license-manager status
 ```
 
+### Offline licensing status check
+
 You can perform an offline check of your current license status using the following command:
+
 ```bash
 sudo rstudio-server license-manager status-offline
 ```
@@ -85,35 +87,63 @@ license-warning-days=0
 Disabling license warnings will cause your license to expire without warning to you or your users. We recommend changing this setting *only* if you have other processes in place to ensure that the license is renewed prior to expiration.
 :::
 
-## License activation
-After purchasing a license to Posit Workbench, you'll receive a license key or license file that can be used to activate the license on a given system.
+## Activation options
 
-### License file
+After purchasing a Posit Workbench license, you will receive a license file used to activate the license on a given system. Activate your license file with the instructions described in the [License file](#license-file) section below.
 
-A license file is an encrypted text file with a name having the shape `<expiration-date>_<product-code>_<organization>_<license-key>.lic` that fully describes the purchased product license. Use of license files does not communicate with an external licensing provider, making it suitable for containerized, offline, and air-gapped environments.
+*   [License file activation](#license-file-activation) *(recommended)*
 
-If you are having issues with alternate licensing methods, please submit a request using the [Posit Support form](https://support.posit.co/hc/en-us/requests/new) about using license files.
+    Almost all installations use license files. This is the recommended approach.  
+    
+*   License key activation
 
-When a license file exists in the `/var/lib/rstudio-server/` directory, other licensing methods are bypassed.
+    Older installations may use license keys.
 
-::: callout-important
+    *   [With direct internet access](#license-key-online-activation)
+    *   [Internet access through a proxy server](#proxy-servers)
+    *   [Offline activation](#license-key-offline-activation)
+
+*   Floating licensing with a persistent license server
+
+    Older containerized installations may use floating license keys.
+
+    *   [With direct internet access](#the-posit-workbench-license-server)
+    *   [Offline activation](#license-server-offline-activation)
+
+## License file {#license-file}
+
+A license file is an encrypted text file with a name having the shape `<expiration-date>_<product-code>_<organization>_<license-key>.lic`.  
+
+The license file fully describes the purchased product license. It includes details such as the expiration date and entitlements permitted by the license. License files do not communicate with an external licensing provider, making them suitable for containerized, offline, and air-gapped environments. License files are the recommended way to provide a license to Posit Workbench.
+
 You must ensure that the license file is secured, used only in your environment, and within the bounds of your license agreement.
-:::
 
-#### Activation
+When a `*.lic` file exists in the `/var/lib/rstudio-server/` directory, other licensing methods are bypassed.
 
-Activate your license file with the following commands:
+The [Licensing FAQ](https://docs.posit.co/licensing/licensing-faq/) provides information about common issues and questions that you may have when activating or switching your current activations to license files. If the issue persists, please reach out to Posit Support using the [Posit Support form](https://support.posit.co/hc/en-us/requests/new).
+
+### Activation {#license-file-activation}
+
+Transfer the license file to the server hosting Posit Workbench, ensure ownership and read permissions for the Posit Workbench service user, and activate it with the commands:
 
 ``` bash
 sudo chown rstudio-server <license-file>.lic
-sudo chmod 600 <license-file>.lic
+sudo chmod 0600 <license-file>.lic
 sudo cp -a <license-file>.lic /var/lib/rstudio-server/.
 sudo rstudio-server restart
 ```
 
-#### Deactivation
+These commands copy the license file into the `/var/lib/rstudio-server` directory and ensure it is owned by the default server user (`rstudio-server`) and cannot be read by other users.
 
-You must deactivate your license before moving it to another system. If you use a license file in a container, no action is required when the container is terminated; the license is deactivated.
+::: {.callout-note}
+The default Posit Workbench `server-user` user is `rstudio-server`. If you’ve configured a different [server-user](../reference/rserver_conf.qmd#server-user), ensure that user has file ownership.
+:::
+
+You will need to restart Posit Workbench after activation for the licensing changes to take effect.
+
+### Deactivation {#license-file-deactivation}
+
+You must deactivate your license before moving it to another system. If you are using a license file in a container, there is no need to worry about deactivation when the container is terminated.
 
 Deactivate your license file by removing it from the `/var/lib/rstudio-server/` directory:
 
@@ -122,21 +152,25 @@ sudo rm /var/lib/rstudio-server/<license-file>.lic
 sudo rstudio-server restart
 ```
 
-### License key
+## License key {#license-key}
 
-You can activate a license key locally or through a persistent server. This section describes local activation. Suppose you are stopping and starting Workbench instances frequently, for instance, because you are running them inside virtual machines or containers. In that case, you may use a persistent server and reference [Floating Licensing](#floating-licensing).
+In rare cases, you may need to activate a license key, described below. However, most customers are best served by using [license files](#license-file) instead. License files work well in all environments including ephemeral, container-based, or air-gapped environments.
 
-#### Online activation
-##### Connectivity requirements
+A license key is a combination of letters and numbers with the shape `AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG`.
 
-Activating and deactivating a Posit Workbench license key via the licensing server requires internet connectivity.
+### Online activation {#license-key-online-activation}
+#### Connectivity requirements {#licensing-connectivity-requirements}
+
+To activate or deactivate Posit Workbench, internet connectivity is required for communicating with the licensing server. 
+More information on specific networking access is available [on this Posit documentation Licensing page](https://docs.posit.co/getting-started/networking.html). 
+If your server is behind an internet proxy or not connected to the internet at all, the sections below describe what's required to successfully activate via a license key, but most customers are best served by using [license files](#license-file).
 
 Additionally, your server should have a synchronized system clock, using `ntp` or some other clock syncing service. If the server's clock is sufficiently incorrect, licensing verification fails.
 
 If you have internet access and are not using an internet proxy, activate your license key with the commands below:
 
 ``` bash
-sudo rstudio-server license-manager activate <product-key>
+sudo rstudio-server license-manager activate <license-key>
 sudo rstudio-server restart
 ```
 
@@ -151,14 +185,14 @@ Port | 443
 ```
 :::
 
-##### Proxy servers
+#### Proxy servers
 
 If your server is behind an internet proxy, you may need to add an additional command line flag indicating the address and credentials required to communicate through the proxy. This may not be necessary if either the `http_proxy` or `all_proxy` environment variable is defined (these are read and used by the license manager when available).
 
 If you do need to specify a proxy server explicitly, use the `--proxy` command line parameter. For example:
 
 ``` bash
-sudo rstudio-server license-manager --proxy=http://127.0.0.1/ activate <product-key>
+sudo rstudio-server license-manager --proxy=http://127.0.0.1/ activate <license-key>
 sudo rstudio-server restart
 ```
 
@@ -172,7 +206,7 @@ http://user:pass@127.0.0.1:8080/
 
 If the port is not specified, the license manager defaults to port `1080`.
 
-##### Online deactivation
+### Online deactivation {#license-key-online-deactivation}
 
 If you want to move your license of Posit Workbench to another system, first deactivate it on the old system with the command:
 
@@ -182,23 +216,29 @@ sudo rstudio-server license-manager deactivate
 
 Then run the activation command on the new system.
 
-#### Offline activation
+### Offline activation {#license-key-offline-activation}
 
-If your system isn't connected to the internet, then perform an offline activation.
+If your system has no connection to the internet, it's also possible to perform an offline activation. 
+To do this, we recommend using our offline activation app, which will walk you through the process: [Posit Offline Activation](http://apps.rstudio.com/offline-activation/)
 
-To activate your license offline, first generate an offline activation request:
+To activate your license offline, you first generate an offline activation request as follows:
 
 ``` bash
-sudo rstudio-server license-manager activate-offline-request <product-key>
+sudo rstudio-server license-manager activate-offline-request <license-key>
 ```
 
-Executing this command will print an offline activation request to the terminal which you should copy and paste and enter into our [offline activation application](http://apps.rstudio.com/offline-activation) or submit a request using the [Posit Support form](https://support.posit.co/hc/en-us/requests/new). You will receive a reply with a file attachment that can be used to activate offline as follows:
+Executing this command prints an offline activation request to the terminal. Copy and paste the entirety of this request into our [offline self-service application](http://apps.rstudio.com/offline-activation/), or submit a request using the [Posit Support form](https://support.posit.co/hc/en-us/requests/new). You will receive a reply with an `.xml` file output that can be used to activate offline as follows:
 
 ``` bash
 sudo rstudio-server license-manager activate-offline <activation-file>
 ```
+After activation, restart the Posit Workbench server:
 
-##### Offline deactivation
+```bash
+$ sudo rstudio-server restart
+```
+
+### Offline deactivation {#license-key-offline-deactivation}
 
 If you are renewing your license or want to move your license of Posit Workbench to another system, you can perform license deactivation offline by executing the following:
 
@@ -206,13 +246,15 @@ If you are renewing your license or want to move your license of Posit Workbench
 sudo rstudio-server license-manager deactivate-offline
 ```
 
-Executing this command prints an offline deactivation request to the terminal, which you should copy and paste into the [offline activation application](http://apps.rstudio.com/offline-activation). Then, submit the [Posit Support form](https://support.posit.co/hc/en-us/requests/new).
+Executing this command prints an offline deactivation request to the terminal which you should copy and paste and enter into the [offline activation application](http://apps.rstudio.com/offline-activation/), or send to Posit Support using the [Posit Support form](https://support.posit.co/hc/en-us/requests/new).
 
+Then run the activation command on the new system.
 
-## Floating licensing 
+## Floating licensing {#floating-licensing} 
 
-
-If you stop and start Posit Workbench instances frequently, for instance because you're running them inside virtual machines or containers, you may wish to use floating licensing instead of traditional licensing.
+In rare cases, you may need to activate a license key on a floating license server, described below. 
+However, most customers are best served by using [license files](#license-file), instead. 
+License files work well in all environments including ephemeral, container-based, or air-gapped environments.
 
 To use floating licensing, you run a small, lightweight server, which holds a license that grants you the right to run a certain number of concurrent Posit Workbench instances.
 
@@ -222,7 +264,7 @@ When Posit Workbench starts, it will connect to the license server and obtain a 
 
 A license key which distributes floating license leases is not the same as a traditional license key, and the two cannot be used interchangeably. If you have purchased traditional license keys and wish to exchange them for a floating license key, or vice versa, please get in touch with Posit Support using the [Posit Support form](https://support.posit.co/hc/en-us/requests/new).
 
-#### The Posit Workbench License Server
+#### The Posit Workbench License Server 
 
 The Posit Workbench License Server supplies licenses to Posit Workbench. It is available for Linux, Mac, and Windows. A license server can supply licenses to any platform; for instance, you can run your license server on Windows and distribute licenses to Posit Workbench instances running Linux.
 
@@ -232,7 +274,7 @@ The [Posit License Server site](https://www.rstudio.com/floating-license-servers
 
 ```bash
 sudo dpkg -i rsp-license-server-1.1.2-x86_64.deb
-sudo rsp-license-server activate <product-key>
+sudo rsp-license-server activate <license-key>
 sudo rsp-license-server start
 ```
 
@@ -256,14 +298,14 @@ While the license server is designed to distribute licenses to ephemeral virtual
 
 It is acceptable to run the license server inside a container or a virtual machine, as long as the container or the VM always runs on the same hardware. Stopping the license server, moving it to a different physical host, and starting it again will cause it to become deactivated. Because it's often impractical to try to ensure that the server only runs on a particular host, we recommend running the license server outside containers and virtualization software.  
 
-The system requirements for the license server are very low, so it can be run on almost any server. If your environment will not allow for ensuring that the server stays on a single physical host, please contact [Posit Support](https://support.posit.co/hc/en-us/requests/new) to discuss alternate licensing options.
+Note that the system requirements for the license server are very low, so it can be run on almost any server. If your environment will not allow for ensuring that the server stays on a single physical host, please contact Posit Support using the [Posit Support form](https://support.posit.co/hc/en-us/requests/new) to discuss alternate licensing options.
 
 #### License Server offline activation
 
 The `rsp-license-server activate` command requires an internet connection. If your license server has no connection to the Internet it's also possible to perform an offline activation. The process for doing this on the license server is identical to the process used to activate Posit Workbench offline. Generate an offline activation request as follows:
 
 ```bash
-sudo rsp-license-server activate-offline-request <product-key>
+sudo rsp-license-server activate-offline-request <license-key>
 ```
 
 Executing this command will print an offline activation request to the terminal which you should copy and paste and then send to Posit Support using the [Posit Support form](https://support.posit.co/hc/en-us/requests/new). You will receive a reply with a file attachment that can be used to activate offline as follows:
@@ -311,7 +353,7 @@ If you are renewing your floating license offline or if you want to move your fl
 To renew your floating license offline or to move your floating license, run the following to perform license deactivation offline:
     
 ```bash
-sudo rstudio-server deactivate-offline-request <product-key>
+sudo rstudio-server deactivate-offline-request <license-key>
 ```
 
 #### Specifying a license server 
