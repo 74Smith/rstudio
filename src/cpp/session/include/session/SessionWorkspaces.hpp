@@ -428,8 +428,10 @@ inline core::Error getSharedProjects(int maxRecords,
 
       // get the project id
       std::string projectDir = entry["project_dir"].getString();
+      // Always use the aliased project dir so we get a consistent path to project id
+      std::string aliasedProjectDir = FilePath::createAliasedPath(FilePath(projectDir), userHomePath);
       r_util::ProjectId projectId = session::projectToProjectId(
-           userScratchPath, sharedStoragePath, projectDir);
+           userScratchPath, sharedStoragePath, aliasedProjectDir);
 
       if (isProjectClosed(userScratchPath, projectId))
       {
@@ -596,7 +598,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       core::r_util::ProjectId projectId = projectToProjectId(
                                                  userScratchPath,
                                                  sharedStoragePath,
-                                                 project.path);
+                                                 canonicalAliasedPath);
 
       if (isProjectClosed(userScratchPath, projectId))
       {
