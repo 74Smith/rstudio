@@ -32,7 +32,7 @@ sudo rstudio-server lock-user <username> --force
 Reassigning Workbench users to the application in the IdP unlocks their account status.
 
 :::callout-important
-When reassigning a user considered active, the user remains locked and is unable to log in if the user limit has been reached. If this occurs, please contact Posit Support (<support@posit.co>) to resolve the issue with your license. Once a license seat becomes available for the user, manually unlock their account via the `rstudio-server unlock-user` command.
+When reassigning a user considered active, the user remains locked and is unable to log in if the user limit has been reached. If this occurs, submit the [Posit Support form](https://support.posit.co/hc/en-us/requests/new) to resolve the issue with your license. Once a license seat becomes available for the user, manually unlock their account via the `rstudio-server unlock-user` command.
 :::
 
 See the [License Management](../license_management/license_management.qmd) section of this guide for more information on licensing in Workbench.

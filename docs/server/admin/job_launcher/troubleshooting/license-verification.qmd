@@ -61,7 +61,7 @@ License server not in use.
 
 The output should include a line with `Enable-Launcher: 1`. If it does not,
 verify that you've activated the correct license or contact the Posit Support
-team at support@posit.co for more information.
+team using the  [Posit Support form](https://support.posit.co/hc/en-us/requests/new) for more information.
 
 If you see output similar to:
 

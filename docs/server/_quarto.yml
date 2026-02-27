@@ -1,6 +1,9 @@
 project:
   type: posit-docs
 
+resources:
+  - images/posit-icon-fullcolor.svg
+
 website:
   title: "Posit Workbench Documentation <small>{{< var buildType >}} {{< var version >}}</small>"
   page-navigation: true

@@ -50,7 +50,7 @@ At startup, Posit Workbench collects information about each available R version 
 
     /var/lib/rstudio-server/r-versions
 
-This file is later read by the various RStudio Pro processes responsible for displaying and switching between R versions. If you aren't seeing the R versions look and work as you expect, the content of this file can give you some insight into RStudio Pro's understanding of your system's configuration. If you're unable to resolve the issue, include the contents of the file when submitting a support ticket to [support\@posit.co](mailto:support@posit.co){.email}.
+This file is later read by the various RStudio Pro processes responsible for displaying and switching between R versions. If you aren't seeing the R versions look and work as you expect, the content of this file can give you some insight into RStudio Pro's understanding of your system's configuration. If you're unable to resolve the issue, include the contents of the file when submitting a support ticket using the [Posit Support form](https://support.posit.co/hc/en-us/requests/new).
 
 Note that the JSON format of the `r-versions` file is subject to change between Workbench versions, so avoid reading or using it in automated tooling.
 
