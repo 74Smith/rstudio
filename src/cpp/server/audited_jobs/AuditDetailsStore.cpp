@@ -28,6 +28,7 @@
 
 #include "AuditDetailsStore.hpp"
 #include "OutputFileStorage.hpp"
+#include "../load_balancer/LoadBalancer.hpp"
 #include "ServerAuditedJobs.hpp"
 
 using namespace rstudio::core;
@@ -553,6 +554,9 @@ core::Error initializeStore()
    } else {
       LOG_DEBUG_MESSAGE("Audited job signing keys are explicitly set using them.");
    }
+
+   // initialize load balancer audited jobs key - this needs to happen after a missing key is created otherwise we don't pick up the newly created key.
+   load_balancer::initAuditedJobsKey();
 
    return Success();
 }

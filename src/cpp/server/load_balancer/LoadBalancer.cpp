@@ -1034,8 +1034,6 @@ void handleDistributedEvent(const DistributedEvent& event)
 
 Error initialize()
 {
-   initAuditedJobsKey();
-
    // maintain a persistent connection with Launcher to resync node state and retrieve audited jobs
    // quickly if it restarts for whatever reason
    monitorLauncher();

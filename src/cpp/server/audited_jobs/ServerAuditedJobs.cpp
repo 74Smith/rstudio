@@ -19,7 +19,6 @@
 #include "AuditedJobsRpc.hpp"
 
 #include <server/ServerOptionsOverlay.hpp>
-
 #include <server_core/ServerDatabase.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 

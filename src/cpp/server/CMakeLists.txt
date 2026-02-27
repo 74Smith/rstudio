@@ -618,6 +618,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      rstudio-monitor
      prometheus-cpp::core
      gtest
+     gmock
      pthread
      ${SOCI_LIBRARIES}
      ${SERVER_SYSTEM_LIBRARIES}

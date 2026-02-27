@@ -14,6 +14,7 @@
  */
 
 #include <gtest/gtest.h>
+#include <gmock/gmock.h>
 #include "LauncherLoadBalancer.hpp"
 
 namespace rstudio {
@@ -107,6 +108,69 @@ TEST(LoadBalancerTest, TruncateJobOutputHandlesOutputWithoutTrailingNewline)
 
    std::string result = truncateJobOutput(output, maxLogCount, logCount);
    EXPECT_TRUE(result == output);
+}
+
+// --- initAuditedJobsKeyImpl tests ---
+
+struct MockAuditedJobsConfig : IAuditedJobsConfig
+{
+   MOCK_METHOD(bool, isEnabled, (), (const, override));
+   MOCK_METHOD(std::string, getPrivateKeyPath, (), (const, override));
+};
+
+struct MockFileReader : server_core::IFileReader
+{
+   MOCK_METHOD(core::Result<std::string>, readString,
+      (const std::string& path), (const, override));
+};
+
+TEST(LoadBalancerTest, InitAuditedJobsKeyReturnsEmptyWhenDisabled)
+{
+   MockAuditedJobsConfig config;
+   ON_CALL(config, isEnabled()).WillByDefault(testing::Return(false));
+   MockFileReader reader;
+
+   auto result = initAuditedJobsKeyImpl(config, reader);
+
+   ASSERT_TRUE(result.has_value());
+   EXPECT_TRUE(result.value().empty());
+}
+
+TEST(LoadBalancerTest, InitAuditedJobsKeyReturnsErrorWhenFileMissing)
+{
+   MockAuditedJobsConfig config;
+   ON_CALL(config, isEnabled()).WillByDefault(testing::Return(true));
+   ON_CALL(config, getPrivateKeyPath())
+      .WillByDefault(testing::Return("/tmp/test-key"));
+   MockFileReader reader;
+   ON_CALL(reader, readString(testing::_))
+      .WillByDefault(testing::Return(
+         core::Unexpected(
+            systemError(
+               boost::system::errc::no_such_file_or_directory,
+               ERROR_LOCATION))));
+
+   auto result = initAuditedJobsKeyImpl(config, reader);
+
+   EXPECT_FALSE(result.has_value());
+}
+
+TEST(LoadBalancerTest, InitAuditedJobsKeyReturnsKeyContent)
+{
+   std::string keyContent =
+      "-----BEGIN PRIVATE KEY-----\ntest\n-----END PRIVATE KEY-----\n";
+   MockAuditedJobsConfig config;
+   ON_CALL(config, isEnabled()).WillByDefault(testing::Return(true));
+   ON_CALL(config, getPrivateKeyPath())
+      .WillByDefault(testing::Return("/tmp/test-key"));
+   MockFileReader reader;
+   ON_CALL(reader, readString(testing::_))
+      .WillByDefault(testing::Return(keyContent));
+
+   auto result = initAuditedJobsKeyImpl(config, reader);
+
+   ASSERT_TRUE(result.has_value());
+   EXPECT_EQ(result.value(), keyContent);
 }
 
 } // namespace load_balancer
