@@ -249,8 +249,20 @@ void loadStateHandler(const http::Request& request,
          LOG_ERROR(error);
          return;
       }
-      // kick off thread to clean up state for user
-      thread::safeLaunchThread(boost::bind(vscode::cleanupStateForUser, username, dbConnection));
+      // Release the request's connection back to the pool before launching the cleanup thread.
+      // The cleanup thread will acquire its own connection to avoid holding a pooled connection
+      // across an async boundary, which can starve the pool under load.
+      thread::safeLaunchThread([username]()
+      {
+         boost::shared_ptr<rstudio::core::database::IConnection> cleanupConn;
+         Error error = vscode::getConnection(&cleanupConn, "VS Code state cleanup");
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+         vscode::cleanupStateForUser(username, cleanupConn);
+      });
    }
    else if (request.handlerPrefix() == "/workspaces/load_positron_state")
    {
@@ -269,8 +281,20 @@ void loadStateHandler(const http::Request& request,
          LOG_ERROR(error);
          return;
       }
-      // kick off thread to clean up state for user
-      thread::safeLaunchThread(boost::bind(positron::cleanupStateForUser, username, dbConnection));
+      // Release the request's connection back to the pool before launching the cleanup thread.
+      // The cleanup thread will acquire its own connection to avoid holding a pooled connection
+      // across an async boundary, which can starve the pool under load.
+      thread::safeLaunchThread([username]()
+      {
+         boost::shared_ptr<rstudio::core::database::IConnection> cleanupConn;
+         Error error = positron::getConnection(&cleanupConn, "Positron state cleanup");
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+         positron::cleanupStateForUser(username, cleanupConn);
+      });
    }
 
    json::Object indexedDbs;

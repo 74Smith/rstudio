@@ -37,18 +37,21 @@ boost::shared_ptr<IConnection> getTestDatabaseConnection()
    // then we use that instead. The initializePostgresqlDatabase call also looks for a number of environment
    // variables to be set. If using dev containers locally a postgres database can be setup in your config.toml
    // and the environment variables can be passed in on the command line when running the tests.
+   static boost::shared_ptr<IConnection> connection;
+   if (connection)
+      return connection;
+
    const char* dbProvider = std::getenv("RSTUDIO_TEST_DATABASE_PROVIDER");
    if (dbProvider != nullptr && std::string(dbProvider) == std::string("postgresql")) {
       auto connectionResult = rstudio::server::test::initializePostgresqlDatabase();
-      static boost::shared_ptr<IConnection> connection = connectionResult ? connectionResult.value() : nullptr;
-      return connection;
+      connection = connectionResult ? connectionResult.value() : nullptr;
    } else {
-      static boost::filesystem::path tempPath = boost::filesystem::temp_directory_path();
-      static FilePath dbPath = FilePath(boost::filesystem::canonical(tempPath).string()).completeChildPath("runtime-store-test.sqlite");
+      boost::filesystem::path tempPath = boost::filesystem::temp_directory_path();
+      FilePath dbPath = FilePath(boost::filesystem::canonical(tempPath).string()).completeChildPath("runtime-store-test.sqlite");
       auto connectionResult = rstudio::server::test::initializeSQLiteDatabase(dbPath);
-      static boost::shared_ptr<IConnection> connection = connectionResult ? connectionResult.value() : nullptr;
-      return connection;
+      connection = connectionResult ? connectionResult.value() : nullptr;
    }
+   return connection;
 }
 
 void setupDb()

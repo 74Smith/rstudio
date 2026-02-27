@@ -50,7 +50,7 @@ CREATE FUNCTION expire_login_state() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
-    DELETE FROM login_state WHERE expiration::timestamp <= now(); RETURN NEW; END; $$;
+    DELETE FROM login_state WHERE expiration::timestamp <= (now() AT TIME ZONE 'UTC'); RETURN NEW; END; $$;
 
 CREATE TRIGGER login_state_expire
     AFTER INSERT ON login_state

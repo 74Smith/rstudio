@@ -38,19 +38,28 @@ namespace tests {
 namespace {
 boost::shared_ptr<IConnection> getTestDatabaseConnection()
 {
+   static boost::shared_ptr<IConnection> connection;
+   if (connection)
+      return connection;
+
    const char* dbProvider = std::getenv("RSTUDIO_TEST_DATABASE_PROVIDER");
    if (dbProvider != nullptr && std::string(dbProvider) == std::string("postgresql")) {
       auto connectionResult = rstudio::server::test::initializePostgresqlDatabase();
-      static boost::shared_ptr<IConnection> connection = connectionResult ? connectionResult.value() : nullptr;
-      return connection;
+      connection = connectionResult ? connectionResult.value() : nullptr;
    } else {
-      static boost::filesystem::path tempPath = boost::filesystem::temp_directory_path();
-      static FilePath dbPath = FilePath(boost::filesystem::canonical(tempPath).string())
+      boost::filesystem::path tempPath = boost::filesystem::temp_directory_path();
+      FilePath dbPath = FilePath(boost::filesystem::canonical(tempPath).string())
          .completeChildPath("session-refresh-token-manager-test.sqlite");
       auto connectionResult = rstudio::server::test::initializeSQLiteDatabase(dbPath);
-      static boost::shared_ptr<IConnection> connection = connectionResult ? connectionResult.value() : nullptr;
-      return connection;
+      if (!connectionResult)
+      {
+         std::string msg = "Unable to initialize sqlite database at path: " + dbPath.getAbsolutePath();
+         std::cerr << msg << std::endl;
+      }
+         
+      connection = connectionResult ? connectionResult.value() : nullptr;
    }
+   return connection;
 }
 
 void setupDb()
