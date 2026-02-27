@@ -4711,12 +4711,8 @@ void doGetAuditedJobDetails(
          FilePath publicKeyFilePath = FilePath(publicKeyPath);
          if (!publicKeyFilePath.exists())
          {
-            Error error =
-                core::Error(boost::system::errc::invalid_argument,
-                            "Public key file not found: " + publicKeyPath,
-                            ERROR_LOCATION);
-            onAuditedJobsError(error);
-            return;
+            LOG_WARNING_MESSAGE("Public key file not found: " + publicKeyPath);
+            continue;
          }
 
          std::string publicKey = file_utils::readFile(publicKeyFilePath);
