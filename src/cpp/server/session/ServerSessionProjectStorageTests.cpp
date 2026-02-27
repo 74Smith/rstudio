@@ -415,7 +415,7 @@ TEST_F(ServerSessionProjectStorageTest, UpdateProject_FailsWhenUserNotOwner)
 {
    // GIVEN: A project owned by the test user
    ProjectMetadata project;
-   project.projectId = "test-proj-auth";
+   project.projectId = "1234512345678";
    project.name = "Auth Test Project";
    project.canonicalPath = homeDir + "/auth-project";
    project.displayPath = "~/auth-project";
@@ -455,7 +455,7 @@ TEST_F(ServerSessionProjectStorageTest, UpdateProject_FailsWhenUserNotOwner)
    json::Object rpcBody = JSON {
       { "method", "project_metadata" },
       { "kwparams", JSON {
-         { "project_id", "test-proj-auth" },
+         { "project_id", "1234512345678" },
          { "fields", JSON {
             { "name", "Hacked Name" },
          } },
@@ -472,7 +472,7 @@ TEST_F(ServerSessionProjectStorageTest, UpdateProject_FailsWhenUserNotOwner)
 
    // AND: Project remains unchanged
    ProjectMetadata after;
-   Error getError = getProjectMetadataById("test-proj-auth", &project);
+   Error getError = getProjectMetadataById("1234512345678", &project);
    ASSERT_FALSE(getError) << getError.asString();
    ASSERT_EQ(project.name, "Auth Test Project");
 }

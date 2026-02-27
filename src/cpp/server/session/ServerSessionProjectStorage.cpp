@@ -116,6 +116,10 @@ void handleProjectMetadataRpc(const std::string& username,
    {
       error.addProperty("user", username);
       json::setJsonRpcError(error, pResponse, true);
+      if (!error.getProperty("conflict").empty())
+      {
+         pResponse->setStatusCode(http::status::Conflict);
+      }
       LOG_ERROR(error);
       return;
    }

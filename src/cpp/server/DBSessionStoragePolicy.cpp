@@ -1538,13 +1538,8 @@ core::Error upsertProjectMetadata(ProjectMetadataUpdate project, const std::stri
    if (error)
       return error;
 
-   if (!project.userId)
-      project.userId = licensedUserFK;
-
-   if (project.canonicalPath.has_value())
-      project.displayPath = core::FilePath::createAliasedPath(core::FilePath(*project.canonicalPath), user.getHomePath());
-   else if (project.displayPath.has_value())
-      project.canonicalPath = core::FilePath::resolveAliasedPath(*project.displayPath, user.getHomePath()).getAbsolutePath();
+   if (project.projectId.size() != 13)
+      project.projectId = core::r_util::ProjectId(project.projectId, user.getUserId()).asString();
 
    auto access = getProjectAccessLevel(project.projectId, username);
    if (!access)
@@ -1560,6 +1555,14 @@ core::Error upsertProjectMetadata(ProjectMetadataUpdate project, const std::stri
          ERROR_LOCATION
       );
    }
+
+   if (!project.userId)
+      project.userId = licensedUserFK;
+
+   if (project.canonicalPath.has_value())
+      project.displayPath = core::FilePath::createAliasedPath(core::FilePath(*project.canonicalPath), user.getHomePath());
+   else if (project.displayPath.has_value())
+      project.canonicalPath = core::FilePath::resolveAliasedPath(*project.displayPath, user.getHomePath()).getAbsolutePath();
 
    size_t numRows = 0;
 
@@ -1581,6 +1584,17 @@ core::Error upsertProjectMetadata(ProjectMetadataUpdate project, const std::stri
             "Missing required field: path",
             ERROR_LOCATION
          );
+
+      // Check if the user has an existing project with the same path
+      std::string existingProjectId = getProjectIdForPath(*project.displayPath, user, dbConnection);
+      if (!existingProjectId.empty())
+      {
+         // If so, return a conflict error
+         error = core::Error(boost::system::errc::file_exists, "Project already exists: " + project.displayPath.value(), ERROR_LOCATION);
+         error.addProperty("conflict", "project_id");
+         error.addProperty("suggested_project_id", existingProjectId);
+         return error;
+      }
 
       if (!project.name.has_value() || project.name->empty())
          project.name = project.displayPath;
