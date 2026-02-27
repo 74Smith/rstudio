@@ -722,19 +722,11 @@ Error Config::validatePositronVersion(boost::shared_ptr<IConnection> dbConnectio
    if (cluster_.positronVersion == localVersion)
       return Success();
 
-   std::string mismatchMsg = "Positron version mismatch, expected " +
-      cluster_.positronVersion + ", found " + localVersion;
-   Error error = updateNodeStatus(
-      DbNodeStatus(StatusCode::Offline, mismatchMsg),
-      dbConnection);
-   if (error)
-      LOG_ERROR(error);
+   LOG_WARNING_MESSAGE("Positron version mismatch, expected " +
+      cluster_.positronVersion + ", found " + localVersion +
+      ". All nodes in the cluster should run the same Positron version.");
 
-   return systemError(boost::system::errc::protocol_error,
-      mismatchMsg +
-      ". All nodes in the cluster must run the same Positron version. "
-      "Stop all nodes, upgrade Positron on each node, then restart the cluster.",
-      ERROR_LOCATION);
+   return Success();
 }
 
 // public wrapper function for safely updating the node's status to offline
