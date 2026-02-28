@@ -35,8 +35,11 @@ class GetUsernameTests(unittest.TestCase):
         pw_entry = types.SimpleNamespace(pw_name="dave")
         with patch("user_utils.os.getlogin", side_effect=OSError), patch.dict(
             "user_utils.os.environ", {}, clear=True
-        ), patch("user_utils.pwd.getpwuid", return_value=pw_entry):
+        ), patch("user_utils.os.getuid", return_value=4242), patch(
+            "user_utils.pwd.getpwuid", return_value=pw_entry
+        ) as getpwuid:
             self.assertEqual(get_username(), "dave")
+            getpwuid.assert_called_once_with(4242)
 
     def test_exits_when_no_username_sources(self):
         with patch("user_utils.os.getlogin", side_effect=OSError), patch.dict(
