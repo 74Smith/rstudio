@@ -1,0 +1,87 @@
+# Dev container management via the devcontainer CLI.
+# Usage: cd .devcontainer && just <recipe>
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+# repo root is one level up from .devcontainer/
+repo_root := parent_directory(justfile_directory())
+
+# auto-detect architecture
+host_arch := if arch() == "aarch64" { "jammy-arm64" } else { "jammy-x86_64" }
+
+# compose directory for docker compose commands
+compose_dir := justfile_directory() / "containers" / "workbench-dev"
+
+# list available recipes
+default:
+    @just --list
+
+# generate devcontainer configs from template
+init:
+    cd "{{justfile_directory()}}" && python3 init-containers.py
+
+# start the dev container (runs init if needed)
+start arch=host_arch: (_require_devcontainer_cli) (_ensure_init arch)
+    devcontainer up \
+        --workspace-folder "{{repo_root}}" \
+        --config "{{justfile_directory()}}/dev-{{arch}}/devcontainer.json"
+
+# stop the dev container
+stop:
+    cd "{{compose_dir}}" && docker compose stop
+
+# stop and remove the dev container
+down:
+    cd "{{compose_dir}}" && docker compose down
+
+# stop, remove containers, and delete volumes
+clean:
+    cd "{{compose_dir}}" && docker compose down --volumes
+
+# clean rebuild: remove everything then start fresh
+rebuild arch=host_arch: clean (_ensure_init arch)
+    devcontainer up \
+        --workspace-folder "{{repo_root}}" \
+        --config "{{justfile_directory()}}/dev-{{arch}}/devcontainer.json" \
+        --remove-existing-container
+
+# exec into the dev container (default: /bin/bash)
+shell *cmd="/bin/bash": (_require_devcontainer_cli)
+    devcontainer exec \
+        --workspace-folder "{{repo_root}}" \
+        --config "{{justfile_directory()}}/dev-{{host_arch}}/devcontainer.json" \
+        -- {{cmd}}
+
+# show container status
+status:
+    cd "{{compose_dir}}" && docker compose ps
+
+# tail container logs
+logs:
+    cd "{{compose_dir}}" && docker compose logs -f
+
+# list available devcontainer configs
+list:
+    @for dir in "{{justfile_directory()}}"/dev-*/; do \
+        if [ -f "$dir/devcontainer.json" ]; then \
+            basename "$dir"; \
+        fi; \
+    done
+
+# --- internal helpers ---
+
+# verify devcontainer CLI is installed
+[private]
+_require_devcontainer_cli:
+    @command -v devcontainer > /dev/null 2>&1 || \
+        (echo "Error: 'devcontainer' CLI not found." && \
+         echo "Install it with: npm install -g @devcontainers/cli" && \
+         exit 1)
+
+# run init-containers.py if the config directory is missing
+[private]
+_ensure_init arch:
+    @if [ ! -f "{{justfile_directory()}}/dev-{{arch}}/devcontainer.json" ]; then \
+        echo "Config for dev-{{arch}} not found, running init-containers.py..."; \
+        cd "{{justfile_directory()}}" && python3 init-containers.py; \
+    fi

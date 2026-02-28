@@ -1,4 +1,5 @@
 import os
+import pwd
 import sys
 import tomllib
 from setup_k8s import setup_k8s
@@ -276,7 +277,10 @@ with open("version/RELEASE") as release_file:
     env["BRANCH_NAME"] = release_file.read().lower().replace(" ", "-")
 
 # Get username and set USERNAME variable
-env["USERNAME"] = os.getlogin()
+try:
+    env["USERNAME"] = os.getlogin()
+except OSError:
+    env["USERNAME"] = os.environ.get("USER") or os.environ.get("LOGNAME") or pwd.getpwuid(os.getuid()).pw_name
 # Get USER_ID
 env["UID"] = os.getuid()
 
