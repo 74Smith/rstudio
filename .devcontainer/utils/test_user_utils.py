@@ -17,6 +17,13 @@ class GetUsernameTests(unittest.TestCase):
             self.assertEqual(get_username(), "bob")
             getpwuid.assert_not_called()
 
+    def test_prefers_user_over_logname_env(self):
+        with patch("user_utils.os.getlogin", side_effect=OSError), patch.dict(
+            "user_utils.os.environ", {"USER": "bob", "LOGNAME": "carol"}, clear=True
+        ), patch("user_utils.pwd.getpwuid") as getpwuid:
+            self.assertEqual(get_username(), "bob")
+            getpwuid.assert_not_called()
+
     def test_falls_back_to_logname_env(self):
         with patch("user_utils.os.getlogin", side_effect=OSError), patch.dict(
             "user_utils.os.environ", {"LOGNAME": "carol"}, clear=True
