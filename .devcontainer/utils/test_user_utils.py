@@ -31,6 +31,13 @@ class GetUsernameTests(unittest.TestCase):
             self.assertEqual(get_username(), "carol")
             getpwuid.assert_not_called()
 
+    def test_falls_back_to_logname_when_user_empty(self):
+        with patch("user_utils.os.getlogin", side_effect=OSError), patch.dict(
+            "user_utils.os.environ", {"USER": "", "LOGNAME": "carol"}, clear=True
+        ), patch("user_utils.pwd.getpwuid") as getpwuid:
+            self.assertEqual(get_username(), "carol")
+            getpwuid.assert_not_called()
+
     def test_falls_back_to_pwd_lookup(self):
         pw_entry = types.SimpleNamespace(pw_name="dave")
         with patch("user_utils.os.getlogin", side_effect=OSError), patch.dict(
