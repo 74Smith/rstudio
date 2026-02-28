@@ -46,10 +46,10 @@ rebuild arch=host_arch: (_require_devcontainer_cli) clean (_ensure_init arch)
         --remove-existing-container
 
 # exec into the dev container (default: /bin/bash)
-shell arch=host_arch *cmd="/bin/bash": (_require_devcontainer_cli)
+shell *cmd="/bin/bash": (_require_devcontainer_cli)
     devcontainer exec \
         --workspace-folder "{{repo_root}}" \
-        --config "{{justfile_directory()}}/dev-{{arch}}/devcontainer.json" \
+        --config "{{justfile_directory()}}/dev-{{host_arch}}/devcontainer.json" \
         -- {{cmd}}
 
 # show container status
