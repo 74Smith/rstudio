@@ -1,9 +1,9 @@
 import os
-import pwd
 import sys
 import tomllib
 from setup_k8s import setup_k8s
 from add_launch_configs import add_launch_configs
+from user_utils import get_username
 import yaml
 import json
 
@@ -277,16 +277,7 @@ with open("version/RELEASE") as release_file:
     env["BRANCH_NAME"] = release_file.read().lower().replace(" ", "-")
 
 # Get username and set USERNAME variable
-try:
-    env["USERNAME"] = os.getlogin()
-except OSError:
-    name = os.environ.get("USER") or os.environ.get("LOGNAME")
-    if not name:
-        try:
-            name = pwd.getpwuid(os.getuid()).pw_name
-        except KeyError:
-            sys.exit(f"Error: Cannot determine username for UID {os.getuid()}")
-    env["USERNAME"] = name
+env["USERNAME"] = get_username()
 # Get USER_ID
 env["UID"] = os.getuid()
 

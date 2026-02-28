@@ -62,7 +62,12 @@ logs:
 
 # list available devcontainer configs
 list:
-    @for dir in "{{justfile_directory()}}"/dev-*/; do \
+    @shopt -s nullglob; dirs=("{{justfile_directory()}}"/dev-*/); \
+    if [ ${#dirs[@]} -eq 0 ]; then \
+        echo "No devcontainer configs found. Run 'just init'."; \
+        exit 0; \
+    fi; \
+    for dir in "${dirs[@]}"; do \
         if [ -f "$dir/devcontainer.json" ]; then \
             basename "$dir"; \
         fi; \
