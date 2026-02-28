@@ -39,17 +39,17 @@ clean:
     cd "{{compose_dir}}" && docker compose down --volumes
 
 # clean rebuild: remove everything then start fresh
-rebuild arch=host_arch: clean (_ensure_init arch)
+rebuild arch=host_arch: (_require_devcontainer_cli) clean (_ensure_init arch)
     devcontainer up \
         --workspace-folder "{{repo_root}}" \
         --config "{{justfile_directory()}}/dev-{{arch}}/devcontainer.json" \
         --remove-existing-container
 
 # exec into the dev container (default: /bin/bash)
-shell *cmd="/bin/bash": (_require_devcontainer_cli)
+shell arch=host_arch *cmd="/bin/bash": (_require_devcontainer_cli)
     devcontainer exec \
         --workspace-folder "{{repo_root}}" \
-        --config "{{justfile_directory()}}/dev-{{host_arch}}/devcontainer.json" \
+        --config "{{justfile_directory()}}/dev-{{arch}}/devcontainer.json" \
         -- {{cmd}}
 
 # show container status

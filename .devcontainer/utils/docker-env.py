@@ -280,7 +280,13 @@ with open("version/RELEASE") as release_file:
 try:
     env["USERNAME"] = os.getlogin()
 except OSError:
-    env["USERNAME"] = os.environ.get("USER") or os.environ.get("LOGNAME") or pwd.getpwuid(os.getuid()).pw_name
+    name = os.environ.get("USER") or os.environ.get("LOGNAME")
+    if not name:
+        try:
+            name = pwd.getpwuid(os.getuid()).pw_name
+        except KeyError:
+            sys.exit(f"Error: Cannot determine username for UID {os.getuid()}")
+    env["USERNAME"] = name
 # Get USER_ID
 env["UID"] = os.getuid()
 
